@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Làng Béo: sói má phúng phính (lông má xù) dưới trăng tròn, nền xanh dương của trang -->
+  <rect width="64" height="64" rx="14" fill="#2f6fed"/>
+  <circle cx="49" cy="14" r="9" fill="#ffd54a"/>
+  <path d="M13 36 L16 7 L30 27 Z" fill="#14203d"/>
+  <path d="M34 27 L48 7 L51 36 Z" fill="#14203d"/>
+  <path d="M17 30 L18.5 15 L25 25 Z" fill="#e57373"/>
+  <path d="M39 25 L45.5 15 L47 30 Z" fill="#e57373"/>
+  <path d="M32 24 C20 24 13 31 12 40 L5 44 L11 46.5 L6 51.5 L14 51.5 L13 56 C19 59 26 61 32 61 C38 61 45 59 51 56 L50 51.5 L58 51.5 L53 46.5 L59 44 L52 40 C51 31 44 24 32 24 Z" fill="#14203d"/>
+  <path d="M32 34 C27.5 34 25.5 40 24.5 46 C23.5 53 27 58.5 32 58.5 C37 58.5 40.5 53 39.5 46 C38.5 40 36.5 34 32 34 Z" fill="#f3efe6"/>
+  <ellipse cx="32" cy="50" rx="4.2" ry="3" fill="#14203d"/>
+  <path d="M17.5 36.5 L27 35 L25.2 40.2 Z" fill="#ffd54a"/>
+  <path d="M46.5 36.5 L37 35 L38.8 40.2 Z" fill="#ffd54a"/>
+</svg>

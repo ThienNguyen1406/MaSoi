@@ -1,0 +1,10 @@
+# secrets (GM password, auth secret, Google service-account key)
+.dev.vars
+.dev.vars.*
+*.pem
+service-account*.json
+
+# local tooling / state
+node_modules/
+.wrangler/
+.claude/settings.local.json

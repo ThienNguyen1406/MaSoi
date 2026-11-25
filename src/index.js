@@ -1,0 +1,76 @@
+import { getAuth } from './auth.js';
+import { HttpError, json } from './game.js';
+import { broadcast } from './realtime.js';
+import { autoImport, retryFailed } from './sheets.js';
+import { routes as publicRoutes } from './api/public.js';
+import { routes as playerRoutes } from './api/player.js';
+import { routes as gmRoutes } from './api/gm.js';
+
+export { Room } from './room.js';
+
+// Route patterns: ':name' params are always numeric ids.
+const table = [...publicRoutes, ...playerRoutes, ...gmRoutes].map(([method, path, fn]) =>
+  [method, new RegExp('^' + path.replace(/:(\w+)/g, '(?<$1>\\d+)') + '$'), fn]);
+
+async function handleWs(req, env) {
+  if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'Cần kết nối WebSocket' }, 426);
+  const auth = await getAuth(req, env);
+  if (!auth) return json({ error: 'Chưa đăng nhập' }, 401);
+  const headers = new Headers(req.headers);
+  headers.set('X-Who', auth.r === 'gm' ? 'gm' : `player:${auth.player.id}`);
+  return env.ROOM.get(env.ROOM.idFromName('room')).fetch(new Request(req, { headers }));
+}
+
+async function handle(req, env, ctx) {
+  const url = new URL(req.url);
+  if (url.pathname === '/ws') return handleWs(req, env);
+
+  let pathMatched = false;
+  for (const [method, re, fn] of table) {
+    const m = url.pathname.match(re);
+    if (!m) continue;
+    pathMatched = true;
+    if (method !== req.method) continue;
+
+    const auth = await getAuth(req, env);
+    if (url.pathname.startsWith('/api/gm/') && url.pathname !== '/api/gm/login' && auth?.r !== 'gm') {
+      return json({ error: 'Cần đăng nhập quản trò' }, 401);
+    }
+    if (url.pathname.startsWith('/api/player/') && auth?.r !== 'player') {
+      return json({ error: 'Cần đăng nhập người chơi' }, 401);
+    }
+    let body = {};
+    if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
+      const raw = await req.text();
+      try { body = raw ? JSON.parse(raw) : {}; } catch { return json({ error: 'JSON không hợp lệ' }, 400); }
+      if (body === null || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'JSON không hợp lệ' }, 400);
+    }
+    const c = {
+      req, env, ctx, url, body, auth, player: auth?.player,
+      params: m.groups || {},
+      // Side effects that must never fail or delay the request.
+      bg: (p) => ctx.waitUntil(Promise.resolve(p).catch((e) => console.error('background task failed', e))),
+      emit: (to, msg) => ctx.waitUntil(broadcast(env, to, msg)),
+      changed: () => ctx.waitUntil(broadcast(env, 'all', { type: 'changed' })),
+    };
+    const res = await fn(c);
+    return res instanceof Response ? res : json(res ?? null);
+  }
+  return json({ error: pathMatched ? 'Phương thức không hỗ trợ' : 'Không tìm thấy' }, pathMatched ? 405 : 404);
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    try {
+      return await handle(req, env, ctx);
+    } catch (e) {
+      if (e instanceof HttpError) return json({ error: e.message, ...e.extra }, e.status);
+      console.error(e);
+      return json({ error: 'Lỗi máy chủ' }, 500);
+    }
+  },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(retryFailed(env));
+    ctx.waitUntil(autoImport(env).then((r) => console.log('autoImport', JSON.stringify(r))).catch((e) => console.error('autoImport', e)));
+  },
+};

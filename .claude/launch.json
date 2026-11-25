@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ma-soi",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["wrangler", "dev", "--port", "8787", "--var", "SHEET_ID:1zGlIL7fqZu1TcrzkXpNKg2FJOGGxvFpoJLCKMmfYdYk"],
+      "port": 8787
+    }
+  ]
+}

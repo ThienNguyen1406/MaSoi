@@ -1,0 +1,434 @@
+import { api, connectWs, coalesce, onUnauthorized, setPin } from './api.js';
+import {
+  h, toast, openModal, roleCard, roleArt, cardBack, factionChip, play, soundToggle,
+  historyList, reducedMotion, podium, rankList, rankedPlayers, FACTIONS, FACTION_KEYS,
+} from './ui.js';
+
+const $ = (id) => document.getElementById(id);
+const app = $('app');
+const EMOJIS = ['🐺', '🦊', '🐻', '🐱', '🐼', '🦁', '🐯', '🐸', '🐵', '🦉', '🐍', '🦇', '🌙', '🔥', '💀', '👻', '🎃', '🍀', '⭐', '🌹', '🐰', '🐧', '🦄', '🐲'];
+
+let me = null;        // Player
+let state = null;     // last /player/state
+let ended = null;     // {id, name, info} – session that just ended while we were in it
+let hidden = false;   // privacy toggle for the role card
+let ws = null;
+let rv = null;        // reveal overlay controller
+let skipNext = false; // user skipped the reveal before the result arrived
+let pendingPin = null; // code typed on the login screen, sent once the game asks for it
+
+// ---------- boot / auth ----------
+onUnauthorized(() => { me = null; ws?.close(); ws = null; renderLogin(); });
+
+async function boot() {
+  const r = await api('/me', { quiet: true }).catch(() => ({ who: null }));
+  if (r.who === 'player') { me = r.player; startLoggedIn(); } else renderLogin();
+}
+
+function startLoggedIn() {
+  $('userbar').hidden = false;
+  $('who').textContent = me.label;
+  refresh();
+  ws ||= connectWs(onMsg, (up) => {
+    $('conn').classList.toggle('off', !up);
+    $('conn').title = up ? 'Đã kết nối realtime' : 'Mất kết nối, đang thử lại…';
+  });
+}
+
+function onMsg(m) {
+  if (m.type === 'conflict') toast(`Có từ 2 người cùng xin ${m.roleName}: role này chỉ còn bốc ngẫu nhiên. Hãy bấm Ngẫu nhiên.`, 'warn', 8000);
+  refresh();
+}
+
+soundToggle($('btn-sound'));
+$('btn-history').addEventListener('click', showHistory);
+$('btn-board').addEventListener('click', showBoard);
+$('btn-logout').addEventListener('click', async () => {
+  await api('/logout', { method: 'POST' }).catch(() => {});
+  location.reload();
+});
+
+// ---------- login / register ----------
+function renderLogin() {
+  $('userbar').hidden = true;
+  const q = h('input', { class: 'input', type: 'text', placeholder: 'Tên hoặc biểu tượng, ví dụ 🐺 Minh', autocomplete: 'off', id: 'login-name' });
+  const results = h('div', { class: 'pick-list' });
+  const pins = pinBoxes();
+  let t, picked = null; // profile chosen from the suggestions
+  // Picking a profile only fills the name box; the player logs in by pressing "Nhận role".
+  const pick = (p) => {
+    picked = p; q.value = p.label; results.replaceChildren();
+    if (!pins.value()) pins.focus();
+  };
+  const lookup = async () => {
+    const v = q.value.trim();
+    if (!v) { results.replaceChildren(); return null; }
+    const list = await api('/players/lookup?q=' + encodeURIComponent(v)).catch(() => null);
+    if (!list || q.value.trim() !== v) return null;
+    results.replaceChildren(...(list.length
+      ? [...(list.length > 1 ? [h('p', { class: 'muted small' }, 'Chọn đúng hồ sơ của bạn:')] : []),
+        ...list.map((p) => h('button', { class: 'btn pick', type: 'button', onclick: () => pick(p) }, p.label))]
+      : [h('p', { class: 'muted small' }, 'Không tìm thấy hồ sơ. Hãy đăng ký mới bên dưới.')]));
+    return list;
+  };
+  q.addEventListener('input', () => { picked = null; clearTimeout(t); t = setTimeout(lookup, 250); });
+  // Enter / "Nhận role": uses the picked profile, or the only match; several matches stay listed to pick from.
+  const loginForm = h('form', { class: 'stack', onsubmit: async (e) => {
+    e.preventDefault(); clearTimeout(t);
+    if (picked) return login(picked.id);
+    const list = await lookup();
+    if (list?.length === 1) { pick(list[0]); login(list[0].id); }
+  } },
+  h('div', { class: 'field' }, h('label', { class: 'field-title', for: 'login-name' }, 'Tên của bạn'), q, results),
+  h('div', { class: 'field' }, h('span', {}, '3 số bí mật (chỉ mình bạn biết)'), pins.el),
+  h('button', { class: 'btn btn-primary btn-xl', type: 'submit' }, 'Nhận role'),
+  h('p', { class: 'muted small center' }, 'Muốn xem lại role trong trận, chỉ cần chọn tên và nhập đúng 3 số này.'));
+  login = (id) => {
+    const p = pins.value();
+    if (!p) { toast('Nhập đủ 3 số bí mật.', 'warn'); return pins.focus(); }
+    doLogin(id, p);
+  };
+
+  const em = h('input', { class: 'input emoji-input', maxlength: '16', placeholder: '?', 'aria-label': 'Biểu tượng (chọn ở trên)', autocomplete: 'off' });
+  const nm = h('input', { class: 'input', maxlength: '40', placeholder: 'Tên hiển thị', 'aria-label': 'Tên hiển thị', autocomplete: 'nickname' });
+  const picker = h('div', { class: 'emoji-row' }, EMOJIS.map((e) => h('button', {
+    type: 'button', class: 'emoji-btn', 'aria-label': `Chọn ${e}`,
+    onclick: (ev) => { em.value = e; picker.querySelectorAll('.is-on').forEach((x) => x.classList.remove('is-on')); ev.currentTarget.classList.add('is-on'); },
+  }, e)));
+  const regBtn = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Đăng ký và vào chơi');
+  const form = h('form', { class: 'stack', onsubmit: async (e) => {
+    e.preventDefault();
+    const emoji = em.value.trim(), name = nm.value.trim();
+    if (!emoji || !name) return toast('Cần nhập cả biểu tượng và tên hiển thị.', 'warn');
+    regBtn.disabled = true;
+    try {
+      me = await api('/players/register', { method: 'POST', body: { emoji, name } });
+      const p = pins.value(); // 3 digits typed above, if any (else the game asks for them)
+      if (p) { pendingPin = p; setPin(p); }
+      startLoggedIn();
+    }
+    catch { regBtn.disabled = false; }
+  } }, picker, h('div', { class: 'row' }, em, h('div', { class: 'grow' }, nm)), regBtn);
+
+  app.replaceChildren(h('div', { class: 'login' },
+    h('h1', {}, 'Ma Sói'),
+    h('p', { class: 'lead' }, 'Đêm nay ai là Sói?'),
+    h('section', {}, h('h2', {}, 'Đã có hồ sơ'), loginForm),
+    h('section', {}, h('h2', {}, 'Người chơi mới'), form)));
+  q.focus();
+}
+
+let login; // set by renderLogin: reads the code boxes, then doLogin
+async function doLogin(id, pin) {
+  try {
+    me = await api('/players/login', { method: 'POST', body: { id } });
+    pendingPin = pin; setPin(pin);
+    startLoggedIn();
+  } catch { /* toasted */ }
+}
+
+// Three one-digit boxes: typing moves on, Backspace moves back, pasting "123" fills all.
+function pinBoxes() {
+  const boxes = [0, 1, 2].map((i) => h('input', {
+    class: 'input pin-box', type: 'password', inputmode: 'numeric', autocomplete: 'off', 'aria-label': `Số bí mật thứ ${i + 1}`,
+    // Several digits landing in one box (paste, autofill, fast typing) spill into the following boxes.
+    oninput: (e) => {
+      const d = e.target.value.replace(/\D/g, '');
+      e.target.value = '';
+      [...d].slice(0, 3 - i).forEach((c, j) => { boxes[i + j].value = c; });
+      const next = Math.min(2, i + d.length);
+      if (d) boxes[next].focus();
+    },
+    onkeydown: (e) => { if (e.key === 'Backspace' && !e.target.value && i > 0) boxes[i - 1].focus(); },
+  }));
+  return {
+    el: h('div', { class: 'pin-boxes' }, boxes),
+    value: () => { const v = boxes.map((b) => b.value).join(''); return /^\d{3}$/.test(v) ? v : null; },
+    focus: () => (boxes.find((b) => !b.value) || boxes[0]).focus(),
+  };
+}
+
+// ---------- state ----------
+const refresh = coalesce(async () => {
+  if (!me) return;
+  let s;
+  try { s = await api('/player/state', { quiet: true }); }
+  catch (e) { if (e.status !== 401) toast(e.message, 'error'); rv?.close(); return; }
+  onState(s);
+});
+
+function onState(s) {
+  const prev = state;
+  state = s;
+  // Contract: ended sessions are not returned, so detect "was in a session, now none".
+  if (prev?.session && !s.session && prev.membership?.status === 'approved') {
+    ended = { id: prev.session.id, name: prev.session.name, info: null };
+    api('/player/history', { quiet: true }).then((list) => {
+      if (ended) { ended.info = list.find((x) => x.session_id === ended.id) || null; if (!state.session) render(); }
+    }).catch(() => {});
+  }
+  if (s.session) ended = null;
+
+  if (s.pin === 'wrong' || s.pin === 'locked') setPin(null);
+  if (s.pin === 'wrong') toast('Sai mã. Thử lại.', 'error');
+  const a = s.assignment, pa = prev?.assignment;
+  const isNew = a && (!pa || pa.created_at !== a.created_at || pa.role_id !== a.role_id);
+  if (isNew && prev?.pin === 'ok') { // not when the code just unlocked an old role
+    hidden = false;
+    if (rv) rv.show(a);
+    else if (!skipNext) { rv = openReveal(); rv.show(a); }
+  }
+  if (a) skipNext = false;
+  render();
+}
+
+let autoJoined = null; // game id this page already auto-joined
+function render() {
+  const s = state;
+  if (!s) return;
+  const sess = s.session, m = s.membership;
+  let view;
+  if (!sess) view = ended ? endedView() : notice('Chưa có game', 'Quản trò chưa mở game nào. Trang sẽ tự cập nhật khi game được mở.');
+  else if (sess.status === 'draft') view = notice(sess.name, 'Quản trò đang chuẩn bị game. Chờ một chút nhé.');
+  else if (!m && autoJoined !== sess.id) { // logged in + game open → join automatically (once per game, so a GM "Loại" sticks)
+    autoJoined = sess.id;
+    view = notice(sess.name, 'Đang vào game…');
+    api('/player/join', { method: 'POST' }).then(refresh, refresh);
+  }
+  else if (!m) view = joinView(sess);
+  else if (m.status === 'pending') view = notice(sess.name, 'Đã gửi yêu cầu tham gia. Chờ quản trò duyệt.');
+  else if (m.status === 'left') view = notice(sess.name, 'Bạn đã được thay thế và rời trận này. Trận vẫn được lưu trong lịch sử của bạn.');
+  else if (s.pin === 'unset' && pendingPin) { // code typed at login: use it for this game
+    const p = pendingPin; pendingPin = null;
+    view = notice(sess.name, 'Đang vào game…');
+    api('/player/pin', { method: 'POST', body: { pin: p } }).then(() => { setPin(p); refresh(); }, refresh);
+  }
+  else if (s.pin === 'unset') view = pinView(sess, true);
+  else if (s.pin === 'locked') view = notice(sess.name, 'Nhập sai mã quá nhiều lần. Nhờ quản trò đặt lại mã cho bạn.');
+  else if (s.pin !== 'ok') view = pinView(sess, false);
+  else if (s.assignment) view = myRoleView(s);
+  else view = drawView(s);
+  app.classList.toggle('wrap-wide', !!view.querySelector('.fcols')); // faction columns need room
+  app.replaceChildren(view);
+}
+
+// ---------- views ----------
+function notice(title, text, extra) {
+  return h('section', { class: 'notice' },
+    h('div', { class: 'notice-art' }, cardBack()),
+    h('h2', { class: 'display' }, title),
+    h('p', {}, text),
+    extra ? h('div', { class: 'actions' }, extra) : null);
+}
+
+function banner(content, kind = 'info', action) {
+  return h('div', { class: `banner banner-${kind}` }, h('div', { class: 'grow' }, content), action || null);
+}
+
+function joinView(sess) {
+  const b = h('button', { class: 'btn btn-primary btn-xl', type: 'button', onclick: async () => {
+    b.disabled = true;
+    try { await api('/player/join', { method: 'POST' }); refresh(); } catch { b.disabled = false; }
+  } }, 'Tham gia');
+  return notice(sess.name, sess.status === 'playing'
+    ? 'Trận đã bắt đầu. Bấm Tham gia để vào game, quản trò sẽ phân role cho bạn.'
+    : 'Game đang mở. Bấm Tham gia để vào game.', b);
+}
+
+// Pick (first time) or enter this game's 3-digit code.
+function pinView(sess, isNew) {
+  const pins = pinBoxes();
+  const b = h('button', { class: 'btn btn-primary', type: 'submit' }, isNew ? 'Đặt mã' : 'Xem role');
+  const form = h('form', { class: 'stack', onsubmit: async (e) => {
+    e.preventDefault();
+    const v = pins.value();
+    if (!v) return pins.focus();
+    b.disabled = true;
+    try {
+      if (isNew) await api('/player/pin', { method: 'POST', body: { pin: v } });
+      setPin(v);
+      await refresh();
+    } catch { b.disabled = false; }
+  } }, pins.el, b);
+  form.classList.add('pin-form');
+  setTimeout(() => pins.focus());
+  return notice(sess.name, isNew
+    ? 'Chọn 3 số bí mật cho trận này và nhớ nó. Mỗi lần muốn xem lại role bạn phải nhập đúng 3 số này.'
+    : 'Nhập 3 số bí mật bạn đã chọn cho trận này để xem role.', form);
+}
+
+function drawView(s) {
+  const sess = s.session, req = s.request;
+  const total = s.roles.reduce((n, r) => n + Math.max(0, r.remaining), 0);
+  const parts = [h('h2', { class: 'display page-title' }, sess.name)];
+  if (sess.paused) parts.push(banner('Game đang tạm dừng. Tạm thời chưa thể Ngẫu nhiên hoặc xin role.', 'warn'));
+  else if (sess.status === 'playing') parts.push(banner('Trận đã bắt đầu. Quản trò sẽ phân role cho bạn.'));
+
+  if (req?.status === 'pending') {
+    parts.push(banner(['Đang chờ quản trò duyệt role ', h('b', {}, req.role_name), '.'], 'info',
+      h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: cancelRequest }, 'Hủy yêu cầu')));
+  } else if (req?.status === 'conflict') {
+    parts.push(banner(['Có từ 2 người cùng xin ', h('b', {}, req.role_name), ': role này chỉ còn bốc ngẫu nhiên. Hãy bấm Ngẫu nhiên để nhận role.'], 'warn'));
+  } else if (req?.status === 'rejected') {
+    parts.push(banner(['Quản trò đã từ chối yêu cầu role ', h('b', {}, req.role_name), '. Bạn có thể Ngẫu nhiên hoặc xin role khác.'], 'warn'));
+  }
+
+  parts.push(h('div', { class: 'draw-box' },
+    h('button', { class: 'btn btn-primary btn-xl', type: 'button', disabled: !s.canDraw || total === 0 || !s.randomLeft, onclick: doRandom }, 'Bốc role ngẫu nhiên'),
+    h('p', { class: 'muted small' }, !s.randomLeft ? 'Bạn đã dùng hết lượt bốc ngẫu nhiên. Hãy xin role hoặc chờ quản trò phân role.'
+      : `${total ? `Còn ${total} role trong kho` : 'Đã hết role'} · còn ${s.randomLeft} lượt bốc`)));
+  parts.push(h('h3', { class: 'section-title' }, 'Các role trong game'), catalog(s, true));
+  return h('section', {}, parts);
+}
+
+// Roles in one column per faction (empty factions hidden).
+function catalog(s, withActions) {
+  if (!s.roles.length) return h('p', { class: 'muted' }, 'Game chưa có role nào.');
+  return h('div', { class: 'fcols' }, FACTION_KEYS.map((f) => {
+    const roles = s.roles.filter((r) => r.faction === f);
+    return roles.length ? h('section', { class: `fcol f-${f}` },
+      h('h4', { class: 'fcol-head' }, factionChip(f), h('span', { class: 'muted small' }, `${roles.reduce((n, r) => n + r.quantity, 0)} role`)),
+      h('ul', { class: 'catalog' }, roles.map((r) => catItem(s, r, withActions)))) : null;
+  }));
+}
+
+function catItem(s, r, withActions) {
+  const out = r.remaining <= 0;
+  return h('li', { class: `cat-item f-${r.faction}${out ? ' is-out' : ''}` },
+    h('div', { class: 'cat-thumb' }, roleArt(r)),
+    h('div', { class: 'cat-info' },
+      h('span', { class: 'cat-name' }, r.name),
+      h('span', { class: 'cat-stock' }, out ? 'Hết' : r.randomOnly ? `Còn ${r.remaining}/${r.quantity} · 🎲 chỉ ngẫu nhiên` : `Còn ${r.remaining}/${r.quantity}`),
+      r.description ? h('details', {}, h('summary', {}, 'Mô tả'), h('p', {}, r.description)) : null),
+    withActions ? h('button', {
+      class: 'btn btn-ghost btn-sm', type: 'button', disabled: out || r.randomOnly || !s.canDraw,
+      onclick: (e) => requestRole(r, e.currentTarget),
+    }, out ? 'Hết' : r.randomOnly ? '🎲 Chỉ ngẫu nhiên' : 'Xin role') : null);
+}
+
+function myRoleView(s) {
+  const a = s.assignment, m = s.membership, sess = s.session;
+  const dead = m.life === 'dead';
+  const toggle = () => { hidden = !hidden; render(); };
+  const card = hidden
+    ? cardBack('Chạm để xem role')
+    : roleCard({ name: a.role_name, faction: a.role_faction, image_url: a.role_image, description: a.description }, { cls: dead ? 'is-dead' : '' });
+  return h('section', { class: 'my-role' },
+    h('h2', { class: 'display page-title' }, sess.name),
+    dead ? banner('Bạn đã chết. Giữ im lặng trên meeting room nhé.', 'dead')
+      : m.life === 'revived' ? banner('Bạn đã được hồi sinh.', 'ok') : null,
+    sess.paused ? banner('Game đang tạm dừng.', 'warn') : null,
+    h('p', { class: 'muted center small', style: 'margin:8px 0 14px' },
+      hidden ? 'Role đang được ẩn.' : 'Chạm vào thẻ để ẩn role khi dùng màn hình chung.'),
+    h('button', { class: 'card-toggle', type: 'button', 'aria-pressed': String(hidden), 'aria-label': hidden ? 'Hiện role' : 'Ẩn role', onclick: toggle }, card),
+    h('div', { class: 'row', style: 'justify-content:center;margin-top:16px' },
+      h('button', { class: 'btn', type: 'button', onclick: toggle }, hidden ? 'Hiện role' : 'Ẩn role')),
+    h('details', { class: 'catalog-wrap' }, h('summary', {}, 'Các role trong game'), catalog(s, false)));
+}
+
+function endedView() {
+  const i = ended.info;
+  const extra = [];
+  if (i) {
+    extra.push(h('p', {}, 'Phe thắng: ', h('b', {}, FACTIONS[i.winner_faction] || '—')));
+    extra.push(h('div', { class: 'row', style: 'justify-content:center' },
+      i.left ? h('span', { class: 'badge' }, 'Rời trận') : h('span', { class: `badge ${i.won ? 'badge-ok' : ''}` }, i.won ? 'Bạn thắng' : 'Bạn thua'),
+      i.mvp ? h('span', { class: 'badge badge-gold' }, 'Xuất sắc nhất') : null,
+      i.bonus ? h('span', { class: 'badge badge-gold' }, 'Điểm thưởng') : null));
+  }
+  extra.push(h('button', { class: 'btn btn-primary', type: 'button', onclick: showHistory }, 'Xem lịch sử'));
+  return notice('Trận đã kết thúc', `Game “${ended.name}” đã kết thúc. Role của bạn được lưu trong lịch sử cá nhân.`, extra);
+}
+
+// ---------- actions ----------
+async function doRandom(e) {
+  e.currentTarget.disabled = true;
+  skipNext = false;
+  rv = openReveal();
+  try { await api('/player/random', { method: 'POST' }); }
+  catch { rv?.close(); }
+  refresh();
+}
+
+async function requestRole(r, btn) {
+  btn.disabled = true;
+  try {
+    const { request } = await api('/player/request', { method: 'POST', body: { roleId: r.id } });
+    if (request?.status === 'conflict') toast(`Có từ 2 người cùng xin ${r.name}: role này chỉ còn bốc ngẫu nhiên. Hãy bấm Ngẫu nhiên.`, 'warn', 7000);
+    else toast(`Đã gửi yêu cầu role ${r.name}. Chờ quản trò duyệt.`, 'ok');
+  } catch { /* toasted */ }
+  refresh();
+}
+
+async function cancelRequest() {
+  try { await api('/player/request', { method: 'DELETE' }); toast('Đã hủy yêu cầu.'); } catch { /* toasted */ }
+  refresh();
+}
+
+async function showHistory() {
+  const body = h('div', {}, h('p', { class: 'muted' }, 'Đang tải…'));
+  openModal({ title: 'Lịch sử của bạn', body });
+  const list = await api('/player/history').catch(() => null);
+  body.replaceChildren(list ? historyList(list) : h('p', { class: 'muted' }, 'Không tải được lịch sử.'));
+}
+
+// Season leaderboard from the Sheet (cached 60 s on the server). The viewer's own row is highlighted.
+async function showBoard() {
+  const body = h('div', {}, h('p', { class: 'muted' }, 'Đang tải…'));
+  openModal({ title: '🏆 Bảng xếp hạng', body, wide: true });
+  const board = await api('/player/board').catch(() => null);
+  if (!board) return body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được bảng xếp hạng.'));
+  const list = rankedPlayers(board);
+  const mine = me && list.find((p) => p.name.trim().toLowerCase() === me.name.trim().toLowerCase());
+  body.replaceChildren(
+    mine ? h('div', { class: 'rk-me-card' }, h('span', { class: 'rk-ava' }, mine.emoji),
+      h('span', {}, 'Hạng của bạn: ', h('b', {}, `#${mine.rank}`), ` · ${mine.points.toLocaleString('vi-VN')} điểm`)) : null,
+    list.length ? podium(list.slice(0, 3)) : h('p', { class: 'muted' }, 'Chưa có ai trên bảng xếp hạng.'),
+    rankList(list, { meName: me?.name }),
+    h('p', { class: 'muted small center', style: 'margin-top:12px' },
+      'Điểm = Trận × 0,5 + Thắng × 1,5 + MVP × 2 + Bonus − AFK × 2', board.asOf ? ` · cập nhật ${board.asOf}` : ''));
+}
+
+// ---------- reveal animation (cosmetic; result already decided by the server) ----------
+function openReveal() {
+  const reduce = reducedMotion();
+  const opened = performance.now();
+  const stage = h('div', { class: 'reveal-stage' }, [0, 1, 2].map((i) => h('div', { class: `rv-back rv-b${i}` }, cardBack())));
+  const ov = h('div', { class: 'reveal', role: 'dialog', 'aria-label': 'Nhận role' }, stage, h('p', { class: 'reveal-hint' }, 'Chạm để bỏ qua'));
+  const timers = [];
+  let done = false, asg = null;
+  const close = () => {
+    if (done) return;
+    done = true; timers.forEach(clearTimeout); ov.remove();
+    if (rv === ctl) rv = null;
+  };
+  ov.addEventListener('click', () => { if (!asg) skipNext = true; close(); });
+  document.body.append(ov);
+  if (!reduce) { ov.classList.add('shuffling'); play('shuffle'); }
+  timers.push(setTimeout(close, 8000)); // safety: never leave the overlay up
+
+  const flip = () => {
+    if (done) return;
+    stage.replaceChildren(h('div', { class: 'rv-flip' }, h('div', { class: 'rv-inner' },
+      h('div', { class: 'rv-face' }, cardBack()),
+      h('div', { class: 'rv-face rv-backface' }, roleCard({ name: asg.role_name, faction: asg.role_faction, image_url: asg.role_image }, { desc: false })))));
+    ov.classList.remove('shuffling');
+    void ov.offsetWidth; // force layout so the flip transition starts from the back face
+    ov.classList.add('flipped');
+    play('flip');
+    timers.push(setTimeout(() => play('reveal'), 350));
+    timers.push(setTimeout(close, reduce ? 900 : 1300));
+  };
+  const ctl = {
+    close,
+    show(a) {
+      if (done || asg) return;
+      asg = a;
+      const wait = reduce ? 0 : Math.max(0, 900 - (performance.now() - opened));
+      timers.push(setTimeout(flip, wait));
+    },
+  };
+  return ctl;
+}
+
+boot();

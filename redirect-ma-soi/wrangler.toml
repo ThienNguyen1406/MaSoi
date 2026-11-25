@@ -1,0 +1,14 @@
+# Old address ma-soi.lumen-presence.workers.dev → redirects everything to the main app (wolf-ghost).
+# Deploy: npx wrangler deploy -c redirect-ma-soi/wrangler.toml
+name = "ma-soi"
+main = "index.js"
+compatibility_date = "2025-09-01"
+
+# No cron: only wolf-ghost syncs Sheets / imports roles.
+[triggers]
+crons = []
+
+# Room class was created by migration v1 on this worker; kept as a stub so nothing has to be deleted.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

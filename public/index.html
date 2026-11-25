@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Ma Sói – Người chơi</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/icon-32.png">
+  <link rel="apple-touch-icon" href="/img/icon-180.png">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">Ma Sói</a>
+    <a class="icon-btn" id="btn-sotay" href="so-tay/" target="_blank" rel="noopener" title="Sổ tay vai trò" aria-label="Sổ tay">📖<span class="lbl"> Sổ tay</span></a>
+    <div class="topbar-right" id="userbar" hidden>
+      <span class="conn" id="conn" title="Kết nối realtime"></span>
+      <span class="who" id="who"></span>
+      <button class="icon-btn" id="btn-sound" type="button"></button>
+      <button class="icon-btn" id="btn-board" type="button" title="Bảng xếp hạng" aria-label="Bảng xếp hạng">🏆<span class="lbl"> BXH</span></button>
+      <button class="icon-btn" id="btn-history" type="button">Lịch sử</button>
+      <button class="icon-btn" id="btn-logout" type="button">Thoát</button>
+    </div>
+  </header>
+  <main id="app" class="wrap"><p class="muted center">Đang tải…</p></main>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script type="module" src="js/player.js"></script>
+</body>
+</html>
