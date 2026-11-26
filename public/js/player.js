@@ -1,7 +1,7 @@
 import { api, connectWs, coalesce, onUnauthorized, setPin } from './api.js';
 import {
   h, toast, openModal, roleCard, roleArt, cardBack, factionChip, play, soundToggle,
-  historyList, reducedMotion, podium, rankList, rankedPlayers, FACTIONS, FACTION_KEYS,
+  historyList, reducedMotion, podium, poster, rankList, rankedPlayers, FACTIONS, FACTION_KEYS,
 } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -375,18 +375,21 @@ async function showHistory() {
 // Season leaderboard from the Sheet (cached 60 s on the server). The viewer's own row is highlighted.
 async function showBoard() {
   const body = h('div', {}, h('p', { class: 'muted' }, 'Đang tải…'));
-  openModal({ title: '🏆 Bảng xếp hạng', body, wide: true });
-  const board = await api('/player/board').catch(() => null);
+  openModal({ title: '🏆 Bảng xếp hạng', body, wide: true }).dlg.classList.add('board-modal');
+  const board = await api('/board').catch(() => null);
   if (!board) return body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được bảng xếp hạng.'));
   const list = rankedPlayers(board);
   const mine = me && list.find((p) => p.name.trim().toLowerCase() === me.name.trim().toLowerCase());
-  body.replaceChildren(
+  body.replaceChildren(...[ // replaceChildren would print a null as "null"
     mine ? h('div', { class: 'rk-me-card' }, h('span', { class: 'rk-ava' }, mine.emoji),
       h('span', {}, 'Hạng của bạn: ', h('b', {}, `#${mine.rank}`), ` · ${mine.points.toLocaleString('vi-VN')} điểm`)) : null,
-    list.length ? podium(list.slice(0, 3)) : h('p', { class: 'muted' }, 'Chưa có ai trên bảng xếp hạng.'),
-    rankList(list, { meName: me?.name }),
+    list.length ? podium(list.slice(0, 3)) : null, // honour the top 3
+    poster(board, { meName: me?.name }),
+    // The poster shows the top 20; everyone after them is listed below it.
+    list.length > 20 ? h('details', { class: 'catalog-wrap', open: true }, h('summary', {}, `Từ hạng ${list[20].rank} trở đi (${list.length - 20} người)`),
+      rankList(list.slice(20), { meName: me?.name })) : null,
     h('p', { class: 'muted small center', style: 'margin-top:12px' },
-      'Điểm = Trận × 0,5 + Thắng × 1,5 + MVP × 2 + Bonus − AFK × 2', board.asOf ? ` · cập nhật ${board.asOf}` : ''));
+      'Điểm = Trận × 0,5 + Thắng × 1,5 + MVP × 2 + Bonus − AFK × 2', board.asOf ? ` · cập nhật ${board.asOf}` : '')].filter(Boolean));
 }
 
 // ---------- reveal animation (cosmetic; result already decided by the server) ----------

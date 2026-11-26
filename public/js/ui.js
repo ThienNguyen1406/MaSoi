@@ -235,9 +235,17 @@ document.getElementById('btn-sotay')?.addEventListener('click', (e) => {
 // ---------- leaderboard (GM "Xếp hạng" tab + players' "BXH") ----------
 const fmtPts = (v) => Number(v || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 const medal = (rank) => (rank >= 1 && rank <= 3 ? ` m${rank}` : '');
+/** Leaderboard colour band: 1–3 gold, 4–10 silver, 11–20 blue, the rest plain. */
+export const rankTier = (rank) => (!rank ? '' : rank <= 3 ? 'gold' : rank <= 10 ? 'silver' : rank <= 20 ? 'blue' : '');
 
 /** Board players shown on the season ranking: played at least once, no negative (AFK-penalised) totals. */
 export const rankedPlayers = (board) => board.players.filter((p) => p.game > 0 && p.points >= 0).sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9));
+
+const CUP = ['vàng', 'bạc', 'đồng'];
+const CUP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.4A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.4 12H8a4 4 0 0 1-4-4V5h3V3Zm-1 4v1a2 2 0 0 0 1 1.7V7H6Zm11 0v2.7A2 2 0 0 0 18 8V7h-1ZM7 20h10v2H7v-2Z"/></svg>';
+/** Trophy next to a top-3 name: 1 gold, 2 silver, 3 bronze (ties share the cup of their rank). */
+export const cup = (rank) => (rank >= 1 && rank <= 3
+  ? h('span', { class: `cup c${rank}`, role: 'img', 'aria-label': `Cúp ${CUP[rank - 1]}`, title: `Cúp ${CUP[rank - 1]}`, html: CUP_SVG }) : null);
 
 /** Top-3 podium, laid out 2 · 1 · 3. Ties keep their real rank (medal colour) but get distinct pedestals. */
 export function podium(top, { onPick } = {}) {
@@ -247,7 +255,7 @@ export function podium(top, { onPick } = {}) {
     'aria-label': `Hạng ${p.rank}: ${p.name}, ${fmtPts(p.points)} điểm`,
   },
   h('span', { class: 'pod-ava' }, h('span', { class: 'pod-emoji', 'aria-hidden': 'true' }, p.emoji), h('span', { class: 'pod-medal', 'aria-hidden': 'true' }, p.rank)),
-  h('b', { class: 'pod-name' }, p.name),
+  h('span', { class: 'pod-title' }, h('b', { class: 'pod-name' }, p.name), cup(p.rank)),
   h('span', { class: 'pod-pts' }, `${fmtPts(p.points)} điểm`),
   h('span', { class: 'pod-block', 'aria-hidden': 'true' }, h('small', {}, '#'), p.rank))));
 }
@@ -257,11 +265,47 @@ export function rankList(players, { meName = '', onPick } = {}) {
   const me = String(meName).trim().toLowerCase();
   return h('ol', { class: 'rk' }, players.map((p) => {
     const mine = me && p.name.trim().toLowerCase() === me;
-    return h('li', { class: `rk-row${mine ? ' is-me' : ''}` }, h(onPick ? 'button' : 'div', { type: onPick ? 'button' : null, class: 'rk-btn', onclick: onPick ? () => onPick(p) : null },
-      h('span', { class: `rk-place${medal(p.rank)}` }, p.rank <= 3 ? p.rank : `#${p.rank}`),
+    const tier = rankTier(p.rank);
+    return h('li', { class: `rk-row${tier ? ' tier-' + tier : ''}${mine ? ' is-me' : ''}` }, h(onPick ? 'button' : 'div', { type: onPick ? 'button' : null, class: 'rk-btn', onclick: onPick ? () => onPick(p) : null },
+      h('span', { class: 'rk-place' }, p.rank),
       h('span', { class: 'rk-ava', 'aria-hidden': 'true' }, p.emoji),
-      h('span', { class: 'rk-main' }, h('b', {}, p.name, mine ? h('span', { class: 'rk-you' }, 'Bạn') : null),
+      h('span', { class: 'rk-main' }, h('b', {}, p.name, cup(p.rank), mine ? h('span', { class: 'rk-you' }, 'Bạn') : null),
         h('small', {}, `${p.game} trận · ${p.win} thắng · ${p.mvp} MVP${p.bonus ? ` · ${p.bonus} bonus` : ''}`)),
       h('span', { class: 'rk-pts' }, fmtPts(p.points), h('small', {}, 'điểm'))));
   }));
+}
+
+/**
+ * League poster (the Sheet's "Giải đấu" look): winter banner + top 20 in two tables (1–10 | 11–20).
+ * board = /api/board ({ title: Profile!A1 "league\nseason\n(months)", asOf, players }).
+ */
+export function poster(board, { meName = '' } = {}) {
+  const [league = 'GIẢI ĐẤU MA SÓI LÀNG BÉO', season = '', months = ''] = String(board.title || '').split('\n').map((s) => s.trim()).filter(Boolean);
+  const top = rankedPlayers(board).slice(0, 20);
+  const me = String(meName).trim().toLowerCase();
+  const num = (v) => (v ? fmtPts(v) : '–');
+  const COLS = [['rank', 'Rank'], ['emoji', 'Emoji'], ['name', 'Name'], ['game', 'Game'], ['win', 'Win'], ['mvp', 'MVP'], ['bonus', 'Bonus', 'opt'], ['afk', 'AFK', 'opt'], ['points', 'Points']];
+  const table = (rows) => h('table', { class: 'pst-tbl' },
+    h('thead', {}, h('tr', {}, COLS.map(([k, l, opt]) => h('th', { class: `c-${k}${opt ? ' opt' : ''}` }, l)))),
+    h('tbody', {}, rows.map((p) => {
+      const tier = rankTier(p.rank), mine = me && p.name.trim().toLowerCase() === me;
+      return h('tr', { class: `${tier ? 'tier-' + tier : ''}${mine ? ' is-me' : ''}` },
+        h('td', { class: 'c-rank' }, h('span', { class: 'rk-place' }, p.rank)),
+        h('td', { class: 'c-emoji', 'aria-hidden': 'true' }, p.emoji),
+        h('td', { class: 'c-name' }, h('span', {}, p.name), cup(p.rank)),
+        ...['game', 'win', 'mvp'].map((k) => h('td', { class: `c-${k}` }, num(p[k]))),
+        ...['bonus', 'afk'].map((k) => h('td', { class: `c-${k} opt` }, num(p[k]))),
+        h('td', { class: 'c-points' }, num(p.points)));
+    })));
+  return h('section', { class: 'poster', 'aria-label': `Bảng xếp hạng ${league}` },
+    h('header', { class: 'pst-head' },
+      h('div', { class: 'pst-logo', 'aria-hidden': 'true' }, h('span', {}, '🐺'), h('small', {}, 'Làng Béo')),
+      h('div', { class: 'pst-titles' },
+        h('h3', { class: 'pst-title' }, league),
+        season ? h('p', { class: 'pst-season' }, season.replace(/\s+-\s+/, ' · ')) : null,
+        months ? h('p', { class: 'pst-months' }, months) : null),
+      board.asOf ? h('span', { class: 'pst-date' }, board.asOf) : null),
+    top.length
+      ? h('div', { class: 'pst-tables' }, table(top.slice(0, 10)), top.length > 10 ? table(top.slice(10)) : null)
+      : h('p', { class: 'muted center' }, 'Chưa có ai trên bảng xếp hạng.'));
 }

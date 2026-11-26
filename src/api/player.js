@@ -3,18 +3,6 @@ import {
   intId, label, MAX_RANDOM, now, one, q, randomsUsed, sessionOut, sessionRoles,
 } from '../game.js';
 import { sameSecret } from '../auth.js';
-import { profileBoard } from '../sheets.js';
-
-// shortcut: per-isolate 60 s cache so a room of players opening the board doesn't hit the Sheets API each time;
-// move to the Cache API / KV if the board ever needs to be fresher or isolates multiply.
-let boardCache = null;
-async function cachedBoard(env) {
-  if (boardCache && Date.now() - boardCache.at < 60_000) return boardCache.data;
-  const data = await profileBoard(env);
-  boardCache = { at: Date.now(), data };
-  return data;
-}
-
 const membership = (env, sid, pid) => one(env, 'SELECT status, life FROM session_players WHERE session_id = ? AND player_id = ?', sid, pid);
 const pendingRequest = (env, sid, pid) =>
   one(env, "SELECT id FROM role_requests WHERE session_id = ? AND player_id = ? AND status = 'pending'", sid, pid);
@@ -161,9 +149,5 @@ export const routes = [
 
   ['GET', '/api/player/history', (c) => history(c.env, c.player.id)],
 
-  // Season leaderboard (same data as the GM's "Xếp hạng"; the Sheet has no private columns in it).
-  ['GET', '/api/player/board', async (c) => {
-    try { return await cachedBoard(c.env); } catch (e) { fail(502, 'Không đọc được bảng xếp hạng, thử lại sau.'); }
-  }],
 ];
 

@@ -1,7 +1,7 @@
 import { api, connectWs, coalesce, onUnauthorized } from './api.js';
 import {
   h, toast, openModal, confirmDialog, roleCard, factionChip, play, soundToggle, historyList,
-  norm, fmtDate, lsGet, lsSet, podium, FACTIONS, FACTION_KEYS,
+  norm, fmtDate, lsGet, lsSet, podium, poster, rankedPlayers, rankTier, cup, FACTIONS, FACTION_KEYS,
 } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -984,7 +984,7 @@ const POINTS_FORMULA = 'Điểm = Game × 0,5 + Win × 1,5 + MVP × 2 + Bonus �
 
 async function renderBoardTab(root) {
   let board = null, sortKey = 'rank', played = true;
-  const q = h('input', { class: 'input', type: 'search', placeholder: 'Tìm người chơi…', 'aria-label': 'Tìm người chơi' });
+  const q = h('input', { class: 'input board-search', type: 'search', placeholder: '🔍 Tìm người chơi theo tên hoặc emoji…', 'aria-label': 'Tìm người chơi' });
   const onlyPlayed = h('input', { type: 'checkbox', checked: true, onchange: (e) => { played = e.target.checked; paint(); } });
   const asOf = h('span', { class: 'muted small' });
   const body = h('div', {}, h('p', { class: 'muted' }, 'Đang tải từ Google Sheet…'));
@@ -1006,11 +1006,12 @@ async function renderBoardTab(root) {
     const nq = norm(q.value.trim());
     const all = board.players;
     // Negative points are not shown on the season board (they rank last anyway, so others' ranks don't change).
-    const list = all.filter((p) => p.points >= 0 && (!played || p.game > 0) && (!nq || norm(p.name).includes(nq) || p.emoji.includes(q.value.trim())))
+    // The poster above already shows the top 20: the plain rank view starts after them; searching or sorting by a stat shows everyone.
+    const onPoster = new Set(sortKey === 'rank' && !nq ? rankedPlayers(board).slice(0, 20) : []);
+    const list = all.filter((p) => !onPoster.has(p) && p.points >= 0 && (!played || p.game > 0) && (!nq || norm(p.name).includes(nq) || p.emoji.includes(q.value.trim())))
       .sort((a, b) => (sortKey === 'rank' ? (a.rank || 1e9) - (b.rank || 1e9) : b[sortKey] - a[sortKey] || (a.rank || 1e9) - (b.rank || 1e9)));
     const sum = (k) => all.reduce((a, p) => a + p[k], 0);
     const active = all.filter((p) => p.game > 0);
-    const top = [...all].filter((p) => p.rank && p.points >= 0).sort((a, b) => a.rank - b.rank).slice(0, 3);
     const th = (k, l) => h('th', { class: 'num' }, h('button', {
       type: 'button', class: `th-sort${sortKey === k ? ' on' : ''}`, 'aria-pressed': String(sortKey === k),
       onclick: () => { sortKey = k; paint(); },
@@ -1022,12 +1023,13 @@ async function renderBoardTab(root) {
         h('div', { class: 'stat' }, h('b', {}, sum('game')), h('span', {}, 'Tổng lượt chơi')),
         h('div', { class: 'stat' }, h('b', {}, sum('win')), h('span', {}, 'Tổng lượt thắng')),
         h('div', { class: 'stat' }, h('b', {}, sum('mvp')), h('span', {}, 'Tổng MVP'))),
-      top.length ? podium(top, { onPick: profile }) : null,
+      podium(rankedPlayers(board).slice(0, 3), { onPick: profile }), // honour the top 3
+      poster(board),
       list.length ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl board-tbl' },
         h('thead', {}, h('tr', {}, th('rank', '#'), h('th', {}, 'Người chơi'), BOARD_COLS.map(([k, l]) => th(k, l)))),
-        h('tbody', {}, list.map((p) => h('tr', { class: 'clickable', tabindex: '0', onclick: () => profile(p), onkeydown: (e) => { if (e.key === 'Enter') profile(p); } },
-          h('td', { class: 'num' }, p.rank || '–'),
-          h('td', {}, h('span', { class: 'board-emoji' }, p.emoji), ' ', h('b', {}, p.name)),
+        h('tbody', {}, list.map((p) => h('tr', { class: `clickable${rankTier(p.rank) ? ' tier-' + rankTier(p.rank) : ''}`, tabindex: '0', onclick: () => profile(p), onkeydown: (e) => { if (e.key === 'Enter') profile(p); } },
+          h('td', { class: 'num' }, h('span', { class: 'rk-place' }, p.rank || '–')),
+          h('td', {}, h('span', { class: 'board-emoji' }, p.emoji), ' ', h('b', {}, p.name), cup(p.rank)),
           BOARD_COLS.map(([k]) => h('td', { class: `num${k === 'points' ? ' board-pts' : ''}` }, fmtStat(k, p[k]))))))))
         : h('p', { class: 'muted' }, 'Không có người chơi khớp bộ lọc.'));
   };
@@ -1041,9 +1043,9 @@ async function renderBoardTab(root) {
   root.append(
     h('h2', { class: 'display page-title' }, 'Bảng xếp hạng'),
     h('p', { class: 'muted small' }, POINTS_FORMULA),
-    h('div', { class: 'toolbar' }, q,
-      h('label', { class: 'row small' }, onlyPlayed, 'Chỉ người đã chơi'),
-      btn('Tải lại từ Sheet', '', (e) => run(e.currentTarget, load)), asOf),
+    h('div', { class: 'board-toolbar' }, q,
+      h('div', { class: 'board-meta' }, h('label', { class: 'row small' }, onlyPlayed, 'Chỉ người đã chơi'), asOf),
+      btn('Tải lại từ Sheet', '', (e) => run(e.currentTarget, load))),
     body);
   load();
 }

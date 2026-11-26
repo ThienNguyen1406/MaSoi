@@ -490,7 +490,9 @@ const nextSuffix = (env, emoji) =>
 // Read live (one Sheets call), so the dashboard always matches the Sheet's formulas.
 export async function profileBoard(env) {
   if (!configured(env)) throw new Error(NOT_CONFIGURED);
-  return parseProfileBoard(await getValues(env, rng(tabs(env).players, 'A2:Y')));
+  // A1 holds the poster title (3 lines: league name / season / months).
+  const [title, values] = await getRanges(env, [rng(tabs(env).players, 'A1'), rng(tabs(env).players, 'A2:Y')]);
+  return { ...parseProfileBoard(values), title: String(title[0]?.[0] ?? '').trim() };
 }
 
 export async function roleStats(env) {

@@ -525,7 +525,7 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .75); }
 .tbl tr.clickable { cursor: pointer; }
 .tbl tr.clickable:hover td, .tbl tr.clickable:focus-visible td { background: var(--plum-2); }
 .board-emoji { font-size: 1.2rem; }
-.board-pts { color: var(--gold); font-weight: 700; }
+.board-pts { font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .podium-card:hover { transform: none; } }
 
 /* GM → Thống kê role (one player's roles, from the Sheet's History tab) */
@@ -582,18 +582,13 @@ dialog.modal.sotay .modal-head { padding: 8px 12px 8px 18px; }
   background: none; border: 0; color: var(--bone); font: inherit; text-align: left; }
 button.rk-btn { cursor: pointer; }
 button.rk-btn:hover { background: var(--plum-2); }
-.rk-row.is-me .rk-btn { background: color-mix(in srgb, var(--violet) 28%, transparent); border-radius: 10px; }
 .rk-place { justify-self: center; color: var(--mist); font-weight: 700; }
-.rk-place.m1, .rk-place.m2, .rk-place.m3 { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #1a1020; }
-.rk-place.m1 { background: var(--m1); }
-.rk-place.m2 { background: var(--m2); }
-.rk-place.m3 { background: var(--m3); }
 .rk-ava { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--plum-3); border: 1px solid var(--line); font-size: 1.3rem; }
 .rk-main { min-width: 0; display: flex; flex-direction: column; }
 .rk-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rk-main small { color: var(--mist); font-size: .82rem; }
 .rk-you { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--violet); color: var(--bone); font: 700 .7rem var(--font-body); vertical-align: middle; }
-.rk-pts { text-align: right; color: var(--gold); font-weight: 700; font-size: 1.1rem; }
+.rk-pts { text-align: right; color: var(--bone); font-weight: 700; font-size: 1.1rem; }
 .rk-pts small { display: block; color: var(--mist); font-weight: 400; font-size: .72rem; }
 .rk-me-card { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 auto 14px; padding: 8px 14px; max-width: 620px;
   border: 1px solid var(--violet); border-radius: 12px; background: var(--plum-2); }
@@ -612,3 +607,113 @@ button.rk-btn:hover { background: var(--plum-2); }
 }
 /* narrow phones: topbar shortcuts collapse to their icon */
 @media (max-width: 420px) { .topbar .lbl { display: none; } }
+
+/* rank colour bands (players' list + GM table): 1–3 gold, 4–10 silver, 11–20 blue, the rest plain */
+.tier-gold { --tc: var(--m1); }
+.tier-silver { --tc: var(--m2); }
+.tier-blue { --tc: #4a90f0; }
+[class*="tier-"] .rk-place { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 999px;
+  background: var(--tc); color: #1a1020; font-weight: 700; }
+.tier-blue .rk-place { color: #fff; }
+.rk-row[class*="tier-"] .rk-btn { box-shadow: inset 3px 0 0 var(--tc); background: color-mix(in srgb, var(--tc) 8%, transparent); }
+.rk-row[class*="tier-"] .rk-pts { color: var(--tc); }
+.board-tbl tr[class*="tier-"] td { background: color-mix(in srgb, var(--tc) 8%, transparent); }
+.board-tbl tr[class*="tier-"] td:first-child { box-shadow: inset 3px 0 0 var(--tc); }
+.board-tbl tr[class*="tier-"] .board-pts { color: var(--tc); }
+.rk-row.is-me .rk-btn { background: color-mix(in srgb, var(--violet) 28%, transparent); border-radius: 10px; }
+
+/* GM ranking toolbar: big search box with its controls on the same row, centred on its height (wraps on narrow screens) */
+.board-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 8px 0 14px; }
+.board-search { flex: 1 1 420px; width: auto; min-height: calc(var(--tap) + 20px); font-size: 1.1rem; } /* +10px above and below the usual input */
+.board-meta { display: flex; flex-direction: column; justify-content: center; gap: 6px; white-space: nowrap; } /* filter on top, Sheet date below */
+
+/* trophy next to top-3 names */
+.cup { display: inline-block; width: 1.15em; height: 1.15em; margin-left: 6px; vertical-align: -0.18em; }
+.cup svg { width: 100%; height: 100%; fill: currentColor; stroke: rgba(0, 0, 0, .45); stroke-width: .6; filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 55%, transparent)); }
+.cup.c1 { color: var(--m1); }
+.cup.c2 { color: var(--m2); }
+.cup.c3 { color: var(--m3); }
+/* podium: trophy beside the name; the name truncates, the trophy never does */
+.pod-title { display: flex; align-items: center; justify-content: center; max-width: 100%; margin-top: 6px; }
+.pod-title .pod-name { margin-top: 0; min-width: 0; }
+.pod-title .cup { flex: none; width: 1.3em; height: 1.3em; }
+
+/* ---------- league poster (winter season board): wooden frame, snowy night banner, top 20 in two tables ---------- */
+.poster {
+  --wood: #6b4423; --wood-hi: #a8733f; --night: #0b1830; --night-2: #16305a; --ice: #cfe6ff; --gold-txt: #ffd77a;
+  position: relative; margin: 6px 0 16px; padding: 14px 14px 16px; border-radius: 16px; overflow: hidden; color: #f4f1ea;
+  border: 6px solid var(--wood);
+  background:
+    radial-gradient(2px 2px at 12% 18%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 30% 8%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 48% 22%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 66% 6%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 76% 30%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 6% 40%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 94% 44%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 40% 36%, #fff 50%, transparent 51%),
+    linear-gradient(180deg, var(--night-2), var(--night) 38%, #08111f);
+  box-shadow: 0 0 0 2px var(--wood-hi), inset 0 0 0 2px rgba(255, 255, 255, .06), 0 12px 36px rgba(0, 0, 0, .6);
+}
+.poster::before { /* falling snow */
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .35;
+  background-image: radial-gradient(1.6px 1.6px at 20px 30px, #fff 50%, transparent 51%), radial-gradient(1.2px 1.2px at 70px 90px, #fff 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 130px 50px, #fff 50%, transparent 51%);
+  background-size: 160px 120px;
+}
+@media (prefers-reduced-motion: no-preference) { .poster::before { animation: pst-snow 18s linear infinite; } }
+@keyframes pst-snow { to { background-position: 40px 240px, -30px 240px, 20px 240px; } }
+.poster > * { position: relative; z-index: 1; }
+.poster::after { /* moon, behind the text */
+  content: ''; position: absolute; top: 16px; right: 22px; width: 46px; height: 46px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 38% 38%, #fffbe8, #f4e2a0 60%, #d6b45a); box-shadow: 0 0 26px 8px rgba(255, 236, 170, .3); opacity: .9; }
+
+.pst-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; margin-bottom: 12px; }
+.pst-logo { display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; text-align: center; line-height: 1;
+  background: radial-gradient(circle at 50% 35%, #3b2a1a, #1c120a); border: 3px solid var(--gold-txt); box-shadow: 0 0 14px rgba(255, 215, 122, .45); }
+.pst-logo span { font-size: 2rem; }
+.pst-logo small { margin-top: -10px; font: 700 .7rem var(--font-display); color: var(--gold-txt); letter-spacing: .04em; }
+.pst-titles { text-align: center; min-width: 0; }
+.pst-title { margin: 0; font: 800 clamp(1.25rem, 3.6vw, 2.3rem)/1.05 var(--font-display); letter-spacing: .03em; text-transform: uppercase;
+  background: linear-gradient(180deg, #fff3c4, var(--gold-txt) 45%, #c98a2b); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 #4a2a0c) drop-shadow(0 0 10px rgba(255, 200, 90, .35)); }
+.pst-season { display: inline-block; margin: 8px 0 2px; padding: 3px 18px; border-radius: 6px; font: 700 clamp(.78rem, 1.8vw, 1rem) var(--font-display);
+  letter-spacing: .05em; text-transform: uppercase; color: var(--ice); background: linear-gradient(180deg, #1f4b85, #12305a); border: 1px solid #6da3e8; }
+.pst-months { margin: 2px 0 0; font-size: .85rem; color: var(--ice); opacity: .85; }
+.pst-date { align-self: end; padding: 5px 12px; border-radius: 999px; font: 700 .95rem var(--font-display); color: #2a1606;
+  background: linear-gradient(180deg, #ffe6a3, #e0a93a); border: 2px solid var(--wood); white-space: nowrap; }
+
+.pst-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pst-tbl { width: 100%; border-collapse: separate; border-spacing: 0 3px; font-size: .92rem; }
+.pst-tbl th { padding: 6px 4px; font: 700 .72rem var(--font-body); text-transform: uppercase; letter-spacing: .03em; color: var(--gold-txt);
+  background: linear-gradient(180deg, #3a2412, #24160b); border-top: 1px solid var(--wood-hi); border-bottom: 1px solid var(--wood-hi); }
+.pst-tbl th:first-child { border-left: 1px solid var(--wood-hi); border-radius: 6px 0 0 6px; }
+.pst-tbl th:last-child { border-right: 1px solid var(--wood-hi); border-radius: 0 6px 6px 0; }
+.pst-tbl td { padding: 5px 4px; text-align: center; background: rgba(9, 22, 44, .82); }
+.pst-tbl td:first-child { border-radius: 6px 0 0 6px; }
+.pst-tbl td:last-child { border-radius: 0 6px 6px 0; }
+.pst-tbl .c-name { text-align: left; font-weight: 700; max-width: 9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pst-tbl .c-name .cup { width: 1em; height: 1em; margin-left: 4px; }
+.pst-tbl .c-emoji { font-size: 1.1rem; }
+.pst-tbl .c-points { font-weight: 800; color: var(--gold-txt); }
+.pst-tbl tr[class*="tier-"] td { background: color-mix(in srgb, var(--tc) 18%, rgba(9, 22, 44, .9)); }
+.pst-tbl tr[class*="tier-"] td:first-child { box-shadow: inset 3px 0 0 var(--tc); }
+.pst-tbl tr[class*="tier-"] .c-points { color: var(--tc); }
+.pst-tbl tr.is-me td { background: color-mix(in srgb, var(--violet) 55%, rgba(9, 22, 44, .9)); }
+.pst-tbl tr:not([class*="tier-"]) .rk-place { color: var(--ice); } /* tier badges keep their dark text */
+
+@media (max-width: 760px) {
+  .pst-tables { grid-template-columns: 1fr; }
+  .pst-head { grid-template-columns: auto 1fr; }
+  .pst-date { grid-column: 1 / -1; justify-self: center; }
+}
+@media (max-width: 480px) {
+  .poster { padding: 10px 8px 12px; border-width: 4px; }
+  .pst-logo { width: 56px; height: 56px; }
+  .pst-logo span { font-size: 1.5rem; }
+  .pst-tbl .opt, .pst-tbl .c-emoji { display: none; }   /* Bonus / AFK / Emoji hidden on phones so the rest fits */
+  .pst-tbl { font-size: .8rem; }
+  .pst-tbl th { font-size: .62rem; padding: 5px 2px; }
+  .pst-tbl td { padding: 4px 2px; }
+  .pst-tbl .c-name { max-width: 7.5em; }
+  .pst-tbl .rk-place { min-width: 24px; height: 24px; padding: 0 4px; }
+  .poster::after { top: 8px; right: 10px; width: 26px; height: 26px; box-shadow: 0 0 14px 4px rgba(255, 236, 170, .3); }
+  dialog.modal.board-modal .modal-body { padding: 10px 8px; }
+}
+dialog.modal.board-modal { width: min(98vw, 1120px); }
