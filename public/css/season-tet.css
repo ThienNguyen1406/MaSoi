@@ -1,0 +1,283 @@
+/* ---------- Tết: a seasonal layer on top of the folklore design system ----------
+   Active only when <html data-season="tet"> (set in js/theme.js). Works with both light and dark.
+   Mood: đỏ son + vàng thếp. Banner câu đối "Chúc Mừng Năm Mới" với cành mai (trái) và cành đào (phải),
+   topbar sơn son viền vàng có dây đèn lồng, khung câu đối trên thẻ/panel, cánh mai/đào rơi,
+   lưng thẻ là bao lì xì chữ "Lộc". Nothing else depends on this file.
+   Contrast: every text token ≥4.5:1 on bg/surface/surface-2 in both themes (checked with a WCAG script). */
+
+:root {
+  --tet-red: #C8262C;      /* đỏ lì xì */
+  --tet-red-deep: #7E1519;
+  --tet-gold: #E8C25A;     /* vàng thếp */
+  --tet-gold-line: #D9A93F;
+  --tet-greet: #FBE29A;    /* chữ câu đối trên banner (≥5:1 on the banner red) */
+  --tet-mai: rgb(242 194 48 / .62);   /* cánh mai rơi */
+  --tet-dao: rgb(240 150 170 / .55);  /* cánh đào rơi */
+  --tet-corner-l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 11 11'%3E%3Cg%3E%3Cpath d='M.75 0V10.25H11' fill='none' stroke='%23D9AE55' stroke-width='1.5'/%3E%3Cpath d='M4 5L5.5 6.5 4 8 2.5 6.5z' fill='%23D9AE55' transform='translate(1 -.5)'/%3E%3C/g%3E%3C/svg%3E");
+  --tet-corner-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 11 11'%3E%3Cg transform='matrix(-1 0 0 1 11 0)'%3E%3Cpath d='M.75 0V10.25H11' fill='none' stroke='%23D9AE55' stroke-width='1.5'/%3E%3Cpath d='M4 5L5.5 6.5 4 8 2.5 6.5z' fill='%23D9AE55' transform='translate(1 -.5)'/%3E%3C/g%3E%3C/svg%3E");
+  --tet-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='6' viewBox='0 0 24 6'%3E%3Crect width='24' height='6' fill='%23B3202A'/%3E%3Crect width='24' height='1' fill='%23E2B24A'/%3E%3Crect y='5' width='24' height='1' fill='%23E2B24A'/%3E%3Cpath d='M12 1.4L14 3 12 4.6 10 3z' fill='%23F3D27E'/%3E%3C/svg%3E");
+  --tet-hero-mai: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 120'%3E%3Cdefs%3E%3Cg id='m'%3E%3Cg fill='%23F6C531'%3E%3Cpath d='M0 0C-5-3-5-10 0-11C5-10 5-3 0 0z' transform='rotate(0)'/%3E%3Cpath d='M0 0C-5-3-5-10 0-11C5-10 5-3 0 0z' transform='rotate(72)'/%3E%3Cpath d='M0 0C-5-3-5-10 0-11C5-10 5-3 0 0z' transform='rotate(144)'/%3E%3Cpath d='M0 0C-5-3-5-10 0-11C5-10 5-3 0 0z' transform='rotate(216)'/%3E%3Cpath d='M0 0C-5-3-5-10 0-11C5-10 5-3 0 0z' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='2.6' fill='%23C8541F'/%3E%3Cg stroke='%23C8541F' stroke-width='.8'%3E%3Cpath d='M0 0l0-6' transform='rotate(20)'/%3E%3Cpath d='M0 0l0-6' transform='rotate(92)'/%3E%3Cpath d='M0 0l0-6' transform='rotate(164)'/%3E%3Cpath d='M0 0l0-6' transform='rotate(236)'/%3E%3Cpath d='M0 0l0-6' transform='rotate(308)'/%3E%3C/g%3E%3C/g%3E%3C/defs%3E%3Cg fill='none' stroke='%234A2414' stroke-linecap='round'%3E%3Cpath stroke-width='5' d='M-8 10C18 16 40 26 58 40S82 62 90 82'/%3E%3Cpath stroke-width='2.4' d='M24 18C30 8 40 4 52 2M58 40C66 32 76 30 86 30M42 30C40 44 36 54 28 64'/%3E%3Cpath stroke-width='1' stroke='%23F0C860' d='M66 47V74'/%3E%3C/g%3E%3Cg fill='%234E7A3A'%3E%3Cpath d='M0 0C4-6 12-6 16 0C12 4 4 4 0 0z' transform='translate(46 30) rotate(-30)'/%3E%3Cpath d='M0 0C4-6 12-6 16 0C12 4 4 4 0 0z' transform='translate(70 52) rotate(50)'/%3E%3C/g%3E%3Cg transform='translate(66 74)'%3E%3Crect x='-8' y='0' width='16' height='22' rx='1.5' fill='%23E0342F' stroke='%23F0C860' stroke-width='1.1'/%3E%3Cpath d='M-8 1.5L0 9 8 1.5' fill='none' stroke='%23F0C860' stroke-width='1.1'/%3E%3Ccircle cy='14' r='3.2' fill='%23F0C860'/%3E%3C/g%3E%3Cuse href='%23m' transform='translate(14 13) scale(1.15)'/%3E%3Cuse href='%23m' transform='translate(36 24) rotate(30)'/%3E%3Cuse href='%23m' transform='translate(52 3) scale(.9)'/%3E%3Cuse href='%23m' transform='translate(58 40) scale(1.1) rotate(12)'/%3E%3Cuse href='%23m' transform='translate(84 30) scale(.85) rotate(40)'/%3E%3Cuse href='%23m' transform='translate(28 64) scale(.95)'/%3E%3Cuse href='%23m' transform='translate(88 80) scale(.8) rotate(20)'/%3E%3Cuse href='%23m' transform='translate(4 32) scale(.8)'/%3E%3Cg fill='%23E9A825'%3E%3Cellipse cx='26' cy='10' rx='2.6' ry='3.4'/%3E%3Cellipse cx='74' cy='56' rx='2.6' ry='3.4'/%3E%3Cellipse cx='46' cy='44' rx='2.6' ry='3.4'/%3E%3Cellipse cx='80' cy='70' rx='2.6' ry='3.4'/%3E%3C/g%3E%3Cg transform='translate(112 16)' stroke-linecap='round'%3E%3Cpath d='M0 -3.3V-11' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(0)'/%3E%3Cpath d='M0 -3.3V-7.699999999999999' stroke='%23F7A8BC' stroke-width='1.2' transform='rotate(30)'/%3E%3Cpath d='M0 -3.3V-11' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(60)'/%3E%3Cpath d='M0 -3.3V-7.699999999999999' stroke='%23F7A8BC' stroke-width='1.2' transform='rotate(90)'/%3E%3Cpath d='M0 -3.3V-11' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(120)'/%3E%3Cpath d='M0 -3.3V-7.699999999999999' stroke='%23F7A8BC' stroke-width='1.2' transform='rotate(150)'/%3E%3Cpath d='M0 -3.3V-11' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(180)'/%3E%3Cpath d='M0 -3.3V-7.699999999999999' stroke='%23F7A8BC' stroke-width='1.2' transform='rotate(210)'/%3E%3Cpath d='M0 -3.3V-11' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(240)'/%3E%3Cpath d='M0 -3.3V-7.699999999999999' stroke='%23F7A8BC' stroke-width='1.2' transform='rotate(270)'/%3E%3Cpath d='M0 -3.3V-11' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(300)'/%3E%3Cpath d='M0 -3.3V-7.699999999999999' stroke='%23F7A8BC' stroke-width='1.2' transform='rotate(330)'/%3E%3Ccircle r='1.4' fill='%23FBE29A'/%3E%3C/g%3E%3C/svg%3E");
+  --tet-hero-dao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 120'%3E%3Cdefs%3E%3Cg id='d'%3E%3Cg fill='%23F7A8BC' stroke='%23E07893' stroke-width='.5'%3E%3Cpath d='M0 0C-7-2-7-11 0-10.5C7-11 7-2 0 0z' transform='rotate(0)'/%3E%3Cpath d='M0 0C-7-2-7-11 0-10.5C7-11 7-2 0 0z' transform='rotate(72)'/%3E%3Cpath d='M0 0C-7-2-7-11 0-10.5C7-11 7-2 0 0z' transform='rotate(144)'/%3E%3Cpath d='M0 0C-7-2-7-11 0-10.5C7-11 7-2 0 0z' transform='rotate(216)'/%3E%3Cpath d='M0 0C-7-2-7-11 0-10.5C7-11 7-2 0 0z' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='2.2' fill='%23B8385A'/%3E%3Cg fill='%23FFE08A'%3E%3Ccircle cy='-4.2' r='.9' transform='rotate(36)'/%3E%3Ccircle cy='-4.2' r='.9' transform='rotate(108)'/%3E%3Ccircle cy='-4.2' r='.9' transform='rotate(180)'/%3E%3Ccircle cy='-4.2' r='.9' transform='rotate(252)'/%3E%3Ccircle cy='-4.2' r='.9' transform='rotate(324)'/%3E%3C/g%3E%3C/g%3E%3C/defs%3E%3Cg fill='none' stroke='%234A2414' stroke-linecap='round'%3E%3Cpath stroke-width='5' d='M138 8C112 16 92 26 74 42S50 64 42 84'/%3E%3Cpath stroke-width='2.4' d='M106 16C100 6 90 2 78 0M74 42C66 34 56 32 46 32M90 28C92 44 96 54 104 64'/%3E%3Cpath stroke-width='1' stroke='%23F0C860' d='M62 50V66'/%3E%3C/g%3E%3Cg fill='%234E7A3A'%3E%3Cpath d='M0 0C4-6 12-6 16 0C12 4 4 4 0 0z' transform='translate(84 30) rotate(210)'/%3E%3Cpath d='M0 0C4-6 12-6 16 0C12 4 4 4 0 0z' transform='translate(58 52) rotate(130)'/%3E%3C/g%3E%3Cg transform='translate(62 66)'%3E%3Crect x='-4' y='-1' width='8' height='3' rx='1' fill='%23F0C860'/%3E%3Cellipse cy='12' rx='11' ry='10.5' fill='%23E0342F'/%3E%3Cpath d='M0 2V22M-5 3Q-8 12-5 21M5 3Q8 12 5 21' fill='none' stroke='%239C1A1F' stroke-width='.9'/%3E%3Crect x='-4' y='21.5' width='8' height='3' rx='1' fill='%23F0C860'/%3E%3Cpath d='M0 24.5V33M-2 25V31M2 25V31' stroke='%23F0C860' stroke-width='.9'/%3E%3C/g%3E%3Cuse href='%23d' transform='translate(116 13) scale(1.15)'/%3E%3Cuse href='%23d' transform='translate(94 24) rotate(30)'/%3E%3Cuse href='%23d' transform='translate(78 2) scale(.9)'/%3E%3Cuse href='%23d' transform='translate(74 42) scale(1.1) rotate(12)'/%3E%3Cuse href='%23d' transform='translate(46 32) scale(.85) rotate(40)'/%3E%3Cuse href='%23d' transform='translate(104 64) scale(.95)'/%3E%3Cuse href='%23d' transform='translate(42 82) scale(.8) rotate(20)'/%3E%3Cuse href='%23d' transform='translate(126 32) scale(.8)'/%3E%3Cg fill='%23E57A95'%3E%3Cellipse cx='104' cy='9' rx='2.6' ry='3.4'/%3E%3Cellipse cx='56' cy='58' rx='2.6' ry='3.4'/%3E%3Cellipse cx='84' cy='46' rx='2.6' ry='3.4'/%3E%3Cellipse cx='50' cy='70' rx='2.6' ry='3.4'/%3E%3C/g%3E%3Cg transform='translate(18 16)' stroke-linecap='round'%3E%3Cpath d='M0 -3.3V-11' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(0)'/%3E%3Cpath d='M0 -3.3V-7.699999999999999' stroke='%23F6C531' stroke-width='1.2' transform='rotate(30)'/%3E%3Cpath d='M0 -3.3V-11' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(60)'/%3E%3Cpath d='M0 -3.3V-7.699999999999999' stroke='%23F6C531' stroke-width='1.2' transform='rotate(90)'/%3E%3Cpath d='M0 -3.3V-11' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(120)'/%3E%3Cpath d='M0 -3.3V-7.699999999999999' stroke='%23F6C531' stroke-width='1.2' transform='rotate(150)'/%3E%3Cpath d='M0 -3.3V-11' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(180)'/%3E%3Cpath d='M0 -3.3V-7.699999999999999' stroke='%23F6C531' stroke-width='1.2' transform='rotate(210)'/%3E%3Cpath d='M0 -3.3V-11' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(240)'/%3E%3Cpath d='M0 -3.3V-7.699999999999999' stroke='%23F6C531' stroke-width='1.2' transform='rotate(270)'/%3E%3Cpath d='M0 -3.3V-11' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(300)'/%3E%3Cpath d='M0 -3.3V-7.699999999999999' stroke='%23F6C531' stroke-width='1.2' transform='rotate(330)'/%3E%3Ccircle r='1.4' fill='%23FBE29A'/%3E%3C/g%3E%3C/svg%3E");
+  --tet-firework: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(30 30)' stroke-linecap='round'%3E%3Cpath d='M0 -7.8V-26' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(0)'/%3E%3Cpath d='M0 -7.8V-18.2' stroke='%23F7A8BC' stroke-width='1.2' transform='rotate(30)'/%3E%3Cpath d='M0 -7.8V-26' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(60)'/%3E%3Cpath d='M0 -7.8V-18.2' stroke='%23F7A8BC' stroke-width='1.2' transform='rotate(90)'/%3E%3Cpath d='M0 -7.8V-26' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(120)'/%3E%3Cpath d='M0 -7.8V-18.2' stroke='%23F7A8BC' stroke-width='1.2' transform='rotate(150)'/%3E%3Cpath d='M0 -7.8V-26' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(180)'/%3E%3Cpath d='M0 -7.8V-18.2' stroke='%23F7A8BC' stroke-width='1.2' transform='rotate(210)'/%3E%3Cpath d='M0 -7.8V-26' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(240)'/%3E%3Cpath d='M0 -7.8V-18.2' stroke='%23F7A8BC' stroke-width='1.2' transform='rotate(270)'/%3E%3Cpath d='M0 -7.8V-26' stroke='%23FBE29A' stroke-width='1.2' transform='rotate(300)'/%3E%3Cpath d='M0 -7.8V-18.2' stroke='%23F7A8BC' stroke-width='1.2' transform='rotate(330)'/%3E%3Ccircle r='1.4' fill='%23FBE29A'/%3E%3C/g%3E%3Ccircle cy='-20' r='1.3' fill='%23FBE29A' transform='translate(30 30) rotate(15)'/%3E%3Ccircle cy='-20' r='1.3' fill='%23FBE29A' transform='translate(30 30) rotate(75)'/%3E%3Ccircle cy='-20' r='1.3' fill='%23FBE29A' transform='translate(30 30) rotate(135)'/%3E%3Ccircle cy='-20' r='1.3' fill='%23FBE29A' transform='translate(30 30) rotate(195)'/%3E%3Ccircle cy='-20' r='1.3' fill='%23FBE29A' transform='translate(30 30) rotate(255)'/%3E%3Ccircle cy='-20' r='1.3' fill='%23FBE29A' transform='translate(30 30) rotate(315)'/%3E%3C/svg%3E");
+  --tet-fall-mai: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='263' height='241' viewBox='0 0 263 241'%3E%3Cdefs%3E%3Cg id='m'%3E%3Cg fill='%23F6C531'%3E%3Cpath d='M0 0C-5-3-5-10 0-11C5-10 5-3 0 0z' transform='rotate(0)'/%3E%3Cpath d='M0 0C-5-3-5-10 0-11C5-10 5-3 0 0z' transform='rotate(72)'/%3E%3Cpath d='M0 0C-5-3-5-10 0-11C5-10 5-3 0 0z' transform='rotate(144)'/%3E%3Cpath d='M0 0C-5-3-5-10 0-11C5-10 5-3 0 0z' transform='rotate(216)'/%3E%3Cpath d='M0 0C-5-3-5-10 0-11C5-10 5-3 0 0z' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='2.6' fill='%23C8541F'/%3E%3Cg stroke='%23C8541F' stroke-width='.8'%3E%3Cpath d='M0 0l0-6' transform='rotate(20)'/%3E%3Cpath d='M0 0l0-6' transform='rotate(92)'/%3E%3Cpath d='M0 0l0-6' transform='rotate(164)'/%3E%3Cpath d='M0 0l0-6' transform='rotate(236)'/%3E%3Cpath d='M0 0l0-6' transform='rotate(308)'/%3E%3C/g%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23m' opacity='.62' transform='translate(70 90) scale(.75) rotate(18)'/%3E%3C/svg%3E");
+  --tet-fall-dao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='307' height='283' viewBox='0 0 307 283'%3E%3Cdefs%3E%3Cg id='d'%3E%3Cg fill='%23F7A8BC' stroke='%23E07893' stroke-width='.5'%3E%3Cpath d='M0 0C-7-2-7-11 0-10.5C7-11 7-2 0 0z' transform='rotate(0)'/%3E%3Cpath d='M0 0C-7-2-7-11 0-10.5C7-11 7-2 0 0z' transform='rotate(72)'/%3E%3Cpath d='M0 0C-7-2-7-11 0-10.5C7-11 7-2 0 0z' transform='rotate(144)'/%3E%3Cpath d='M0 0C-7-2-7-11 0-10.5C7-11 7-2 0 0z' transform='rotate(216)'/%3E%3Cpath d='M0 0C-7-2-7-11 0-10.5C7-11 7-2 0 0z' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='2.2' fill='%23B8385A'/%3E%3Cg fill='%23FFE08A'%3E%3Ccircle cy='-4.2' r='.9' transform='rotate(36)'/%3E%3Ccircle cy='-4.2' r='.9' transform='rotate(108)'/%3E%3Ccircle cy='-4.2' r='.9' transform='rotate(180)'/%3E%3Ccircle cy='-4.2' r='.9' transform='rotate(252)'/%3E%3Ccircle cy='-4.2' r='.9' transform='rotate(324)'/%3E%3C/g%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23d' opacity='.58' transform='translate(210 40) scale(.72) rotate(-14)'/%3E%3C/svg%3E");
+  --tet-branch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 260'%3E%3Cdefs%3E%3Cg id='f'%3E%3Cpath d='M0 0C-5-3-5-10 0-11C5-10 5-3 0 0z' transform='rotate(0)'/%3E%3Cpath d='M0 0C-5-3-5-10 0-11C5-10 5-3 0 0z' transform='rotate(72)'/%3E%3Cpath d='M0 0C-5-3-5-10 0-11C5-10 5-3 0 0z' transform='rotate(144)'/%3E%3Cpath d='M0 0C-5-3-5-10 0-11C5-10 5-3 0 0z' transform='rotate(216)'/%3E%3Cpath d='M0 0C-5-3-5-10 0-11C5-10 5-3 0 0z' transform='rotate(288)'/%3E%3Ccircle r='3' fill='%23C8541F'/%3E%3Cg stroke='%23C8541F' stroke-width='.8'%3E%3Cpath d='M0 0l0-6' transform='rotate(20)'/%3E%3Cpath d='M0 0l0-6' transform='rotate(92)'/%3E%3Cpath d='M0 0l0-6' transform='rotate(164)'/%3E%3Cpath d='M0 0l0-6' transform='rotate(236)'/%3E%3Cpath d='M0 0l0-6' transform='rotate(308)'/%3E%3C/g%3E%3C/g%3E%3C/defs%3E%3Cg fill='none' stroke='%235B3220' stroke-linecap='round'%3E%3Cpath stroke-width='7' d='M306 8C260 24 230 40 196 56S130 86 96 112 50 150 26 176'/%3E%3Cpath stroke-width='3.5' d='M226 44C220 62 228 78 236 92M168 64C158 52 152 46 146 36M120 86C116 104 108 130 100 158M78 126C70 132 60 132 52 126'/%3E%3Cpath stroke-width='1.2' stroke='%23D9B45E' d='M180 60V150'/%3E%3C/g%3E%3Cg fill='%235E7A3A' opacity='.9'%3E%3Cpath d='M0 0C4-6 12-6 16 0C12 4 4 4 0 0z' transform='translate(240 40) rotate(-30)'/%3E%3Cpath d='M0 0C4-6 12-6 16 0C12 4 4 4 0 0z' transform='translate(190 70) rotate(40)'/%3E%3Cpath d='M0 0C4-6 12-6 16 0C12 4 4 4 0 0z' transform='translate(140 78) rotate(-50)'/%3E%3Cpath d='M0 0C4-6 12-6 16 0C12 4 4 4 0 0z' transform='translate(70 140) rotate(30)'/%3E%3C/g%3E%3Cg transform='translate(180 150)'%3E%3Crect x='-11' y='0' width='22' height='32' rx='2' fill='%23B3262B'/%3E%3Cpath d='M-11 2L0 12 11 2' fill='none' stroke='%23E8C25A' stroke-width='1.4'/%3E%3Ccircle cy='20' r='4.5' fill='none' stroke='%23E8C25A' stroke-width='1.4'/%3E%3C/g%3E%3Cg fill='%23F2C230'%3E%3Cuse href='%23f' transform='translate(262 30) scale(1.1) rotate(10)'/%3E%3Cuse href='%23f' transform='translate(214 50) scale(1) rotate(40)'/%3E%3Cuse href='%23f' transform='translate(176 58) scale(0.85) rotate(-20)'/%3E%3Cuse href='%23f' transform='translate(128 92) scale(1.05) rotate(15)'/%3E%3Cuse href='%23f' transform='translate(86 112) scale(0.9) rotate(50)'/%3E%3Cuse href='%23f' transform='translate(46 146) scale(1) rotate(-10)'/%3E%3Cuse href='%23f' transform='translate(232 86) scale(0.8) rotate(30)'/%3E%3Cuse href='%23f' transform='translate(150 40) scale(0.75) rotate(5)'/%3E%3Cuse href='%23f' transform='translate(102 150) scale(0.7) rotate(25)'/%3E%3C/g%3E%3Cg fill='%23E9A825'%3E%3Cellipse cx='196' cy='40' rx='3.2' ry='4.2'/%3E%3Cellipse cx='110' cy='74' rx='3.2' ry='4.2'/%3E%3Cellipse cx='66' cy='128' rx='3.2' ry='4.2'/%3E%3Cellipse cx='248' cy='64' rx='3.2' ry='4.2'/%3E%3Cellipse cx='30' cy='168' rx='3.2' ry='4.2'/%3E%3Cellipse cx='160' cy='104' rx='3.2' ry='4.2'/%3E%3C/g%3E%3C/svg%3E");
+  --tet-envelope: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23D4AE5E'%3E%3Crect x='5' y='5' width='90' height='130' rx='4' stroke-width='.9'/%3E%3Crect x='7.5' y='7.5' width='85' height='125' rx='2.5' stroke-width='.4' stroke-dasharray='1.2 1.6'/%3E%3Cpath d='M5 9Q50 52 95 9' stroke-width='.9'/%3E%3C/g%3E%3Cpath d='M5 9Q50 52 95 9V5H5z' fill='%23000' fill-opacity='.18'/%3E%3C/svg%3E");
+  --tet-lanterns: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='18' viewBox='0 0 56 18'%3E%3Cpath d='M0 1.5Q14 4 28 1.5T56 1.5' fill='none' stroke='%23C79A45' stroke-width='.8'/%3E%3Cpath d='M28 1.5V4' stroke='%23C79A45' stroke-width='.8'/%3E%3Cellipse cx='28' cy='8.2' rx='4.6' ry='4.2' fill='%23C8262C'/%3E%3Cpath d='M28 4.2V12.2M25.2 5.2Q24 8.2 25.2 11.2M30.8 5.2Q32 8.2 30.8 11.2' fill='none' stroke='%238E1A1F' stroke-width='.5'/%3E%3Crect x='25.6' y='3.6' width='4.8' height='1.4' rx='.5' fill='%23E8C25A'/%3E%3Crect x='25.6' y='11.6' width='4.8' height='1.4' rx='.5' fill='%23E8C25A'/%3E%3Cpath d='M28 13V17.5M27 13.4V16.6M29 13.4V16.6' stroke='%23E8C25A' stroke-width='.6'/%3E%3C/svg%3E");
+}
+
+/* dark: đêm giao thừa, sơn son thắm thay cho đêm đất nung */
+:root[data-season="tet"]:not([data-theme="light"]) {
+  --c-bg: #1F0A0B;
+  --c-bg-deep: #140607;
+  --c-surface: #2E1012;
+  --c-surface-2: #401619;
+  --c-surface-3: #521D20;
+  --c-border: #74362B;
+  --c-border-subtle: #52231F;
+  --c-border-strong: #A8763A;
+  --c-primary: #A81E26;       /* đỏ son */
+  --c-primary-hover: #BC2A2E;
+  --c-primary-deep: #3D0E10;
+  --c-secondary: #2C6A4A;     /* lá dong bánh chưng */
+  --c-secondary-hover: #33764F;
+  --c-gold: #E6BE5E;          /* thếp vàng */
+  --c-gold-hi: #F6D684;
+  --c-bronze: #B08040;
+  --c-text: #F3E4C8;
+  --c-text-hi: #FFF4DC;
+  --c-text-2: #D0B79C;
+  --c-text-3: #B79A82;
+  --c-primary-soft: rgb(190 40 46 / .26);
+  --c-gold-soft: rgb(230 190 94 / .18);
+  --c-focus-ring: rgb(230 190 94 / .4);
+  --c-glass: rgb(70 14 18 / .94);
+  --c-moon: rgb(255 170 80 / .12);
+}
+
+/* light: giấy điều hồng, son đỏ, chữ vàng thếp đậm */
+:root[data-season="tet"][data-theme="light"] {
+  --c-bg: #F4D9CB;
+  --c-bg-deep: #EBC6B4;
+  --c-surface: #FFF5EE;
+  --c-surface-2: #FBE2D6;
+  --c-surface-3: #F2CCBB;
+  --c-border: #C98B76;
+  --c-border-subtle: #E5B8A6;
+  --c-border-strong: #9A563C;
+  --c-primary: #A3141E;
+  --c-primary-hover: #B81F26;
+  --c-primary-deep: #F8D3CC;
+  --c-secondary: #2D6347;
+  --c-secondary-hover: #37754F;
+  --c-gold: #7A4A06;
+  --c-gold-hi: #603804;
+  --c-bronze: #8A5326;
+  --c-text: #2A0F0A;
+  --c-text-hi: #1A0805;
+  --c-text-2: #5A2C22;
+  --c-text-3: #6E4034;
+  --c-primary-soft: rgb(163 20 30 / .12);
+  --c-gold-soft: rgb(122 74 6 / .14);
+  --c-focus-ring: rgb(163 20 30 / .35);
+  --c-glass: rgb(94 16 21 / .95);
+  --c-moon: rgb(220 50 40 / .1);
+  --tet-mai: rgb(214 150 20 / .5);
+  --tet-dao: rgb(214 100 125 / .44);
+  --tet-corner-l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 11 11'%3E%3Cg%3E%3Cpath d='M.75 0V10.25H11' fill='none' stroke='%23A8741A' stroke-width='1.5'/%3E%3Cpath d='M4 5L5.5 6.5 4 8 2.5 6.5z' fill='%23A8741A' transform='translate(1 -.5)'/%3E%3C/g%3E%3C/svg%3E");
+  --tet-corner-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 11 11'%3E%3Cg transform='matrix(-1 0 0 1 11 0)'%3E%3Cpath d='M.75 0V10.25H11' fill='none' stroke='%23A8741A' stroke-width='1.5'/%3E%3Cpath d='M4 5L5.5 6.5 4 8 2.5 6.5z' fill='%23A8741A' transform='translate(1 -.5)'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ---------- 1. banner câu đối trên mọi màn (player #app, GM #main) ---------- */
+[data-season="tet"] :is(#app, #main)::before {
+  content: 'Chúc Mừng Năm Mới\A Xuân Đinh Mùi 2027';
+  display: flex; align-items: center; justify-content: center;
+  height: 120px; margin-bottom: var(--sp-4); padding: 0 96px;
+  white-space: pre; text-align: center; overflow: hidden;
+  border-radius: var(--r-lg);
+  font: var(--fw-bold) 1.6rem/1.22 var(--font-serif); letter-spacing: .03em;
+  color: var(--tet-greet);
+  text-shadow: 0 1px 0 #4A0A0E, 0 0 14px rgb(40 0 0 / .45);
+  background:
+    var(--tet-hero-mai) left top / auto 100% no-repeat,
+    var(--tet-hero-dao) right top / auto 100% no-repeat,
+    radial-gradient(ellipse 60% 85% at 50% 50%, #A51C25, #861419 62%, #5E0C11);
+  /* khung vàng kép như mép câu đối */
+  box-shadow: inset 0 0 0 1px #E2B24A, inset 0 0 0 4px #7A1117, inset 0 0 0 5px rgb(226 178 74 / .55), var(--sh-2);
+}
+/* GM wide banner: thêm pháo hoa ở hai bên chữ */
+@media (min-width: 900px) {
+  [data-season="tet"] #main::before {
+    background:
+      var(--tet-hero-mai) left top / auto 100% no-repeat,
+      var(--tet-hero-dao) right top / auto 100% no-repeat,
+      var(--tet-firework) 22% 30% / 64px no-repeat,
+      var(--tet-firework) 30% 85% / 34px no-repeat,
+      var(--tet-firework) 77% 22% / 52px no-repeat,
+      var(--tet-firework) 70% 82% / 30px no-repeat,
+      radial-gradient(ellipse 40% 85% at 50% 50%, #A51C25, #861419 62%, #5E0C11);
+  }
+}
+@media (max-width: 420px) {
+  [data-season="tet"] :is(#app, #main)::before {
+    height: 68px; padding: 0 52px; font-size: .98rem; line-height: 1.2;
+    background-size: auto 74%, auto 74%, auto;
+  }
+}
+
+/* ---------- 2. topbar sơn son, viền chỉ vàng (cùng một màu ở cả hai chế độ) ---------- */
+[data-season="tet"] .topbar {
+  color-scheme: dark;
+  --c-text: #F5E6C8; --c-text-hi: #FFF6E0; --c-text-2: #E2CBA8;
+  --c-gold: #F2CB66; --c-gold-hi: #FFE08A;
+  --c-surface-2: #5A1419; --c-surface-3: #6E1C21;
+  --c-border: #8A3E2C; --c-border-strong: #D9A93F; --c-border-subtle: #6E1C21;
+  color: var(--c-text);
+  background: linear-gradient(180deg, rgb(110 20 26 / .96), rgb(66 10 14 / .96));
+  border-bottom: 2px solid var(--tet-gold-line);
+  box-shadow: inset 0 -4px 0 -3px rgb(255 224 138 / .35), 0 2px 10px rgb(40 0 0 / .35);
+}
+
+/* tiêu đề thếp vàng */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  [data-season="tet"] :is(.page-title, .login h1, .brand) {
+    color: transparent;
+    -webkit-background-clip: text; background-clip: text;
+    background-image: linear-gradient(180deg, #FBE29A 10%, #E6B54A 90%);
+  }
+  [data-season="tet"][data-theme="light"] :is(.page-title, .login h1) {
+    background-image: linear-gradient(180deg, #8A2A0A 0%, #7A4A06 55%, #5E3604 100%);
+  }
+  [data-season="tet"] .brand { background-image: linear-gradient(180deg, #FFE7A0 15%, #E7B347 85%); }
+}
+[data-season="tet"] .login h1 { text-shadow: none; }
+[data-season="tet"]:not([data-theme="light"]) .login h1 { filter: drop-shadow(0 2px 8px rgb(200 40 40 / .45)); }
+
+/* nút chính: lì xì đỏ, viền và chỉ vàng bên trong; nút phụ: xanh lá dong */
+[data-season="tet"] .btn-primary {
+  background: linear-gradient(180deg, var(--c-primary-hover), var(--c-primary));
+  border-color: var(--tet-gold-line);
+  box-shadow: inset 0 0 0 2px var(--c-primary), inset 0 0 0 3px rgb(242 203 102 / .55), var(--sh-1);
+}
+[data-season="tet"] .btn-primary:hover:not(:disabled) {
+  background: var(--c-primary-hover); border-color: var(--tet-gold);
+  box-shadow: inset 0 0 0 2px var(--c-primary-hover), inset 0 0 0 3px rgb(255 224 138 / .8), var(--sh-1);
+}
+[data-season="tet"] .btn-secondary {
+  background: linear-gradient(180deg, var(--c-secondary-hover), var(--c-secondary));
+  border-color: color-mix(in srgb, var(--tet-gold-line) 70%, var(--c-secondary));
+  box-shadow: inset 0 1px 0 rgb(255 230 160 / .24);
+}
+
+/* ---------- 3. khung câu đối: dải đỏ-vàng trên đầu, góc vàng dưới đáy, viền chỉ vàng ---------- */
+[data-season="tet"] :is(.card, .panel, .login section, .gm-login) {
+  border-radius: 10px;
+  background-image: var(--tet-band), var(--tet-corner-l), var(--tet-corner-r);
+  background-position: left top, left 6px bottom 6px, right 6px bottom 6px;
+  background-size: 24px 6px, 11px 11px, 11px 11px;
+  background-repeat: repeat-x, no-repeat, no-repeat;
+  border-color: var(--c-border);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tet-gold-line) 24%, transparent), var(--sh-2);
+}
+[data-season="tet"] .stat {
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgb(232 194 90 / .28), var(--sh-1);
+}
+[data-season="tet"] .gm-layout > .tabs .tab[aria-selected="true"] {
+  border-left-color: var(--tet-gold);
+  background: linear-gradient(90deg, rgb(168 30 38 / .26), rgb(230 190 94 / .12) 85%);
+}
+[data-season="tet"] .poster {
+  --frame: #6B1117;
+  --night: #380A0E;
+}
+
+/* ---------- 4. cành mai treo bao lì xì: góc trên phải, sau nội dung ---------- */
+[data-season="tet"]::before {
+  content: ''; position: fixed; z-index: -1; pointer-events: none;
+  right: 0; top: 50px; width: min(46vw, 480px); aspect-ratio: 300 / 260;
+  background: var(--tet-branch) top right / contain no-repeat;
+  opacity: .74;
+}
+[data-season="tet"][data-theme="light"]::before { opacity: .5; }
+@media (max-width: 1040px) {
+  [data-season="tet"]::before,
+  [data-season="tet"][data-theme="light"]::before { opacity: .18; }
+}
+@media (max-width: 640px) { [data-season="tet"]::before { content: none; } }
+/* GM desktop: wide content would hide the branch, so it sits in the empty bottom of the sidebar instead */
+@media (min-width: 900px) {
+  [data-season="tet"]:has(.gm-layout > .tabs:not([hidden]))::before { content: none; }
+  [data-season="tet"] .gm-layout > .tabs::after {
+    content: ''; flex: none; margin-top: auto; height: min(36vh, 260px); min-height: 120px;
+    background: var(--tet-branch) bottom right / contain no-repeat; opacity: .9;
+  }
+}
+
+/* ---------- 5. cánh mai / đào rơi, sau nội dung nên không che chữ ---------- */
+[data-season="tet"] body::after {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    radial-gradient(ellipse 30vw 42vh at 4% 76%, rgb(232 194 90 / .055), transparent 74%),
+    radial-gradient(ellipse 28vw 40vh at 96% 34%, rgb(200 38 44 / .045), transparent 72%),
+    radial-gradient(ellipse 6px 4px at 30% 20%, var(--tet-mai) 98%, transparent),
+    radial-gradient(ellipse 4px 5.6px at 70% 60%, var(--tet-dao) 98%, transparent),
+    radial-gradient(ellipse 4.6px 3px at 15% 80%, var(--tet-mai) 98%, transparent),
+    radial-gradient(ellipse 5px 3.8px at 85% 35%, var(--tet-dao) 98%, transparent),
+    var(--tet-fall-mai), var(--tet-fall-dao);
+  /* co-prime tile sizes so the petals don't line up into a grid */
+  background-size: 100% 100%, 100% 100%, 239px 223px, 181px 193px, 127px 139px, 211px 199px, 263px 241px, 307px 283px;
+  background-position: center, center, 0 0, 50px 70px, 20px 10px, 100px 40px, 0 0, 0 0;
+  animation: tet-petals 46s linear infinite;
+}
+/* drift down and sideways, each layer by whole tiles so the loop is seamless */
+@keyframes tet-petals {
+  to { background-position: center, center, 239px 892px, -131px 842px, 147px 566px, -111px 836px, 263px 723px, -307px 849px; }
+}
+
+/* dây đèn lồng dưới topbar (to hơn, sáng hơn) */
+[data-season="tet"] .topbar::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -22px; height: 26px; pointer-events: none;
+  background: var(--tet-lanterns) 0 0 / 81px 26px repeat-x;
+  filter: drop-shadow(0 0 4px rgb(240 170 60 / .6));
+  animation: tet-glow 3.6s ease-in-out infinite alternate;
+}
+@keyframes tet-glow { from { opacity: .8; } to { opacity: 1; } }
+
+/* hoa mai nhỏ cạnh tên app (ẩn trên phone hẹp để topbar không tràn) */
+[data-season="tet"] .brand::after { content: '🌼'; font-size: .62em; margin-left: var(--sp-1); vertical-align: .25em; -webkit-text-fill-color: initial; color: initial; }
+@media (max-width: 420px) { [data-season="tet"] .brand::after { content: none; } }
+
+/* lưng thẻ thành bao lì xì: nền đỏ, khung và nắp thếp vàng, con dấu "Lộc" ở đầu nắp */
+[data-season="tet"] .card-back {
+  container-type: inline-size;
+  border-color: var(--tet-gold);
+  box-shadow: 0 0 0 1px var(--tet-red-deep), var(--sh-3);
+  background:
+    radial-gradient(circle at 50% 58%, rgb(240 100 60 / .4), transparent 55%),
+    linear-gradient(165deg, #D42B31, var(--tet-red-deep) 72%, #5A0E11);
+}
+[data-season="tet"] .card-back::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: var(--tet-envelope) center / 100% 100% no-repeat;
+}
+[data-season="tet"] .card-back::after {
+  content: 'Lộc'; position: absolute; top: 21.8%; left: 50%; transform: translate(-50%, -50%);
+  display: grid; place-items: center; width: 22%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #F7E09A, var(--tet-gold) 55%, #B98A30);
+  box-shadow: 0 0 0 1.5px var(--tet-red-deep), 0 0 0 3px var(--tet-gold), 0 0 14px rgb(255 200 90 / .55), 0 2px 6px rgb(40 0 0 / .45);
+  color: var(--tet-red-deep); font: var(--fw-bold) 6.8cqi/1 var(--font-serif); pointer-events: none;
+}
+[data-season="tet"] .card-back > * { position: relative; }
+[data-season="tet"] .card-back svg { width: 40%; margin-top: 12%; --moon-cut: #9A1C21; }
+[data-season="tet"] .card-back > .cb-label { position: absolute; z-index: 1; color: #F5EDDB; }
+
+/* bao lì xì cho người hạng 1 */
+[data-season="tet"] .pod-col.m1 .pod-ava::after {
+  content: '🧧'; position: absolute; top: -18px; right: -14px; font-size: 1.7rem; transform: rotate(14deg); pointer-events: none;
+  filter: drop-shadow(0 0 6px rgb(255 200 90 / .7));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-season="tet"] body::after, [data-season="tet"] .topbar::after { animation: none; }
+}

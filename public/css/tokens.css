@@ -1,0 +1,204 @@
+/* Ma Sói – design tokens. "Sơn mài & trống đồng": Vietnamese folklore, dark-first.
+   Only raw colours live here. Everything else uses var(--…). See DESIGN-SYSTEM.md.
+   Breakpoints (media queries can't read vars, so they're documented here):
+     420px  phone nhỏ: topbar gọn
+     560px  phone: grid 2 cột cho roles
+     640px  form 2 cột
+     760px  tablet: layout GM đổi
+     900px  desktop: sidebar GM */
+/* The dark palette also re-applies inside lacquer "objects" (role card, card back, season poster) so they stay dark in light mode. */
+:root, :root[data-theme="light"] :is(.rcard, .card-back, .poster), :root[data-season][data-theme="light"] :is(.rcard, .card-back, .poster) {
+  color-scheme: dark;
+
+  /* ---------- colour: base palette ---------- */
+  --c-bg: #14110F;          /* đêm đất nung */
+  --c-bg-deep: #0D0B0A;     /* sơn then (lacquer black) */
+  --c-surface: #201A16;
+  --c-surface-2: #30221C;   /* elevated */
+  --c-surface-3: #3C2B23;   /* hover on elevated */
+  --c-primary: #8F2929;     /* sơn son (lacquer red) */
+  --c-primary-hover: #A63A32;
+  --c-primary-deep: #3A1614;
+  --c-secondary: #426B58;   /* rừng tre */
+  --c-secondary-hover: #4E7D67;
+  --c-gold: #C5A15B;        /* thếp vàng */
+  --c-gold-hi: #E0C07E;
+  --c-bronze: #947044;      /* trống đồng */
+  --c-indigo: #283C50;      /* chàm */
+  --c-indigo-hi: #3F5A78;
+  --c-text: #E8DDC5;        /* giấy dó */
+  --c-text-hi: #F5EDDB;
+  --c-text-2: #B7AA96;
+  --c-text-3: #8A7E6E;      /* only ≥18px or non-essential */
+  --c-on-gold: #1E150D;     /* text on gold fills */
+  --c-on-primary: #F5EDDB;  /* text on red/green/indigo fills, same in both themes */
+  --c-border: #51402E;
+  --c-border-subtle: #3A2D22;
+  --c-border-strong: #7A6040;
+  --c-success: #638B67;
+  --c-warning: #C59A4C;
+  --c-danger: #B7463D;
+  /* text-safe variants (≥4.5:1 on --c-surface) */
+  --c-success-text: #9CC39E;
+  --c-warning-text: #DDB46A;
+  --c-danger-text: #E8897C;
+
+  /* ---------- colour: derived states ---------- */
+  --c-primary-soft: rgb(143 41 41 / .22);
+  --c-gold-soft: rgb(197 161 91 / .16);
+  --c-success-soft: rgb(99 139 103 / .2);
+  --c-warning-soft: rgb(197 154 76 / .18);
+  --c-danger-soft: rgb(183 70 61 / .22);
+  --c-indigo-soft: rgb(63 90 120 / .35);
+  --c-focus: var(--c-gold);
+  --c-focus-ring: rgb(197 161 91 / .35);
+  --c-scrim: rgb(9 7 6 / .78);
+  --c-scrim-strong: rgb(9 7 6 / .92);
+  --c-glass: rgb(20 17 15 / .88);    /* topbar */
+  --c-moon: rgb(232 221 197 / .07);  /* moonlight radial */
+
+  /* ---------- faction colours (earthy, AA on surfaces) ---------- */
+  --f-villager: #8DB86B;  /* tre xanh */
+  --f-wolf: #E5705F;      /* son đỏ */
+  --f-neutral: #A99BD6;   /* tím chàm */
+  --f-solo: #6FA8C8;      /* nước sông */
+  --f-unknown: #D9B45E;   /* vàng thếp */
+
+  /* ---------- typography ---------- */
+  --font-serif: 'Noto Serif Display', 'Noto Serif', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-num: var(--font-sans);           /* pair with font-variant-numeric: var(--num) */
+  --num: tabular-nums lining-nums;
+  --fs-xs: .75rem;    /* 12 */
+  --fs-sm: .875rem;   /* 14 */
+  --fs-base: 1rem;    /* 16 */
+  --fs-md: 1.125rem;  /* 18 */
+  --fs-lg: 1.375rem;  /* 22 */
+  --fs-xl: 1.75rem;   /* 28 */
+  --fs-2xl: 2.25rem;  /* 36 */
+  --fs-3xl: 3rem;     /* 48 */
+  --lh-tight: 1.15;
+  --lh-snug: 1.3;
+  --lh-base: 1.55;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --ls-serif: .02em;
+
+  /* ---------- spacing (4px base) ---------- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 48px;
+
+  /* ---------- radius ---------- */
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 14px;
+  --r-pill: 999px;
+
+  /* ---------- shadow (warm black, restrained) ---------- */
+  --sh-1: 0 1px 2px rgb(8 5 3 / .5);
+  --sh-2: 0 6px 18px rgb(8 5 3 / .55);
+  --sh-3: 0 18px 48px rgb(8 5 3 / .7);
+
+  /* ---------- motion ---------- */
+  --dur-fast: .12s;
+  --dur-base: .2s;
+  --ease: cubic-bezier(.3, .7, .2, 1);
+
+  /* ---------- z-index ---------- */
+  --z-sticky: 20;
+  --z-overlay: 60;
+  --z-modal: 70;
+  --z-toast: 80;
+
+  --tap: 44px;
+  --moon-cut: var(--c-bg-deep); /* inner circle of the MOON svg (ui.js), override per surface */
+
+  /* ---------- Đông Sơn motifs (bronze, low opacity) ---------- */
+  /* band: hai đường viền, răng cưa, vòng tròn đồng tâm – dùng cho .divider, viền thẻ */
+  --pattern-dongson: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10'%3E%3Cg fill='none' stroke='%23947044' stroke-width='1'%3E%3Cpath d='M0 .5h20M0 9.5h20M0 8l4-5 4 5'/%3E%3Ccircle cx='14' cy='5' r='2.6'/%3E%3C/g%3E%3Ccircle cx='14' cy='5' r='.9' fill='%23947044'/%3E%3C/svg%3E");
+  --pattern-dongson-h: 10px;
+  /* mặt trống đồng: vòng đồng tâm + ngôi sao, cực mờ, cho nền body / lưng thẻ */
+  --pattern-drum: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cg fill='none' stroke='%23C5A15B' stroke-opacity='.68'%3E%3Ccircle cx='200' cy='200' r='28'/%3E%3Ccircle cx='200' cy='200' r='36'/%3E%3Ccircle cx='200' cy='200' r='64'/%3E%3Ccircle cx='200' cy='200' r='70'/%3E%3Ccircle cx='200' cy='200' r='76'/%3E%3Ccircle cx='200' cy='200' r='104' stroke-dasharray='2 5'/%3E%3Ccircle cx='200' cy='200' r='116'/%3E%3Ccircle cx='200' cy='200' r='142' stroke-dasharray='1 4'/%3E%3Ccircle cx='200' cy='200' r='154'/%3E%3Ccircle cx='200' cy='200' r='176'/%3E%3Ccircle cx='200' cy='200' r='182'/%3E%3Ccircle cx='200' cy='200' r='196'/%3E%3C/g%3E%3Cg fill='none' stroke='%23C5A15B' stroke-opacity='.62' stroke-width='2'%3E%3Cpath d='M200 84v18M200 298v18M84 200h18M298 200h18'/%3E%3Cpath d='M200 84v18M200 298v18M84 200h18M298 200h18' transform='rotate(45 200 200)'/%3E%3Cpath d='M200 84v18M200 298v18M84 200h18M298 200h18' transform='rotate(22.5 200 200)'/%3E%3Cpath d='M200 84v18M200 298v18M84 200h18M298 200h18' transform='rotate(67.5 200 200)'/%3E%3C/g%3E%3Cg fill='%23C5A15B' fill-opacity='.76'%3E%3Cpath d='M200 24l-4 9-9-5 8 10 5-4 5 4 8-10-9 5z'/%3E%3Cpath d='M200 24l-4 9-9-5 8 10 5-4 5 4 8-10-9 5z' transform='rotate(45 200 200)'/%3E%3Cpath d='M200 24l-4 9-9-5 8 10 5-4 5 4 8-10-9 5z' transform='rotate(90 200 200)'/%3E%3Cpath d='M200 24l-4 9-9-5 8 10 5-4 5 4 8-10-9 5z' transform='rotate(135 200 200)'/%3E%3Cpath d='M200 24l-4 9-9-5 8 10 5-4 5 4 8-10-9 5z' transform='rotate(180 200 200)'/%3E%3Cpath d='M200 24l-4 9-9-5 8 10 5-4 5 4 8-10-9 5z' transform='rotate(225 200 200)'/%3E%3Cpath d='M200 24l-4 9-9-5 8 10 5-4 5 4 8-10-9 5z' transform='rotate(270 200 200)'/%3E%3Cpath d='M200 24l-4 9-9-5 8 10 5-4 5 4 8-10-9 5z' transform='rotate(315 200 200)'/%3E%3Cpath d='M200 168l6 22 22-6-16 16 16 16-22-6-6 22-6-22-22 6 16-16-16-16 22 6z'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* ---------- legacy aliases (gm.css / board.css still use these) ---------- */
+  --black: var(--c-bg-deep);
+  --plum: var(--c-surface);
+  --plum-2: var(--c-surface-2);
+  --plum-3: var(--c-surface-3);
+  --line: var(--c-border);
+  --bone: var(--c-text);
+  --mist: var(--c-text-2);
+  --blood: var(--c-primary);
+  --blood-hi: var(--c-danger);
+  --blood-deep: var(--c-primary-deep);
+  --violet: var(--c-indigo-hi);
+  --gold: var(--c-gold);
+  --ok: var(--c-success);
+  --warn: var(--c-warning);
+  --font-display: var(--font-serif);
+  --font-body: var(--font-sans);
+  --font-mono: var(--font-num);
+}
+
+[data-theme="light"] :is(.rcard, .card-back, .poster) { color: var(--c-text); }
+
+/* ---------- light theme: giấy dó & mực (paper and ink). Only colours change. ---------- */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --c-bg: #E9DFCB;
+  --c-bg-deep: #DDD0B5;
+  --c-surface: #FFFBF4;
+  --c-surface-2: #F4ECDD;
+  --c-surface-3: #E5D7BD;
+  --c-primary: #8F2929;
+  --c-primary-hover: #A63A32;
+  --c-primary-deep: #F4DCD6;   /* used as a soft red fill */
+  --c-secondary: #426B58;
+  --c-secondary-hover: #4E7D67;
+  --c-gold: #6E4E15;           /* darker so gold text/borders read on paper */
+  --c-gold-hi: #573D0F;
+  --c-bronze: #6B4D2A;
+  --c-indigo: #283C50;
+  --c-indigo-hi: #3F5A78;
+  --c-text: #21170E;
+  --c-text-hi: #120C07;
+  --c-text-2: #4A3D2F;
+  --c-text-3: #655644;
+  --c-on-gold: #FFF8EA;
+  --c-border: #AE9570;
+  --c-border-subtle: #CDBB9B;
+  --c-border-strong: #866A42;
+  --c-success: #4F7A54;
+  --c-warning: #A7792A;
+  --c-danger: #A83A31;
+  --c-success-text: #335B38;
+  --c-warning-text: #6E4C0F;
+  --c-danger-text: #922A21;
+  --c-primary-soft: rgb(143 41 41 / .12);
+  --c-gold-soft: rgb(110 78 21 / .16);
+  --c-success-soft: rgb(79 122 84 / .14);
+  --c-warning-soft: rgb(167 121 42 / .14);
+  --c-danger-soft: rgb(168 58 49 / .12);
+  --c-indigo-soft: rgb(63 90 120 / .14);
+  --c-focus-ring: rgb(110 78 21 / .4);
+  --c-scrim: rgb(43 32 24 / .5);
+  --c-scrim-strong: rgb(43 32 24 / .75);
+  --c-glass: rgb(251 247 239 / .9);
+  --c-moon: rgb(138 101 36 / .08);
+  --f-villager: #36611E;
+  --f-wolf: #9E2E1F;
+  --f-neutral: #5A4599;
+  --f-solo: #215A79;
+  --f-unknown: #6E5210;
+  --sh-1: 0 1px 2px rgb(70 48 25 / .16);
+  --sh-2: 0 4px 14px rgb(70 48 25 / .16);
+  --sh-3: 0 18px 48px rgb(70 48 25 / .2);
+}

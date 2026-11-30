@@ -1,7 +1,8 @@
 import { api, connectWs, coalesce, onUnauthorized, setPin } from './api.js';
 import {
-  h, toast, openModal, roleCard, roleArt, cardBack, factionChip, play, soundToggle,
-  historyList, reducedMotion, podium, poster, rankList, rankedPlayers, FACTIONS, FACTION_KEYS,
+  h, toast, openModal, roleCard, roleArt, cardBack, factionChip, play, soundToggle, musicToggle,
+  historyList, reducedMotion, podium, poster, hallOfFame, rankList, rankedPlayers, FACTIONS, FACTION_KEYS,
+  lsGet, lsSet, loadingBox, setBtnLoading, birthdayPopup, rulesModal,
 } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,6 +24,7 @@ onUnauthorized(() => { me = null; ws?.close(); ws = null; renderLogin(); });
 async function boot() {
   const r = await api('/me', { quiet: true }).catch(() => ({ who: null }));
   if (r.who === 'player') { me = r.player; startLoggedIn(); } else renderLogin();
+  birthdayPopup(me?.id);
 }
 
 function startLoggedIn() {
@@ -41,8 +43,11 @@ function onMsg(m) {
 }
 
 soundToggle($('btn-sound'));
+musicToggle($('btn-music'));
+$('btn-rules').addEventListener('click', rulesModal);
 $('btn-history').addEventListener('click', showHistory);
 $('btn-board').addEventListener('click', showBoard);
+$('btn-hall').addEventListener('click', showHall);
 $('btn-logout').addEventListener('click', async () => {
   await api('/logout', { method: 'POST' }).catch(() => {});
   location.reload();
@@ -53,11 +58,16 @@ function renderLogin() {
   $('userbar').hidden = true;
   const q = h('input', { class: 'input', type: 'text', placeholder: 'Tên hoặc biểu tượng, ví dụ 🐺 Minh', autocomplete: 'off', id: 'login-name' });
   const results = h('div', { class: 'pick-list' });
+  const nameErr = h('p', { class: 'field-err', role: 'alert' });
+  const pinErr = h('p', { class: 'field-err', role: 'alert' });
   const pins = pinBoxes();
+  pins.onInput(() => { pinErr.textContent = ''; });
   let t, picked = null; // profile chosen from the suggestions
   // Picking a profile only fills the name box; the player logs in by pressing "Nhận role".
   const pick = (p) => {
-    picked = p; q.value = p.label; results.replaceChildren();
+    picked = p; q.value = p.label;
+    q.removeAttribute('aria-invalid'); nameErr.textContent = '';
+    results.replaceChildren();
     if (!pins.value()) pins.focus();
   };
   const lookup = async () => {
@@ -68,67 +78,124 @@ function renderLogin() {
     results.replaceChildren(...(list.length
       ? [...(list.length > 1 ? [h('p', { class: 'muted small' }, 'Chọn đúng hồ sơ của bạn:')] : []),
         ...list.map((p) => h('button', { class: 'btn pick', type: 'button', onclick: () => pick(p) }, p.label))]
-      : [h('p', { class: 'muted small' }, 'Không tìm thấy hồ sơ. Hãy đăng ký mới bên dưới.')]));
+      : [h('p', { class: 'muted small' }, 'Không tìm thấy hồ sơ. Hãy chuyển sang tab Người chơi mới.')]));
     return list;
   };
-  q.addEventListener('input', () => { picked = null; clearTimeout(t); t = setTimeout(lookup, 250); });
+  q.addEventListener('input', () => {
+    picked = null;
+    q.removeAttribute('aria-invalid');
+    nameErr.textContent = '';
+    clearTimeout(t);
+    t = setTimeout(lookup, 250);
+  });
+  const loginBtn = h('button', { class: 'btn btn-primary btn-xl', type: 'submit' }, 'Nhận role');
   // Enter / "Nhận role": uses the picked profile, or the only match; several matches stay listed to pick from.
   const loginForm = h('form', { class: 'stack', onsubmit: async (e) => {
     e.preventDefault(); clearTimeout(t);
+    nameErr.textContent = ''; pinErr.textContent = '';
+    if (!q.value.trim()) {
+      q.setAttribute('aria-invalid', 'true');
+      nameErr.textContent = 'Nhập tên hoặc biểu tượng của bạn.';
+      return q.focus();
+    }
     if (picked) return login(picked.id);
     const list = await lookup();
     if (list?.length === 1) { pick(list[0]); login(list[0].id); }
+    else if (list?.length > 1) {
+      nameErr.textContent = 'Có nhiều hồ sơ trùng tên. Hãy chọn đúng tên bạn trong danh sách phía trên.';
+      results.querySelector('.pick')?.focus();
+    } else if (list) {
+      q.setAttribute('aria-invalid', 'true');
+      nameErr.textContent = 'Không tìm thấy hồ sơ. Kiểm tra tên hoặc chuyển sang tab Người chơi mới.';
+    }
   } },
-  h('div', { class: 'field' }, h('label', { class: 'field-title', for: 'login-name' }, 'Tên của bạn'), q, results),
-  h('div', { class: 'field' }, h('span', {}, '3 số bí mật (chỉ mình bạn biết)'), pins.el),
-  h('button', { class: 'btn btn-primary btn-xl', type: 'submit' }, 'Nhận role'),
+  h('div', { class: 'field' }, h('label', { class: 'field-title', for: 'login-name' }, 'Tên của bạn'), q, results, nameErr),
+  h('div', { class: 'field' },
+    h('div', { class: 'field-head' }, h('span', { class: 'field-title' }, '3 số bí mật (chỉ mình bạn biết)'), pins.toggleBtn),
+    pins.el, pinErr),
+  loginBtn,
   h('p', { class: 'muted small center' }, 'Muốn xem lại role trong trận, chỉ cần chọn tên và nhập đúng 3 số này.'));
   login = (id) => {
     const p = pins.value();
-    if (!p) { toast('Nhập đủ 3 số bí mật.', 'warn'); return pins.focus(); }
-    doLogin(id, p);
+    if (!p) {
+      pinErr.textContent = 'Nhập đủ 3 số bí mật.';
+      pins.setInvalid(true);
+      return pins.focus();
+    }
+    doLogin(id, p, loginBtn);
   };
 
-  const em = h('input', { class: 'input emoji-input', maxlength: '16', placeholder: '?', 'aria-label': 'Biểu tượng (chọn ở trên)', autocomplete: 'off' });
-  const nm = h('input', { class: 'input', maxlength: '40', placeholder: 'Tên hiển thị', 'aria-label': 'Tên hiển thị', autocomplete: 'nickname' });
+  const em = h('input', { class: 'input emoji-input', maxlength: '16', placeholder: '😀', 'aria-label': 'Biểu tượng (chọn ở trên)', autocomplete: 'off' });
+  const nm = h('input', { class: 'input', maxlength: '40', placeholder: 'Tên hiển thị (vd: Minh)', 'aria-label': 'Tên hiển thị', autocomplete: 'nickname' });
+  const regErr = h('p', { class: 'field-err', role: 'alert' });
+  em.addEventListener('input', () => { em.removeAttribute('aria-invalid'); regErr.textContent = ''; });
+  nm.addEventListener('input', () => { nm.removeAttribute('aria-invalid'); regErr.textContent = ''; });
   const picker = h('div', { class: 'emoji-row' }, EMOJIS.map((e) => h('button', {
     type: 'button', class: 'emoji-btn', 'aria-label': `Chọn ${e}`,
-    onclick: (ev) => { em.value = e; picker.querySelectorAll('.is-on').forEach((x) => x.classList.remove('is-on')); ev.currentTarget.classList.add('is-on'); },
+    onclick: (ev) => {
+      em.value = e;
+      em.removeAttribute('aria-invalid');
+      regErr.textContent = '';
+      picker.querySelectorAll('.is-on').forEach((x) => x.classList.remove('is-on'));
+      ev.currentTarget.classList.add('is-on');
+    },
   }, e)));
   const regBtn = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Đăng ký và vào chơi');
   const form = h('form', { class: 'stack', onsubmit: async (e) => {
     e.preventDefault();
+    regErr.textContent = '';
     const emoji = em.value.trim(), name = nm.value.trim();
-    if (!emoji || !name) return toast('Cần nhập cả biểu tượng và tên hiển thị.', 'warn');
-    regBtn.disabled = true;
+    if (!emoji || !name) {
+      if (!emoji) em.setAttribute('aria-invalid', 'true');
+      if (!name) nm.setAttribute('aria-invalid', 'true');
+      regErr.textContent = 'Cần nhập cả biểu tượng và tên hiển thị.';
+      return (!emoji ? em : nm).focus();
+    }
+    setBtnLoading(regBtn, true);
     try {
       me = await api('/players/register', { method: 'POST', body: { emoji, name } });
       const p = pins.value(); // 3 digits typed above, if any (else the game asks for them)
       if (p) { pendingPin = p; setPin(p); }
       startLoggedIn();
     }
-    catch { regBtn.disabled = false; }
-  } }, picker, h('div', { class: 'row' }, em, h('div', { class: 'grow' }, nm)), regBtn);
+    catch { setBtnLoading(regBtn, false); }
+  } }, picker, h('div', { class: 'row' }, em, h('div', { class: 'grow' }, nm)), regErr, regBtn);
+
+  const tabRet = h('button', { type: 'button', class: 'auth-tab', role: 'tab', id: 'tab-returning', 'aria-selected': 'true', 'aria-controls': 'panel-returning' }, 'Đã có hồ sơ');
+  const tabNew = h('button', { type: 'button', class: 'auth-tab', role: 'tab', id: 'tab-new', 'aria-selected': 'false', 'aria-controls': 'panel-new' }, 'Người chơi mới');
+  const returningSec = h('section', { id: 'panel-returning', role: 'tabpanel', 'aria-labelledby': 'tab-returning' }, loginForm);
+  const newSec = h('section', { id: 'panel-new', role: 'tabpanel', 'aria-labelledby': 'tab-new', hidden: true }, form);
+  const switchTab = (isRet) => {
+    tabRet.setAttribute('aria-selected', String(isRet));
+    tabNew.setAttribute('aria-selected', String(!isRet));
+    returningSec.hidden = !isRet;
+    newSec.hidden = isRet;
+    (isRet ? q : nm).focus();
+  };
+  tabRet.addEventListener('click', () => switchTab(true));
+  tabNew.addEventListener('click', () => switchTab(false));
 
   app.replaceChildren(h('div', { class: 'login' },
-    h('h1', {}, 'Ma Sói'),
     h('p', { class: 'lead' }, 'Đêm nay ai là Sói?'),
-    h('section', {}, h('h2', {}, 'Đã có hồ sơ'), loginForm),
-    h('section', {}, h('h2', {}, 'Người chơi mới'), form)));
+    h('div', { class: 'auth-tabs', role: 'tablist', 'aria-label': 'Chọn cách vào game' }, tabRet, tabNew),
+    returningSec,
+    newSec));
   q.focus();
 }
 
 let login; // set by renderLogin: reads the code boxes, then doLogin
-async function doLogin(id, pin) {
+async function doLogin(id, pin, submitBtn) {
+  setBtnLoading(submitBtn, true);
   try {
     me = await api('/players/login', { method: 'POST', body: { id } });
     pendingPin = pin; setPin(pin);
     startLoggedIn();
-  } catch { /* toasted */ }
+  } catch { setBtnLoading(submitBtn, false); }
 }
 
 // Three one-digit boxes: typing moves on, Backspace moves back, pasting "123" fills all.
 function pinBoxes() {
+  const inputCbs = [];
   const boxes = [0, 1, 2].map((i) => h('input', {
     class: 'input pin-box', type: 'password', inputmode: 'numeric', autocomplete: 'off', 'aria-label': `Số bí mật thứ ${i + 1}`,
     // Several digits landing in one box (paste, autofill, fast typing) spill into the following boxes.
@@ -136,15 +203,33 @@ function pinBoxes() {
       const d = e.target.value.replace(/\D/g, '');
       e.target.value = '';
       [...d].slice(0, 3 - i).forEach((c, j) => { boxes[i + j].value = c; });
+      boxes.forEach((b) => b.removeAttribute('aria-invalid'));
       const next = Math.min(2, i + d.length);
       if (d) boxes[next].focus();
+      inputCbs.forEach((cb) => cb());
     },
     onkeydown: (e) => { if (e.key === 'Backspace' && !e.target.value && i > 0) boxes[i - 1].focus(); },
   }));
+  let shown = false;
+  const toggleBtn = h('button', {
+    type: 'button', class: 'pin-eye', 'aria-pressed': 'false',
+    onclick: () => {
+      shown = !shown;
+      boxes.forEach((b) => { b.type = shown ? 'text' : 'password'; });
+      toggleBtn.setAttribute('aria-pressed', String(shown));
+      toggleBtn.textContent = shown ? 'Ẩn' : 'Hiện';
+    },
+  }, 'Hiện');
   return {
     el: h('div', { class: 'pin-boxes' }, boxes),
+    toggleBtn,
     value: () => { const v = boxes.map((b) => b.value).join(''); return /^\d{3}$/.test(v) ? v : null; },
     focus: () => (boxes.find((b) => !b.value) || boxes[0]).focus(),
+    setInvalid: (flag) => boxes.forEach((b) => {
+      if (flag && !b.value) b.setAttribute('aria-invalid', 'true');
+      else b.removeAttribute('aria-invalid');
+    }),
+    onInput: (cb) => { inputCbs.push(cb); },
   };
 }
 
@@ -238,18 +323,24 @@ function joinView(sess) {
 // Pick (first time) or enter this game's 3-digit code.
 function pinView(sess, isNew) {
   const pins = pinBoxes();
+  const pinErr = h('p', { class: 'field-err', role: 'alert' });
+  pins.onInput(() => { pinErr.textContent = ''; });
   const b = h('button', { class: 'btn btn-primary', type: 'submit' }, isNew ? 'Đặt mã' : 'Xem role');
   const form = h('form', { class: 'stack', onsubmit: async (e) => {
     e.preventDefault();
     const v = pins.value();
-    if (!v) return pins.focus();
-    b.disabled = true;
+    if (!v) {
+      pinErr.textContent = 'Nhập đủ 3 số bí mật.';
+      pins.setInvalid(true);
+      return pins.focus();
+    }
+    setBtnLoading(b, true);
     try {
       if (isNew) await api('/player/pin', { method: 'POST', body: { pin: v } });
       setPin(v);
       await refresh();
-    } catch { b.disabled = false; }
-  } }, pins.el, b);
+    } catch { setBtnLoading(b, false); }
+  } }, h('div', { class: 'field-head' }, h('span', { class: 'field-title' }, '3 số bí mật'), pins.toggleBtn), pins.el, pinErr, b);
   form.classList.add('pin-form');
   setTimeout(() => pins.focus());
   return notice(sess.name, isNew
@@ -318,10 +409,10 @@ function myRoleView(s) {
     dead ? banner('Bạn đã chết. Giữ im lặng trên meeting room nhé.', 'dead')
       : m.life === 'revived' ? banner('Bạn đã được hồi sinh.', 'ok') : null,
     sess.paused ? banner('Game đang tạm dừng.', 'warn') : null,
-    h('p', { class: 'muted center small', style: 'margin:8px 0 14px' },
+    h('p', { class: 'muted center small my-note' },
       hidden ? 'Role đang được ẩn.' : 'Chạm vào thẻ để ẩn role khi dùng màn hình chung.'),
     h('button', { class: 'card-toggle', type: 'button', 'aria-pressed': String(hidden), 'aria-label': hidden ? 'Hiện role' : 'Ẩn role', onclick: toggle }, card),
-    h('div', { class: 'row', style: 'justify-content:center;margin-top:16px' },
+    h('div', { class: 'row center mt-4' },
       h('button', { class: 'btn', type: 'button', onclick: toggle }, hidden ? 'Hiện role' : 'Ẩn role')),
     h('details', { class: 'catalog-wrap' }, h('summary', {}, 'Các role trong game'), catalog(s, false)));
 }
@@ -331,7 +422,7 @@ function endedView() {
   const extra = [];
   if (i) {
     extra.push(h('p', {}, 'Phe thắng: ', h('b', {}, FACTIONS[i.winner_faction] || '—')));
-    extra.push(h('div', { class: 'row', style: 'justify-content:center' },
+    extra.push(h('div', { class: 'row center' },
       i.left ? h('span', { class: 'badge' }, 'Rời trận') : h('span', { class: `badge ${i.won ? 'badge-ok' : ''}` }, i.won ? 'Bạn thắng' : 'Bạn thua'),
       i.mvp ? h('span', { class: 'badge badge-gold' }, 'Xuất sắc nhất') : null,
       i.bonus ? h('span', { class: 'badge badge-gold' }, 'Điểm thưởng') : null));
@@ -366,18 +457,27 @@ async function cancelRequest() {
 }
 
 async function showHistory() {
-  const body = h('div', {}, h('p', { class: 'muted' }, 'Đang tải…'));
+  const body = h('div', {}, loadingBox());
   openModal({ title: 'Lịch sử của bạn', body });
   const list = await api('/player/history').catch(() => null);
   body.replaceChildren(list ? historyList(list) : h('p', { class: 'muted' }, 'Không tải được lịch sử.'));
 }
 
-// Season leaderboard from the Sheet (cached 60 s on the server). The viewer's own row is highlighted.
+// Season leaderboard (server keeps a ≤60 s old copy of the Sheet). The last copy this phone saw shows at once,
+// then the fresh one replaces it. The viewer's own row is highlighted.
 async function showBoard() {
-  const body = h('div', {}, h('p', { class: 'muted' }, 'Đang tải…'));
+  const body = h('div', {}, loadingBox());
   openModal({ title: '🏆 Bảng xếp hạng', body, wide: true }).dlg.classList.add('board-modal');
+  let saved = null;
+  try { saved = JSON.parse(lsGet('ms_board')); } catch { /* corrupt copy: ignore */ }
+  if (saved) renderBoard(body, saved);
   const board = await api('/board').catch(() => null);
-  if (!board) return body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được bảng xếp hạng.'));
+  if (!board) return saved || body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được bảng xếp hạng.'));
+  lsSet('ms_board', JSON.stringify(board));
+  renderBoard(body, board);
+}
+
+function renderBoard(body, board) {
   const list = rankedPlayers(board);
   const mine = me && list.find((p) => p.name.trim().toLowerCase() === me.name.trim().toLowerCase());
   body.replaceChildren(...[ // replaceChildren would print a null as "null"
@@ -388,8 +488,21 @@ async function showBoard() {
     // The poster shows the top 20; everyone after them is listed below it.
     list.length > 20 ? h('details', { class: 'catalog-wrap', open: true }, h('summary', {}, `Từ hạng ${list[20].rank} trở đi (${list.length - 20} người)`),
       rankList(list.slice(20), { meName: me?.name })) : null,
-    h('p', { class: 'muted small center', style: 'margin-top:12px' },
+    h('p', { class: 'muted small center mt-3' },
       'Điểm = Trận × 0,5 + Thắng × 1,5 + MVP × 2 + Bonus − AFK × 2', board.asOf ? ` · cập nhật ${board.asOf}` : '')].filter(Boolean));
+}
+
+// Hall of fame (the Sheet's All-stars tab), same cache-then-refresh as the board.
+async function showHall() {
+  const body = h('div', {}, loadingBox());
+  openModal({ title: '🏛️ Sảnh danh vọng', body, wide: true }).dlg.classList.add('board-modal');
+  let saved = null;
+  try { saved = JSON.parse(lsGet('ms_hall')); } catch { /* corrupt copy: ignore */ }
+  if (saved) body.replaceChildren(hallOfFame(saved, { meName: me?.name }));
+  const hall = await api('/hall').catch(() => null);
+  if (!hall) return saved || body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được Sảnh danh vọng.'));
+  lsSet('ms_hall', JSON.stringify(hall));
+  body.replaceChildren(hallOfFame(hall, { meName: me?.name }));
 }
 
 // ---------- reveal animation (cosmetic; result already decided by the server) ----------

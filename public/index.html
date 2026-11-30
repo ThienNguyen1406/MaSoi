@@ -3,27 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#14110F">
   <title>Ma Sói – Người chơi</title>
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/icon-32.png">
   <link rel="apple-touch-icon" href="/img/icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Serif+Display:wght@600;700&display=swap&subset=vietnamese">
   <link rel="stylesheet" href="css/theme.css">
+  <script src="js/theme.js"></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="./">Ma Sói</a>
-    <a class="icon-btn" id="btn-sotay" href="so-tay/" target="_blank" rel="noopener" title="Sổ tay vai trò" aria-label="Sổ tay">📖<span class="lbl"> Sổ tay</span></a>
+    <button class="icon-btn" id="btn-sotay" type="button" title="Sổ tay vai trò" aria-label="Sổ tay" aria-haspopup="dialog">📖<span class="lbl"> Sổ tay</span></button>
+    <button class="icon-btn" id="btn-rules" type="button" title="Luật chơi" aria-label="Luật chơi">📜<span class="lbl"> Luật</span></button>
+    <button class="icon-btn" id="btn-theme" type="button"></button>
+    <button class="icon-btn" id="btn-music" type="button" title="Bật nhạc theo mùa" aria-label="Bật nhạc theo mùa" aria-pressed="false" hidden>🎵</button>
     <button class="icon-btn" id="btn-board" type="button" title="Bảng xếp hạng" aria-label="Bảng xếp hạng">🏆<span class="lbl"> BXH</span></button>
+    <button class="icon-btn" id="btn-hall" type="button" title="Sảnh danh vọng" aria-label="Sảnh danh vọng">🏛️<span class="lbl"> Danh vọng</span></button>
     <div class="topbar-right" id="userbar" hidden>
       <span class="conn" id="conn" title="Kết nối realtime"></span>
       <span class="who" id="who"></span>
       <button class="icon-btn" id="btn-sound" type="button"></button>
-      <button class="icon-btn" id="btn-history" type="button">Lịch sử</button>
-      <button class="icon-btn" id="btn-logout" type="button">Thoát</button>
+      <button class="icon-btn" id="btn-history" type="button" title="Lịch sử" aria-label="Lịch sử">🕘<span class="lbl"> Lịch sử</span></button>
+      <button class="icon-btn" id="btn-logout" type="button" title="Thoát" aria-label="Thoát">🚪<span class="lbl"> Thoát</span></button>
     </div>
   </header>
-  <main id="app" class="wrap"><p class="muted center">Đang tải…</p></main>
+  <main id="app" class="wrap"><div class="boot-load" role="status"><span class="spinner" aria-hidden="true"></span><span>Đang tải…</span></div></main>
   <div id="toasts" class="toasts" aria-live="polite"></div>
   <script type="module" src="js/player.js"></script>
 </body>

@@ -8,3 +8,6 @@ service-account*.json
 node_modules/
 .wrangler/
 .claude/settings.local.json
+
+# audio: too big for git, kept local and shipped by wrangler deploy
+*.mp3

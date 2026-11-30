@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <linearGradient id="cloth" x1="0" y1="0" x2=".18" y2="1">
+      <stop stop-color="#F02B3A"/>
+      <stop offset="1" stop-color="#A90D22"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#FFE99A" stop-opacity=".4"/>
+      <stop offset="1" stop-color="#FFE99A" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="430" cy="270" r="275" fill="url(#glow)"/>
+  <path d="M126 69v460" stroke="#E8C36B" stroke-width="10" stroke-linecap="round"/>
+  <path d="M133 89c144-52 339-43 565 13l-2 285c-201-65-389-66-564-6z" fill="url(#cloth)" stroke="#F5D36B" stroke-opacity=".8" stroke-width="5"/>
+  <path d="M139 111c159-45 347-33 541 20M137 354c169-55 357-49 555 9" stroke="#FF8D83" stroke-opacity=".3" stroke-width="5"/>
+  <path d="m422 138 25 70 74 1-59 44 22 71-62-43-62 43 22-71-59-44 74-1z" fill="#FFE15A" stroke="#FFF0A3" stroke-width="4"/>
+
+  <!-- fireworks and celebratory gold sparks -->
+  <g stroke="#F5D36B" stroke-linecap="round" stroke-width="5" opacity=".82">
+    <path d="M665 88v42M645 109h42M651 94l29 30M680 94l-29 30"/>
+    <path d="M252 393v30M238 408h30M241 397l22 22M263 397l-22 22"/>
+    <path d="M682 445v22M671 456h22M674 448l16 16M690 448l-16 16"/>
+  </g>
+  <g fill="#FFE99A">
+    <circle cx="665" cy="109" r="5"/><circle cx="252" cy="408" r="4"/><circle cx="682" cy="456" r="3.5"/>
+    <circle cx="580" cy="78" r="3"/><circle cx="214" cy="297" r="3"/><circle cx="724" cy="313" r="3"/>
+  </g>
+</svg>

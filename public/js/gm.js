@@ -1,7 +1,7 @@
 import { api, connectWs, coalesce, onUnauthorized } from './api.js';
 import {
-  h, toast, openModal, confirmDialog, roleCard, factionChip, play, soundToggle, historyList,
-  norm, fmtDate, lsGet, lsSet, podium, poster, rankedPlayers, rankTier, cup, FACTIONS, FACTION_KEYS,
+  h, toast, openModal, confirmDialog, roleCard, factionChip, play, soundToggle, musicToggle, historyList,
+  norm, fmtDate, lsGet, lsSet, podium, poster, hallOfFame, rankedPlayers, rankTier, cup, loadingBox, FACTIONS, FACTION_KEYS, birthdayPopup, rulesModal,
 } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -19,8 +19,13 @@ const btn = (label, kind, onclick, extra = {}) =>
 
 /** Run an async action from a button: disables it meanwhile, swallows already-toasted errors. */
 async function run(b, fn) {
-  if (b) b.disabled = true;
-  try { await fn(); } catch (e) { console.warn(e); } finally { if (b && b.isConnected) b.disabled = false; }
+  if (b) { b.disabled = true; b.classList.add('is-loading'); }
+  try { await fn(); } catch (e) { console.warn(e); } finally {
+    if (b) {
+      b.classList.remove('is-loading');
+      if (b.isConnected) b.disabled = false;
+    }
+  }
 }
 
 const STATUS_LABEL = { draft: 'Nháp', open: 'Đang mở', playing: 'Đang chơi', ended: 'Đã kết thúc' };
@@ -32,12 +37,14 @@ onUnauthorized(() => { ws?.close(); ws = null; renderLogin(); });
 async function boot() {
   const r = await api('/me', { quiet: true }).catch(() => ({ who: null }));
   if (r.who === 'gm') startGm(); else renderLogin();
+  birthdayPopup();
 }
 
 function renderLogin() {
+  setPendingBadge(0);
   $('gmbar').hidden = true; $('tabs').hidden = true;
-  const u = h('input', { class: 'input', name: 'username', autocomplete: 'username', required: true });
-  const p = h('input', { class: 'input', name: 'password', type: 'password', autocomplete: 'current-password', required: true });
+  const u = h('input', { class: 'input', name: 'username', autocomplete: 'username', placeholder: 'admin', required: true });
+  const p = h('input', { class: 'input', name: 'password', type: 'password', autocomplete: 'current-password', placeholder: 'Mật khẩu quản trò', required: true });
   const sb = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Đăng nhập');
   main.replaceChildren(h('form', { class: 'gm-login fields', onsubmit: (e) => {
     e.preventDefault();
@@ -71,10 +78,12 @@ function onMsg(m) {
 async function loadRoles() { roles = await api('/gm/roles').catch(() => roles); }
 
 soundToggle($('btn-sound'));
+musicToggle($('btn-music'));
+$('btn-rules').addEventListener('click', rulesModal);
 $('btn-logout').addEventListener('click', async () => { await api('/logout', { method: 'POST' }).catch(() => {}); location.reload(); });
 $('tabs').addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (t) switchTab(t.dataset.tab); });
 
-const TABS = { session: renderSessionTab, players: renderPlayersTab, roles: renderRolesTab, history: renderHistoryTab, board: renderBoardTab, rolestats: renderRoleStatsTab };
+const TABS = { session: renderSessionTab, players: renderPlayersTab, roles: renderRolesTab, history: renderHistoryTab, board: renderBoardTab, hall: renderHallTab };
 function switchTab(name) {
   if (!TABS[name]) name = 'session';
   tab = name; lsSet('ms_gm_tab', name);
@@ -92,9 +101,28 @@ let sessRoot = null, els = null, roleFilterSel = null;
 const filters = { q: '', status: 'all', role: '' };
 let viewMode = lsGet('ms_gm_view') || 'card';
 
+function setPendingBadge(count) {
+  const b = document.querySelector('#tabs [data-tab="session"]');
+  if (!b) return;
+  let badge = b.querySelector('.tab-badge');
+  if (count > 0) {
+    if (!badge) { badge = h('span', { class: 'badge badge-warn tab-badge' }); b.append(' ', badge); }
+    badge.textContent = String(count);
+    b.dataset.pending = String(count);
+    b.setAttribute('aria-label', `Game (${count} chờ duyệt)`);
+  } else {
+    if (badge) {
+      if (badge.previousSibling?.nodeType === 3 && badge.previousSibling.nodeValue === ' ') badge.previousSibling.remove();
+      badge.remove();
+    }
+    delete b.dataset.pending;
+    b.removeAttribute('aria-label');
+  }
+}
+
 function renderSessionTab(root) {
   sessRoot = root; els = null; dash = undefined;
-  root.append(h('p', { class: 'muted' }, 'Đang tải…'));
+  root.append(loadingBox('Đang tải…'));
   refreshDash();
 }
 
@@ -105,6 +133,7 @@ const refreshDash = coalesce(async () => {
   const prev = dash;
   dash = d;
   if (!d) {
+    setPendingBadge(0);
     if (prev === null) return; // keep the create form the GM may be editing
     els = null;
     paintCreate(sessRoot);
@@ -202,6 +231,7 @@ function paintDash() {
 
   // role requests
   const reqs = dash.requests || [];
+  setPendingBadge(pend.length + reqs.length);
   const remainOf = (rid) => dash.roles.find((r) => r.id === rid)?.remaining ?? 0;
   els.reqs.replaceChildren(...(reqs.length ? [
     h('h3', {}, `Yêu cầu role (${reqs.length})`),
@@ -733,7 +763,7 @@ function syncBadge(sync, sessionId, after) {
 // =====================================================================
 function renderPlayersTab(root) {
   const q = h('input', { class: 'input', type: 'search', placeholder: 'Tìm tên hoặc biểu tượng', 'aria-label': 'Tìm người chơi' });
-  const list = h('div', {}, h('p', { class: 'muted' }, 'Đang tải…'));
+  const list = h('div', {}, loadingBox('Đang tải…'));
   let t;
   const load = async () => {
     const ps = await api('/gm/players?q=' + enc(q.value.trim())).catch(() => null);
@@ -793,7 +823,7 @@ function playerForm(p, after) {
 }
 
 async function playerHistory(p) {
-  const body = h('div', {}, h('p', { class: 'muted' }, 'Đang tải…'));
+  const body = h('div', {}, loadingBox('Đang tải…'));
   openModal({ title: `Lịch sử: ${p.label}`, body });
   const list = await api(`/gm/players/${p.id}/history`).catch(() => null);
   body.replaceChildren(list ? historyList(list) : h('p', { class: 'muted' }, 'Không tải được lịch sử.'));
@@ -934,7 +964,7 @@ async function renderHistoryTab(root) {
   const player = h('select', { class: 'input', 'aria-label': 'Người chơi' }, h('option', { value: '' }, 'Mọi người chơi'));
   const role = h('select', { class: 'input', 'aria-label': 'Role' }, h('option', { value: '' }, 'Mọi role'),
     ...roles.map((r) => h('option', { value: String(r.id) }, r.name)));
-  const list = h('div', {}, h('p', { class: 'muted' }, 'Đang tải…'));
+  const list = h('div', {}, loadingBox('Đang tải…'));
   const load = async () => {
     const p = new URLSearchParams();
     // Dates sent as unix ms (schema stores ms): from = start of day, to = end of day, local time.
@@ -987,7 +1017,7 @@ async function renderBoardTab(root) {
   const q = h('input', { class: 'input board-search', type: 'search', placeholder: '🔍 Tìm người chơi theo tên hoặc emoji…', 'aria-label': 'Tìm người chơi' });
   const onlyPlayed = h('input', { type: 'checkbox', checked: true, onchange: (e) => { played = e.target.checked; paint(); } });
   const asOf = h('span', { class: 'muted small' });
-  const body = h('div', {}, h('p', { class: 'muted' }, 'Đang tải từ Google Sheet…'));
+  const body = h('div', {}, loadingBox('Đang tải từ Google Sheet…'));
 
   const profile = (p) => openModal({
     title: `${p.emoji} ${p.name}`,
@@ -1051,82 +1081,16 @@ async function renderBoardTab(root) {
 }
 
 // =====================================================================
-// Tab: Thống kê role (one player's roles, from the Sheet's History tab; web version of "Summary Total")
+// Tab: Sảnh danh vọng (the Sheet's All-stars tab, all seasons; players see the same page)
 // =====================================================================
-const pct = (w, g) => (g ? `${fmtNum((w / g) * 100)}%` : '–');
-
-async function renderRoleStatsTab(root) {
-  let data = null, cur = null, sortKey = 'games';
-  const pick = h('input', { class: 'input', type: 'search', list: 'rs-players', placeholder: 'Chọn người chơi…', 'aria-label': 'Chọn người chơi' });
-  const names = h('datalist', { id: 'rs-players' });
-  const body = h('div', {}, h('p', { class: 'muted' }, 'Đang tải History từ Google Sheet…'));
-
-  const select = (name) => {
-    const p = data?.players.find((x) => x.name.toLowerCase() === String(name).trim().toLowerCase());
-    if (!p) return;
-    cur = p; pick.value = p.name; lsSet('ms_gm_rs_player', p.name); paint();
-  };
-  const stat = (v, l) => h('div', { class: 'stat' }, h('b', {}, v), h('span', {}, l));
-  const highlight = (title, r, extra) => h('div', { class: 'rs-hl' }, h('span', { class: 'muted small' }, title),
-    r ? [h('b', {}, r.role), h('span', { class: 'small' }, extra(r))] : h('span', { class: 'muted' }, '—'));
-
-  const paint = () => {
-    if (!cur) return body.replaceChildren(h('p', { class: 'muted' }, 'Chọn một người chơi để xem thống kê.'));
-    const p = cur, maxGames = Math.max(...p.roles.map((r) => r.games), 1);
-    const best = (score, ok = () => true) => p.roles.filter(ok).sort((a, b) => score(b) - score(a) || b.games - a.games)[0];
-    const crowns = p.roles.filter((r) => r.top);
-    const roles = [...p.roles].sort((a, b) => sortKey === 'role' ? a.role.localeCompare(b.role, 'vi')
-      : sortKey === 'rate' ? b.wins / b.games - a.wins / a.games || b.games - a.games : b[sortKey] - a[sortKey] || b.games - a.games);
-    const th = (k, l, num = true) => h('th', { class: num ? 'num' : '' }, h('button', {
-      type: 'button', class: `th-sort${sortKey === k ? ' on' : ''}`, 'aria-pressed': String(sortKey === k), onclick: () => { sortKey = k; paint(); },
-    }, l, sortKey === k ? (k === 'role' ? ' ▲' : ' ▼') : ''));
-    body.replaceChildren(
-      h('div', { class: 'rs-head' }, h('span', { class: 'rs-emoji' }, p.emoji || '❔'),
-        h('div', {}, h('h3', { class: 'display rs-name' }, p.name),
-          h('div', { class: 'row' }, p.level ? h('span', { class: 'badge badge-gold' }, p.level) : null,
-            p.rank ? h('span', { class: 'badge' }, `Hạng All-stars #${p.rank}`) : null))),
-      h('div', { class: 'stats' }, stat(p.games, 'Tổng số trận'), stat(p.wins, 'Số trận thắng'), stat(pct(p.wins, p.games), 'Tỷ lệ thắng'),
-        stat(p.roles.length, 'Số role đã chơi'), stat(p.mvp, 'MVP'), stat(crowns.length, 'Role chơi nhiều nhất giải')),
-      h('div', { class: 'rs-grid' },
-        h('section', { class: 'panel' }, h('h3', {}, 'Theo phe'),
-          h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
-            h('thead', {}, h('tr', {}, h('th', {}, 'Phe'), h('th', { class: 'num' }, 'Số trận'), h('th', { class: 'num' }, 'Thắng'), h('th', { class: 'num' }, 'Tỷ lệ thắng'))),
-            h('tbody', {}, CODEX_ORDER.filter((f) => p.factions[f]).map((f) => {
-              const x = p.factions[f];
-              return h('tr', { style: `--fc: var(--f-${f})` }, h('td', {}, factionChip(f),
-                h('div', { class: 'rs-bar' }, h('i', { style: `width:${(x.games / p.games) * 100}%` }))),
-              h('td', { class: 'num' }, x.games), h('td', { class: 'num' }, x.wins), h('td', { class: 'num' }, pct(x.wins, x.games)));
-            }))))),
-        h('section', { class: 'panel' }, h('h3', {}, 'Điểm nổi bật'),
-          h('div', { class: 'rs-hls' },
-            highlight('Role chơi nhiều nhất', best((r) => r.games), (r) => `${r.games} trận · thắng ${pct(r.wins, r.games)}`),
-            highlight('Role thắng nhiều nhất', best((r) => r.wins, (r) => r.wins > 0), (r) => `${r.wins} trận thắng / ${r.games}`),
-            highlight('Tỷ lệ thắng cao nhất (≥ 3 trận)', best((r) => r.wins / r.games, (r) => r.games >= 3 && r.wins > 0), (r) => `${pct(r.wins, r.games)} · ${r.games} trận`),
-            h('div', { class: 'rs-hl' }, h('span', { class: 'muted small' }, '👑 Chơi nhiều nhất giải'),
-              crowns.length ? h('div', { class: 'faction-roles' }, crowns.map((r) => h('span', { class: 'badge badge-gold' }, r.role))) : h('span', { class: 'muted' }, '—'))))),
-      h('h3', { class: 'section-title' }, `Các role đã chơi (${p.roles.length})`),
-      h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl rs-roles' },
-        h('thead', {}, h('tr', {}, th('role', 'Role', false), h('th', {}, 'Phe'), th('games', 'Số trận'), th('wins', 'Thắng'), th('rate', 'Tỷ lệ thắng'))),
-        h('tbody', {}, roles.map((r) => h('tr', { style: `--fc: var(--f-${r.faction})` },
-          h('td', {}, h('b', {}, r.role), r.top ? h('span', { class: 'rs-crown', title: 'Người chơi role này nhiều nhất giải' }, ' 👑') : null),
-          h('td', {}, factionChip(r.faction)),
-          h('td', { class: 'num' }, h('div', { class: 'rs-cell' }, h('div', { class: 'rs-bar' }, h('i', { style: `width:${(r.games / maxGames) * 100}%` })), r.games)),
-          h('td', { class: 'num' }, r.wins),
-          h('td', { class: 'num' }, pct(r.wins, r.games))))))));
-  };
-
+async function renderHallTab(root) {
+  const body = h('div', {}, loadingBox('Đang tải All-stars từ Google Sheet…'));
   const load = async () => {
-    try { data = await api('/gm/role-stats'); } catch { return body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được dữ liệu từ Sheet.')); }
-    names.replaceChildren(...data.players.map((p) => h('option', { value: p.name }, `${p.games} trận`)));
-    select(cur?.name || lsGet('ms_gm_rs_player') || data.players[0]?.name);
-    if (!cur) paint();
+    try { body.replaceChildren(hallOfFame(await api('/hall'))); } catch { body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được dữ liệu từ Sheet.')); }
   };
-  pick.addEventListener('change', () => select(pick.value));
-  pick.addEventListener('input', () => { if (data?.players.some((x) => x.name.toLowerCase() === pick.value.trim().toLowerCase())) select(pick.value); });
   root.append(
-    h('h2', { class: 'display page-title' }, 'Thống kê role'),
-    h('p', { class: 'muted small' }, 'Theo tab History của Google Sheet (tất cả các mùa), giống tab Summary Total.'),
-    h('div', { class: 'toolbar' }, pick, names, btn('Tải lại từ Sheet', '', (e) => run(e.currentTarget, load))),
+    h('div', { class: 'row', style: 'justify-content: space-between' },
+      h('h2', { class: 'display page-title' }, 'Sảnh danh vọng'), btn('Tải lại', '', (e) => run(e.currentTarget, load))),
     body);
   load();
 }
@@ -1173,7 +1137,7 @@ async function editResult(id, after) {
 }
 
 async function sessionDetail(id) {
-  const body = h('div', {}, h('p', { class: 'muted' }, 'Đang tải…'));
+  const body = h('div', {}, loadingBox('Đang tải…'));
   const { close } = openModal({ title: 'Chi tiết trận', body, wide: true });
   let d;
   try { d = await api(`/gm/sessions/${id}`); } catch { return close(); }

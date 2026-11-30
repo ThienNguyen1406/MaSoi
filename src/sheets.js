@@ -204,44 +204,25 @@ export function parseProfileBoard(values) {
   return { asOf: String(dateRow[0] ?? '').trim(), players };
 }
 
-// History A2:H (Player, Role, Team, Day, Match ID, Token, Win, MVP) + All-stars A4:H (Honorary, _, Rank, …, Emoji, Name)
-// -> per-player role stats, the web version of the Sheet's "Summary Total". Names match case-insensitively.
-// Never returns All-stars' private columns (full name, Born, ID Lit).
-export function parseRoleStats(history, allStars) {
-  const isTrue = (v) => String(v ?? '').trim().toUpperCase() === 'TRUE';
-  const stars = new Map();
-  for (const r of allStars || []) {
-    const name = String(r[7] ?? '').trim();
-    if (name) stars.set(name.toLowerCase(), { name, level: String(r[0] ?? '').trim(), rank: sheetNumber(r[2]) || null, emoji: String(r[6] ?? '').trim() });
+// All-stars A1:Z: A1 title ("league / ALL-STARS / (months)" on 3 lines), A2 date, row 3 header, players from row 4.
+// Columns are found by their header title, so the tab can move them. Honorary (A) is filled on every row; Level (C) only on a tier's first.
+const HOF_COLS = { tier: 'honorary', rank: 'rank', emoji: 'emoji', name: 'nickname', game: 'game', win: 'win', winRate: 'win rate', mvp: 'mvp', bonus: 'bonus', points: 'points', topRank: 'top rank', achievement: 'achievement' };
+export function parseAllStars(values) {
+  const [[title = ''] = [], [asOf = ''] = [], header = [], ...rows] = values || [];
+  const head = header.map((x) => String(x ?? '').trim().toLowerCase());
+  const col = Object.fromEntries(Object.entries(HOF_COLS).map(([k, t]) => [k, head.indexOf(t)]));
+  if (col.name < 0) col.name = head.lastIndexOf('name'); // older layout: full "Name" first (private), nickname "Name" last
+  // "#" alone is the Sheet's "no emoji" mark; "#VALUE!", "#N/A"… are formula errors: both read as empty.
+  const cell = (r, k) => { const v = col[k] < 0 ? '' : String(r[col[k]] ?? '').trim(); return v.startsWith('#') ? '' : v; };
+  const players = [];
+  for (const r of rows) {
+    const p = Object.fromEntries(Object.keys(HOF_COLS).map((k) => [k, cell(r, k)]));
+    if (!p.name) continue;
+    for (const k of ['rank', 'game', 'win', 'mvp', 'bonus', 'points']) p[k] = sheetNumber(p[k]);
+    p.emoji ||= NO_EMOJI;
+    players.push(p);
   }
-  const players = new Map();
-  const perRole = new Map(); // role -> Map(playerKey -> games), for "played this role the most"
-  for (const r of history || []) {
-    const name = String(r[0] ?? '').trim(), role = String(r[1] ?? '').trim();
-    if (!name || !role) continue;
-    const key = name.toLowerCase(), faction = factionFromLabel(r[2]) || 'unknown', win = isTrue(r[6]);
-    let p = players.get(key);
-    if (!p) players.set(key, p = { key, name, games: 0, wins: 0, mvp: 0, factions: {}, roles: new Map() });
-    p.games++; p.wins += win; p.mvp += isTrue(r[7]);
-    const f = (p.factions[faction] ||= { games: 0, wins: 0 }); f.games++; f.wins += win;
-    let ro = p.roles.get(role);
-    if (!ro) p.roles.set(role, ro = { role, faction, games: 0, wins: 0 });
-    ro.games++; ro.wins += win;
-    const pr = perRole.get(role) || perRole.set(role, new Map()).get(role);
-    pr.set(key, (pr.get(key) || 0) + 1);
-  }
-  const topOf = new Map([...perRole].map(([role, m]) => [role, Math.max(...m.values())]));
-  return {
-    players: [...players.values()].map((p) => {
-      const s = stars.get(p.key);
-      return {
-        name: s?.name || p.name, emoji: s?.emoji || '', level: s?.level || '', rank: s?.rank ?? null,
-        games: p.games, wins: p.wins, mvp: p.mvp, factions: p.factions,
-        roles: [...p.roles.values()].map((ro) => ({ ...ro, top: ro.games === topOf.get(ro.role) }))
-          .sort((a, b) => b.games - a.games || b.wins - a.wins),
-      };
-    }).sort((a, b) => b.games - a.games),
-  };
+  return { title: String(title).trim(), asOf: String(asOf).trim(), players };
 }
 
 // ---------- Google API ----------
@@ -252,7 +233,8 @@ const configured = (env) => !!(env.SHEET_ID && env.GOOGLE_SA_EMAIL && env.GOOGLE
 const rng = (tab, a1) => `'${String(tab).replace(/'/g, "''")}'!${a1}`;
 const tabs = (env) => ({
   players: env.PLAYERS_TAB || 'Profile', results: env.RESULTS_TAB || 'Winter Season - 2026', roles: env.ROLES_TAB || 'Main',
-  history: env.HISTORY_TAB || 'History', // all seasons; All-stars + the web's role stats read it
+  history: env.HISTORY_TAB || 'History', // all seasons; the Sheet's All-stars tab reads it
+  rules: env.RULES_TAB || 'Rules (1)',
 });
 
 async function accessToken(env) {
@@ -458,13 +440,19 @@ export function syncPlayers(env) {
   return runJob(env, 'players', () => appendMissingPlayers(env));
 }
 
-export function syncSession(env, sessionId) {
-  return runJob(env, `session:${sessionId}`, () => writeSessionResults(env, sessionId));
+export async function syncSession(env, sessionId) {
+  return withBoardRefresh(env, await runJob(env, `session:${sessionId}`, () => writeSessionResults(env, sessionId)));
 }
 
 // Deleted game: the session row is gone, so its start time (= the Sheet "Day") travels in the job key.
-export function unsyncSession(env, sessionId, ms) {
-  return runJob(env, `unsync:${sessionId}:${ms}`, () => clearSessionResults(env, ms));
+export async function unsyncSession(env, sessionId, ms) {
+  return withBoardRefresh(env, await runJob(env, `unsync:${sessionId}:${ms}`, () => clearSessionResults(env, ms)));
+}
+
+// Points changed on the Sheet: re-read the board now so the app's cached copy shows them on the next open.
+async function withBoardRefresh(env, result) {
+  if (result.ok) await refreshBoard(env).catch((e) => console.error('refreshBoard', e));
+  return result;
 }
 
 export async function retryFailed(env) {
@@ -495,26 +483,113 @@ export async function profileBoard(env) {
   return { ...parseProfileBoard(values), title: String(title[0]?.[0] ?? '').trim() };
 }
 
-export async function roleStats(env) {
+/** Reads the board from the Sheet and stores it in D1 for cachedBoard. */
+export async function refreshBoard(env) {
+  const data = await profileBoard(env);
+  await env.DB.prepare('INSERT INTO board_cache (id, data, at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, at = excluded.at')
+    .bind(JSON.stringify(data), Date.now()).run();
+  return data;
+}
+
+/** Board from D1 right away; if it is older than 60 s, `bg` refreshes it from the Sheet for the next reader. */
+export async function cachedBoard(env, bg) {
+  try {
+    const row = await env.DB.prepare('SELECT data, at FROM board_cache WHERE id = 1').first();
+    if (!row) {
+      try { return await refreshBoard(env); } catch (e) { console.error('refreshBoard', e); return profileBoard(env); }
+    }
+    if (Date.now() - row.at > 60_000) bg(refreshBoard(env).catch((e) => console.error('refreshBoard', e)));
+    return JSON.parse(row.data);
+  } catch (e) {
+    console.error('cachedBoard', e);
+    return profileBoard(env);
+  }
+}
+
+// Rules tab A:D (row 1 = header "STT | LUẬT | HÌNH THỨC | BIỆN PHÁP XỬ LÝ") → [{ no, text, group, note }].
+// Rows with an empty LUẬT cell (the tab pre-numbers A up to 300) are skipped; a missing group falls back to the one above.
+export function parseRules(values) {
+  const out = [];
+  let group = '';
+  for (const r of (values || []).slice(1)) {
+    const text = String(r[1] ?? '').trim();
+    if (!text) continue;
+    group = String(r[2] ?? '').trim() || group || 'Luật chung';
+    out.push({ no: String(r[0] ?? '').trim() || String(out.length + 1), text, group, note: String(r[3] ?? '').trim() });
+  }
+  return out;
+}
+
+const readRules = async (env) => {
   if (!configured(env)) throw new Error(NOT_CONFIGURED);
-  const [history, allStars] = await Promise.all([getValues(env, rng(tabs(env).history, 'A2:H')), getValues(env, rng('All-stars', 'A4:H'))]);
-  return parseRoleStats(history, allStars);
+  return parseRules(await getValues(env, rng(tabs(env).rules, 'A1:D300')));
+};
+
+/** Sheet data from D1 right away; if older than 5 min, `bg` refreshes it from the Sheet for the next reader. */
+async function cachedSheet(env, bg, key, read) {
+  const refresh = async () => {
+    const data = await read(env);
+    await env.DB.prepare('INSERT INTO sheet_cache (key, data, at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET data = excluded.data, at = excluded.at')
+      .bind(key, JSON.stringify(data), Date.now()).run();
+    return data;
+  };
+  let row;
+  try { row = await env.DB.prepare('SELECT data, at FROM sheet_cache WHERE key = ?').bind(key).first(); } catch (e) { console.error('cachedSheet', key, e); }
+  if (!row) return refresh().catch((e) => { console.error('refresh', key, e); return read(env); });
+  if (Date.now() - row.at > 5 * 60_000) bg(refresh().catch((e) => console.error('refresh', key, e)));
+  return JSON.parse(row.data);
+}
+
+export const cachedRules = (env, bg) => cachedSheet(env, bg, 'rules', readRules);
+
+/** All-stars tab (the hall of fame across seasons). */
+export const cachedAllStars = (env, bg) => cachedSheet(env, bg, 'allstars', async () => {
+  if (!configured(env)) throw new Error(NOT_CONFIGURED);
+  return parseAllStars(await getValues(env, rng('All-stars', 'A1:Z')));
+});
+
+// Profile header (row 3) → index of the birthday column, found by its title so it can sit anywhere. -1 if absent.
+// The real Profile tab calls it "Born" (col E), filled as dd/mm/yyyy, dd/mm, or just a year (→ no birthday).
+export const birthdayCol = (header) => (header || []).findIndex((h) => /^\s*born\s*$|sinh\s*nh[aậ]t|ng[aà]y\s*sinh|birthday/i.test(String(h ?? '')));
+
+// A birthday cell as shown in the Sheet → "D/M", or null. Vietnamese order: "15/3", "15/03/1998", "15-3"; also ISO "1998-03-15".
+export function parseBirthday(cell) {
+  const s = String(cell ?? '').trim();
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+  let d, mo;
+  if (/^\d{5}$/.test(s)) { // a date cell formatted as a plain number shows its serial (days since 30/12/1899); 4 digits = a year only
+    const dt = new Date(Date.UTC(1899, 11, 30) + Number(s) * 86400_000);
+    [d, mo] = [dt.getUTCDate(), dt.getUTCMonth() + 1];
+  } else if (m) [d, mo] = [+m[3], +m[2]];
+  else if ((m = /^(\d{1,2})[/.-](\d{1,2})(?:[/.-]\d{2,4})?$/.exec(s))) [d, mo] = [+m[1], +m[2]];
+  else return null;
+  return mo >= 1 && mo <= 12 && d >= 1 && d <= new Date(Date.UTC(2024, mo, 0)).getUTCDate() ? `${d}/${mo}` : null;
 }
 
 export async function importPlayers(env) {
   try {
     if (!configured(env)) throw new Error(NOT_CONFIGURED);
-    const rows = await getValues(env, rng(tabs(env).players, `B${PROFILE_FIRST_ROW}:C`));
-    let imported = 0;
+    // Row 3 is the header (to find the birthday column), data from row 4. Col B emoji, C name.
+    const [header = [], ...rows] = await getValues(env, rng(tabs(env).players, `A${PROFILE_FIRST_ROW - 1}:AZ`));
+    const bCol = birthdayCol(header);
+    let imported = 0, updated = 0;
     for (const r of rows) {
-      const emoji = String(r[0] ?? '').trim() || NO_EMOJI, name = String(r[1] ?? '').trim();
+      const emoji = String(r[1] ?? '').trim() || NO_EMOJI, name = String(r[2] ?? '').trim();
       if (!name) continue;
-      if (await env.DB.prepare('SELECT 1 FROM players WHERE emoji=? AND name=?').bind(emoji, name).first()) continue;
-      await env.DB.prepare('INSERT INTO players (emoji, name, suffix, locked, created_at) VALUES (?, ?, ?, 0, ?)')
-        .bind(emoji, name, await nextSuffix(env, emoji), Date.now()).run();
+      const birthday = bCol < 0 ? undefined : parseBirthday(r[bCol]); // undefined: no column, leave D1 as it is
+      const p = await env.DB.prepare('SELECT id, birthday FROM players WHERE emoji=? AND name=?').bind(emoji, name).first();
+      if (p) {
+        if (birthday !== undefined && birthday !== p.birthday) {
+          await env.DB.prepare('UPDATE players SET birthday=? WHERE id=?').bind(birthday, p.id).run();
+          updated++;
+        }
+        continue;
+      }
+      await env.DB.prepare('INSERT INTO players (emoji, name, suffix, locked, created_at, birthday) VALUES (?, ?, ?, 0, ?, ?)')
+        .bind(emoji, name, await nextSuffix(env, emoji), Date.now(), birthday ?? null).run();
       imported++;
     }
-    return { imported, updated: 0 };
+    return { imported, updated };
   } catch (e) {
     console.error('importPlayers', e);
     return { imported: 0, updated: 0, error: String(e?.message || e) };

@@ -65,11 +65,15 @@ export default {
       return await handle(req, env, ctx);
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message, ...e.extra }, e.status);
+      const m = String(e?.message || e);
+      if (m.includes('7500') || /daily row read limit/i.test(m))
+        return json({ error: 'Cơ sở dữ liệu tạm hết hạn ngạch đọc (D1 free). Thử lại sau khoảng 7h sáng (VN), hoặc bật Workers trả phí trên Cloudflare.' }, 503);
       console.error(e);
       return json({ error: 'Lỗi máy chủ' }, 500);
     }
   },
   async scheduled(event, env, ctx) {
+    // shortcut: không refreshBoard mỗi 5p — tốn D1+Sheets; BXH refresh qua /api/board khi cache >60s
     ctx.waitUntil(retryFailed(env));
     ctx.waitUntil(autoImport(env).then((r) => console.log('autoImport', JSON.stringify(r))).catch((e) => console.error('autoImport', e)));
   },

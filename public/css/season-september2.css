@@ -1,0 +1,266 @@
+/* ---------- Quốc Khánh 2/9: a seasonal layer on top of the folklore design system ----------
+   Active only when <html data-season="september2"> (set in js/theme.js on 2/9, or ?season=september2).
+   Mood: cờ đỏ sao vàng, heroic and solemn. Biển cờ quanh một lá cờ lớn, Quảng trường Ba Đình với cột cờ,
+   pháo hoa trên trời Hà Nội, ngôi sao vàng toả tia sáng, hoa sen là hoạ tiết phụ. Differs from Tết (no mai,
+   no lacquer gold gradients) and from 30/4 (no Dinh Độc Lập, no doves). Nothing else depends on this file.
+   Flag: red #DA251D, star #FFFF00, 2:3, star centred, top point up, star radius 0.3 of the height.
+   Contrast: every text token ≥4.5:1 on bg/surface/surface-2 in both themes (checked with a WCAG script).
+   Art is generated (helper script outside the repo); edit the data URIs by hand only for small fixes. */
+
+:root[data-season="september2"] {
+  --s29-red: #DA251D;
+  --s29-star: #FFFF00;
+  --s29-line: #F2C94C;        /* chỉ vàng */
+  --s29-greet: #FFE97A;       /* chữ trên banner: ≥4.5:1 on the hero red */
+  --s29-hero-a: #6A0B08;
+  --s29-hero-b: #9C140E;
+  --s29-bar-a: #B81B15;
+  --s29-bar-b: #86100C;
+  --s29-ba-dinh: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 120'%3E%3Cpath d='M30 22L179.9 15.5L179.9 28.5ZM30 22L173.1 67.1L168.6 79.4ZM30 22L149 113.3L140.6 123.3ZM30 22L110.6 148.5L99.3 155.1ZM30 22L62.5 168.4L49.6 170.7ZM30 22L10.4 170.7L-2.5 168.4ZM30 22L-39.3 155.1L-50.6 148.5ZM30 22L-80.6 123.3L-89 113.3ZM30 22L-108.6 79.4L-113.1 67.1ZM30 22L-119.9 28.5L-119.9 15.5ZM30 22L-113.1 -23.1L-108.6 -35.4ZM30 22L-89 -69.3L-80.6 -79.3ZM30 22L-50.6 -104.5L-39.3 -111.1ZM30 22L-2.5 -124.4L10.4 -126.7ZM30 22L49.6 -126.7L62.5 -124.4ZM30 22L99.3 -111.1L110.6 -104.5ZM30 22L140.6 -79.3L149 -69.3ZM30 22L168.6 -35.4L173.1 -23.1Z' fill='%23FFD54A' fill-opacity='0.1'/%3E%3Cg fill='%234E0806'%3E%3Crect x='24' y='108' width='106' height='12'/%3E%3Crect x='30' y='103' width='96' height='5'/%3E%3Crect x='36' y='88' width='84' height='15'/%3E%3Crect x='40' y='62' width='76' height='26'/%3E%3Crect x='34' y='55' width='88' height='7'/%3E%3Crect x='42' y='49' width='72' height='6'/%3E%3Crect x='50' y='44' width='56' height='5'/%3E%3C/g%3E%3Cg fill='%23F2C94C' fill-opacity='.85'%3E%3Crect x='34' y='55' width='88' height='1.2'/%3E%3Crect x='36' y='88' width='84' height='1.2'/%3E%3Crect x='30' y='103' width='96' height='1'/%3E%3C/g%3E%3Crect x='44' y='66' width='3.4' height='22' fill='%23F2C94C' fill-opacity='.5'/%3E%3Crect x='53' y='66' width='3.4' height='22' fill='%23F2C94C' fill-opacity='.5'/%3E%3Crect x='62' y='66' width='3.4' height='22' fill='%23F2C94C' fill-opacity='.5'/%3E%3Crect x='71' y='66' width='3.4' height='22' fill='%23F2C94C' fill-opacity='.5'/%3E%3Crect x='80' y='66' width='3.4' height='22' fill='%23F2C94C' fill-opacity='.5'/%3E%3Crect x='89' y='66' width='3.4' height='22' fill='%23F2C94C' fill-opacity='.5'/%3E%3Crect x='98' y='66' width='3.4' height='22' fill='%23F2C94C' fill-opacity='.5'/%3E%3Crect x='107' y='66' width='3.4' height='22' fill='%23F2C94C' fill-opacity='.5'/%3E%3Crect x='62' y='92' width='32' height='1.6' fill='%23F2C94C' fill-opacity='.7'/%3E%3Crect x='14.6' y='12' width='2' height='108' fill='%23F2D27A'/%3E%3Crect x='11' y='112' width='9' height='8' fill='%234E0806'/%3E%3Ccircle cx='15.6' cy='11' r='1.8' fill='%23FFE27A'/%3E%3Cg opacity='1'%3E%3Cpath d='M16.6 14C30.6 10.8 44.6 17.2 58.6 14L58.6 42C44.6 45.2 30.6 38.8 16.6 42Z' fill='%23DA251D'/%3E%3Cpath d='M35.9 14.3C41.8 16.2 46 16.2 50.2 15.4V43.4C46 44.2 41.8 44.2 35.9 42.3Z' fill='%23000' fill-opacity='.12'/%3E%3Cpath d='M37.6 19.6L39.5 25.4L45.6 25.4L40.7 29L42.5 34.8L37.6 31.2L32.7 34.8L34.5 29L29.6 25.4L35.7 25.4Z' fill='%23FFFF00'/%3E%3C/g%3E%3C/svg%3E");
+  --s29-hero-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M66 27.6L66 8M71.9 30.1L85.8 16.2M74.4 36L94 36M71.9 41.9L85.8 55.8M66 44.4L66 64M60.1 41.9L46.2 55.8M57.6 36L38 36M60.1 30.1L46.2 16.2' stroke='%23FFE45C' stroke-width='1.4'/%3E%3Cpath d='M69.2 28.2L73.7 17.4M73.8 32.8L84.6 28.3M73.8 39.2L84.6 43.7M69.2 43.8L73.7 54.6M62.8 43.8L58.3 54.6M58.2 39.2L47.4 43.7M58.2 32.8L47.4 28.3M62.8 28.2L58.3 17.4' stroke='%23FFB347' stroke-width='1.4'/%3E%3Cpath d='M70.7 12.4h0M83.4 9.9h0M86 22.6h0M96.8 29.9h0M89.6 40.7h0M92.1 53.4h0M79.4 56h0M72.1 66.8h0M61.3 59.6h0M48.6 62.1h0M46 49.4h0M35.2 42.1h0M42.4 31.3h0M39.9 18.6h0M52.6 16h0M59.9 5.2h0M66 36h0' stroke='%23FFE45C' stroke-width='2.8'/%3E%3C/g%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M104 66.1L104 57M107.4 68L115.3 63.5M107.4 72L115.3 76.5M104 73.9L104 83M100.6 72L92.7 76.5M100.6 68L92.7 63.5' stroke='%23FFF6C8' stroke-width='0.8'/%3E%3Cpath d='M106 66.6L108.7 61.9M107.9 70L113.4 70M106 73.4L108.7 78.1M102 73.4L99.3 78.1M100.1 70L94.6 70M102 66.6L99.3 61.9' stroke='%23FF8A5C' stroke-width='0.8'/%3E%3Cpath d='M106.9 59.2h0M114.3 59.7h0M114.8 67.1h0M118.1 73.8h0M111.9 77.9h0M107.8 84.1h0M101.1 80.8h0M93.7 80.3h0M93.2 72.9h0M89.9 66.2h0M96.1 62.1h0M100.2 55.9h0M104 70h0' stroke='%23FFF6C8' stroke-width='1.3'/%3E%3C/g%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M22 19.3L22 13M24.6 21.2L30.6 19.2M23.6 24.2L27.3 29.3M20.4 24.2L16.7 29.3M19.4 21.2L13.4 19.2' stroke='%23FFB347' stroke-width='0.8'/%3E%3Cpath d='M23.6 19.8L25.8 16.8M24.6 22.8L28.2 24M22 24.7L22 28.5M19.4 22.8L15.8 24M20.4 19.8L18.2 16.8' stroke='%23FFE45C' stroke-width='0.8'/%3E%3Cpath d='M24.4 14.6h0M30.2 16.1h0M29.7 22h0M30.2 27.9h0M24.4 29.4h0M18.9 31.6h0M15.7 26.5h0M11.9 22h0M15.7 17.5h0M18.9 12.4h0M22 22h0' stroke='%23FFB347' stroke-width='1.2'/%3E%3C/g%3E%3Cg fill='%23F2D27A'%3E%3Crect x='26.6' y='82' width='1.4' height='40'/%3E%3Crect x='46.6' y='74' width='1.4' height='48'/%3E%3Crect x='66.6' y='80' width='1.4' height='42'/%3E%3Crect x='86.6' y='72' width='1.4' height='50'/%3E%3Crect x='104.6' y='84' width='1.4' height='38'/%3E%3C/g%3E%3Cg opacity='1'%3E%3Cpath d='M28 84C34 82.4 40 85.6 46 84L46 96C40 97.6 34 94.4 28 96Z' fill='%23DA251D'/%3E%3Cpath d='M37 86.4L37.8 88.9L40.4 88.9L38.3 90.4L39.1 92.9L37 91.4L34.9 92.9L35.7 90.4L33.6 88.9L36.2 88.9Z' fill='%23FFFF00'/%3E%3C/g%3E%3Cg opacity='1'%3E%3Cpath d='M48 76C53.3 74.4 58.7 77.6 64 76L64 86.7C58.7 88.3 53.3 85.1 48 86.7Z' fill='%23DA251D'/%3E%3Cpath d='M56 78.1L56.7 80.3L59 80.3L57.2 81.7L57.9 83.9L56 82.6L54.1 83.9L54.8 81.7L53 80.3L55.3 80.3Z' fill='%23FFFF00'/%3E%3C/g%3E%3Cg opacity='1'%3E%3Cpath d='M68 82C74 80.4 80 83.6 86 82L86 94C80 95.6 74 92.4 68 94Z' fill='%23DA251D'/%3E%3Cpath d='M77 84.4L77.8 86.9L80.4 86.9L78.3 88.4L79.1 90.9L77 89.4L74.9 90.9L75.7 88.4L73.6 86.9L76.2 86.9Z' fill='%23FFFF00'/%3E%3C/g%3E%3Cg opacity='1'%3E%3Cpath d='M88 74C93.3 72.4 98.7 75.6 104 74L104 84.7C98.7 86.3 93.3 83.1 88 84.7Z' fill='%23DA251D'/%3E%3Cpath d='M96 76.1L96.7 78.3L99 78.3L97.2 79.7L97.9 81.9L96 80.6L94.1 81.9L94.8 79.7L93 78.3L95.3 78.3Z' fill='%23FFFF00'/%3E%3C/g%3E%3Cg opacity='1'%3E%3Cpath d='M106 86C112 84.4 118 87.6 124 86L124 98C118 99.6 112 96.4 106 98Z' fill='%23DA251D'/%3E%3Cpath d='M115 88.4L115.8 90.9L118.4 90.9L116.3 92.4L117.1 94.9L115 93.4L112.9 94.9L113.7 92.4L111.6 90.9L114.2 90.9Z' fill='%23FFFF00'/%3E%3C/g%3E%3C/svg%3E");
+  --s29-fw: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M30 22.8L30 6M35.6 25.5L48.8 15M37 31.6L53.4 35.3M33.1 36.5L40.4 51.6M26.9 36.5L19.6 51.6M23 31.6L6.6 35.3M24.4 25.5L11.2 15' stroke='%23FFE45C' stroke-width='1.2'/%3E%3Cpath d='M33.1 23.5L37.5 14.4M37 28.4L46.8 26.2M35.6 34.5L43.5 40.8M30 37.2L30 47.3M24.4 34.5L16.5 40.8M23 28.4L13.2 26.2M26.9 23.5L22.5 14.4' stroke='%23FFB347' stroke-width='1.2'/%3E%3Cpath d='M34.6 9.9h0M46.8 9h0M48.6 21h0M56.9 30h0M48.6 39h0M46.8 51h0M34.6 50.1h0M24 56.2h0M17.1 46.1h0M5.8 41.7h0M9.4 30h0M5.8 18.3h0M17.1 13.9h0M24 3.8h0M30 30h0' stroke='%23FFE45C' stroke-width='2.4'/%3E%3C/g%3E%3C/svg%3E");
+  --s29-fw2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M30 22.8L30 6M35.6 25.5L48.8 15M37 31.6L53.4 35.3M33.1 36.5L40.4 51.6M26.9 36.5L19.6 51.6M23 31.6L6.6 35.3M24.4 25.5L11.2 15' stroke='%23FFF6C8' stroke-width='1.2'/%3E%3Cpath d='M33.1 23.5L37.5 14.4M37 28.4L46.8 26.2M35.6 34.5L43.5 40.8M30 37.2L30 47.3M24.4 34.5L16.5 40.8M23 28.4L13.2 26.2M26.9 23.5L22.5 14.4' stroke='%23FF8A5C' stroke-width='1.2'/%3E%3Cpath d='M34.6 9.9h0M46.8 9h0M48.6 21h0M56.9 30h0M48.6 39h0M46.8 51h0M34.6 50.1h0M24 56.2h0M17.1 46.1h0M5.8 41.7h0M9.4 30h0M5.8 18.3h0M17.1 13.9h0M24 3.8h0M30 30h0' stroke='%23FFF6C8' stroke-width='2.4'/%3E%3C/g%3E%3C/svg%3E");
+  --s29-bg-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 380'%3E%3Cpath d='M118 74L377.9 66.7L377.9 81.3ZM118 74L370.9 134.3L367.2 148.3ZM118 74L346.7 197.7L339.4 210.2ZM118 74L306.9 252.6L296.6 262.9ZM118 74L254.2 295.4L241.7 302.7ZM118 74L192.3 323.2L178.3 326.9ZM118 74L125.3 333.9L110.7 333.9ZM118 74L57.7 326.9L43.7 323.2ZM118 74L-5.7 302.7L-18.2 295.4ZM118 74L-60.6 262.9L-70.9 252.6ZM118 74L-103.4 210.2L-110.7 197.7ZM118 74L-131.2 148.3L-134.9 134.3ZM118 74L-141.9 81.3L-141.9 66.7ZM118 74L-134.9 13.7L-131.2 -0.3ZM118 74L-110.7 -49.7L-103.4 -62.2ZM118 74L-70.9 -104.6L-60.6 -114.9ZM118 74L-18.2 -147.4L-5.7 -154.7ZM118 74L43.7 -175.2L57.7 -178.9ZM118 74L110.7 -185.9L125.3 -185.9ZM118 74L178.3 -178.9L192.3 -175.2ZM118 74L241.7 -154.7L254.2 -147.4ZM118 74L296.6 -114.9L306.9 -104.6ZM118 74L339.4 -62.2L346.7 -49.7ZM118 74L367.2 -0.3L370.9 13.7Z' fill='%23FFD54A' fill-opacity='0.16'/%3E%3Cg opacity='1'%3E%3Crect x='42.8' y='21' width='5.3' height='360' fill='%23E8C25A'/%3E%3Ccircle cx='45.4' cy='19.5' r='4.5' fill='%23E8C25A'/%3E%3Cpath d='M48 30C98 20 148 40 198 30L198 130C148 140 98 120 48 130Z' fill='%23DA251D'/%3E%3Cpath d='M117 31C138 37 153 37 168 34.5V134.5C153 137 138 137 117 131Z' fill='%23000' fill-opacity='.12'/%3E%3Cpath d='M123 50L129.7 70.7L151.5 70.7L133.9 83.5L140.6 104.3L123 91.5L105.4 104.3L112.1 83.5L94.5 70.7L116.3 70.7Z' fill='%23FFFF00'/%3E%3C/g%3E%3Cg opacity='0.92'%3E%3Crect x='146.8' y='162.6' width='3.2' height='220' fill='%23E8C25A'/%3E%3Ccircle cx='148.4' cy='161.7' r='2.7' fill='%23E8C25A'/%3E%3Cpath d='M150 168C180 162 210 174 240 168L240 228C210 234 180 222 150 228Z' fill='%23DA251D'/%3E%3Cpath d='M191.4 168.6C204 172.2 213 172.2 222 170.7V230.7C213 232.2 204 232.2 191.4 228.6Z' fill='%23000' fill-opacity='.12'/%3E%3Cpath d='M195 180L199 192.4L212.1 192.4L201.5 200.1L205.6 212.6L195 204.9L184.4 212.6L188.5 200.1L177.9 192.4L191 192.4Z' fill='%23FFFF00'/%3E%3C/g%3E%3Cg opacity='0.9'%3E%3Crect x='15.4' y='195.6' width='2.6' height='190' fill='%23E8C25A'/%3E%3Ccircle cx='16.7' cy='194.8' r='2.2' fill='%23E8C25A'/%3E%3Cpath d='M18 200C42.7 195 67.3 205 92 200L92 249.3C67.3 254.3 42.7 244.3 18 249.3Z' fill='%23DA251D'/%3E%3Cpath d='M52 200.5C62.4 203.5 69.8 203.5 77.2 202.3V251.6C69.8 252.8 62.4 252.8 52 249.8Z' fill='%23000' fill-opacity='.12'/%3E%3Cpath d='M55 209.9L58.3 220.1L69.1 220.1L60.4 226.4L63.7 236.6L55 230.3L46.3 236.6L49.6 226.4L40.9 220.1L51.7 220.1Z' fill='%23FFFF00'/%3E%3C/g%3E%3Cg opacity='0.85'%3E%3Crect x='211.7' y='232' width='2.3' height='150' fill='%23E8C25A'/%3E%3Ccircle cx='212.8' cy='231.4' r='2' fill='%23E8C25A'/%3E%3Cpath d='M214 236C236 231.5 258 240.5 280 236L280 280C258 284.5 236 275.5 214 280Z' fill='%23DA251D'/%3E%3Cpath d='M244.4 236.4C253.6 239.2 260.2 239.2 266.8 238V282C260.2 283.1 253.6 283.1 244.4 280.4Z' fill='%23000' fill-opacity='.12'/%3E%3Cpath d='M247 244.8L250 253.9L259.6 253.9L251.8 259.6L254.8 268.7L247 263L239.2 268.7L242.2 259.6L234.4 253.9L244 253.9Z' fill='%23FFFF00'/%3E%3C/g%3E%3Cg opacity='0.85'%3E%3Crect x='102' y='258.5' width='2' height='130' fill='%23E8C25A'/%3E%3Ccircle cx='103' cy='257.9' r='1.7' fill='%23E8C25A'/%3E%3Cpath d='M104 262C123.3 258 142.7 266 162 262L162 300.7C142.7 304.7 123.3 296.7 104 300.7Z' fill='%23DA251D'/%3E%3Cpath d='M130.7 262.4C138.8 264.8 144.6 264.8 150.4 263.8V302.5C144.6 303.5 138.8 303.5 130.7 301.1Z' fill='%23000' fill-opacity='.12'/%3E%3Cpath d='M133 269.7L135.6 277.7L144 277.7L137.2 282.7L139.8 290.7L133 285.8L126.2 290.7L128.8 282.7L122 277.7L130.4 277.7Z' fill='%23FFFF00'/%3E%3C/g%3E%3Cg transform='translate(264 362)'%3E%3Cpath d='M0 0C-9 -10 -5 -22.8 0 -28.5C5 -22.8 9 -10 0 0Z' fill='%23F7C3CF' stroke='%23C8546E' stroke-width='1.2' transform='rotate(-68)'/%3E%3Cpath d='M0 0C-9 -10 -5 -22.8 0 -28.5C5 -22.8 9 -10 0 0Z' fill='%23F7C3CF' stroke='%23C8546E' stroke-width='1.2' transform='rotate(68)'/%3E%3Cpath d='M0 0C-10.2 -11.5 -5.6 -26.4 0 -33C5.6 -26.4 10.2 -11.5 0 0Z' fill='%23F49AB0' stroke='%23C8546E' stroke-width='1.2' transform='rotate(-36)'/%3E%3Cpath d='M0 0C-10.2 -11.5 -5.6 -26.4 0 -33C5.6 -26.4 10.2 -11.5 0 0Z' fill='%23F49AB0' stroke='%23C8546E' stroke-width='1.2' transform='rotate(36)'/%3E%3Cpath d='M0 0C-11.4 -13.1 -6.3 -30 0 -37.5C6.3 -30 11.4 -13.1 0 0Z' fill='%23F49AB0' stroke='%23C8546E' stroke-width='1.2' transform='rotate(0)'/%3E%3Cpath d='M-33 2.4Q0 12.6 33 2.4' fill='none' stroke='%23C8546E' stroke-width='2.1' stroke-linecap='round'/%3E%3C/g%3E%3Cg fill='%233E7A52'%3E%3Cellipse cx='232' cy='370' rx='26' ry='6'/%3E%3Cellipse cx='298' cy='372' rx='22' ry='5.5'/%3E%3C/g%3E%3C/svg%3E");
+  --s29-bunting: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 20' width='44' height='20'%3E%3Cpath d='M0 2Q11 5 22 2T44 2' fill='none' stroke='%23F2C94C' stroke-width='.8'/%3E%3Cpath d='M15 3.6L29 3.6 29 13 15 13Z' fill='%23DA251D' stroke='%237A0E0A' stroke-width='.4'/%3E%3Cpath d='M22 5.5L22.6 7.4L24.7 7.4L23 8.6L23.6 10.6L22 9.4L20.4 10.6L21 8.6L19.3 7.4L21.4 7.4Z' fill='%23FFFF00'/%3E%3Cpath d='M29 3.6V3' stroke='%23F2C94C' stroke-width='.6'/%3E%3C/svg%3E");
+  --s29-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 6' width='26' height='6'%3E%3Crect width='26' height='6' fill='%23DA251D'/%3E%3Cpath d='M13 0.7L13.6 2.4L15.4 2.4L13.9 3.5L14.5 5.2L13 4.2L11.5 5.2L12.1 3.5L10.6 2.4L12.4 2.4Z' fill='%23FFFF00'/%3E%3C/svg%3E");
+  --s29-corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12'%3E%3Cpath d='M6 0.8L7.3 4.7L11.3 4.7L8 7.1L9.3 10.9L6 8.5L2.7 10.9L4 7.1L0.7 4.7L4.7 4.7Z' fill='%23F2C94C'/%3E%3C/svg%3E");
+  --s29-card: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140'%3E%3Cpath d='M50 56L170 52.9L170 59.1ZM50 56L167.7 79.6L166.3 85.8ZM50 56L159.4 105.2L156.7 110.9ZM50 56L145.7 128.3L141.8 133.2ZM50 56L127.2 147.8L122.3 151.7ZM50 56L104.9 162.7L99.2 165.4ZM50 56L79.8 172.3L73.6 173.7ZM50 56L53.1 176L46.9 176ZM50 56L26.4 173.7L20.2 172.3ZM50 56L0.8 165.4L-4.9 162.7ZM50 56L-22.3 151.7L-27.2 147.8ZM50 56L-41.8 133.2L-45.7 128.3ZM50 56L-56.7 110.9L-59.4 105.2ZM50 56L-66.3 85.8L-67.7 79.6ZM50 56L-70 59.1L-70 52.9ZM50 56L-67.7 32.4L-66.3 26.2ZM50 56L-59.4 6.8L-56.7 1.1ZM50 56L-45.7 -16.3L-41.8 -21.2ZM50 56L-27.2 -35.8L-22.3 -39.7ZM50 56L-4.9 -50.7L0.8 -53.4ZM50 56L20.2 -60.3L26.4 -61.7ZM50 56L46.9 -64L53.1 -64ZM50 56L73.6 -61.7L79.8 -60.3ZM50 56L99.2 -53.4L104.9 -50.7ZM50 56L122.3 -39.7L127.2 -35.8ZM50 56L141.8 -21.2L145.7 -16.3ZM50 56L156.7 1.1L159.4 6.8ZM50 56L166.3 26.2L167.7 32.4Z' fill='%23FFD54A' fill-opacity='0.17'/%3E%3Ccircle cx='50' cy='56' r='25' fill='%23FFE45C' fill-opacity='.14'/%3E%3Cg fill='none' stroke='%23F2C94C'%3E%3Crect x='5' y='5' width='90' height='130' rx='4' stroke-width='.9'/%3E%3Crect x='8' y='8' width='84' height='124' rx='2.5' stroke-width='.4'/%3E%3C/g%3E%3Cpath d='M12 9.4L12.6 11.2L14.5 11.2L12.9 12.3L13.5 14.1L12 13L10.5 14.1L11.1 12.3L9.5 11.2L11.4 11.2Z' fill='%23F2C94C'/%3E%3Cpath d='M88 9.4L88.6 11.2L90.5 11.2L88.9 12.3L89.5 14.1L88 13L86.5 14.1L87.1 12.3L85.5 11.2L87.4 11.2Z' fill='%23F2C94C'/%3E%3Cpath d='M12 125.4L12.6 127.2L14.5 127.2L12.9 128.3L13.5 130.1L12 129L10.5 130.1L11.1 128.3L9.5 127.2L11.4 127.2Z' fill='%23F2C94C'/%3E%3Cpath d='M88 125.4L88.6 127.2L90.5 127.2L88.9 128.3L89.5 130.1L88 129L86.5 130.1L87.1 128.3L85.5 127.2L87.4 127.2Z' fill='%23F2C94C'/%3E%3Cpath d='M50 36L54.7 50.5L70 50.5L57.6 59.5L62.3 74L50 65L37.7 74L42.4 59.5L30 50.5L45.3 50.5Z' fill='%23FFFF00' stroke='%23F2B93B' stroke-width='.6'/%3E%3Cg transform='translate(50 102)'%3E%3Cpath d='M0 0C-3.6 -4 -2 -9.1 0 -11.4C2 -9.1 3.6 -4 0 0Z' fill='%23FBD8DF' stroke='%23F2C94C' stroke-width='0.5' transform='rotate(-68)'/%3E%3Cpath d='M0 0C-3.6 -4 -2 -9.1 0 -11.4C2 -9.1 3.6 -4 0 0Z' fill='%23FBD8DF' stroke='%23F2C94C' stroke-width='0.5' transform='rotate(68)'/%3E%3Cpath d='M0 0C-4.1 -4.6 -2.2 -10.6 0 -13.2C2.2 -10.6 4.1 -4.6 0 0Z' fill='%23F7B6C4' stroke='%23F2C94C' stroke-width='0.5' transform='rotate(-36)'/%3E%3Cpath d='M0 0C-4.1 -4.6 -2.2 -10.6 0 -13.2C2.2 -10.6 4.1 -4.6 0 0Z' fill='%23F7B6C4' stroke='%23F2C94C' stroke-width='0.5' transform='rotate(36)'/%3E%3Cpath d='M0 0C-4.6 -5.3 -2.5 -12 0 -15C2.5 -12 4.6 -5.3 0 0Z' fill='%23F7B6C4' stroke='%23F2C94C' stroke-width='0.5' transform='rotate(0)'/%3E%3Cpath d='M-13.2 1Q0 5 13.2 1' fill='none' stroke='%23F2C94C' stroke-width='0.8' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
+  --s29-p0: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 263 241' width='263' height='241'%3E%3Cpath d='M70 85.8L70.9 88.7L74 88.7L71.5 90.5L72.5 93.4L70 91.6L67.5 93.4L68.5 90.5L66 88.7L69.1 88.7Z' fill='%23FFE45C' opacity='0.7'/%3E%3C/svg%3E");
+  --s29-p1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 307 283' width='307' height='283'%3E%3Cpath d='M210 36.8L210.7 39L213 39L211.2 40.4L211.9 42.6L210 41.2L208.1 42.6L208.8 40.4L207 39L209.3 39Z' fill='%23FFD54A' opacity='0.6'/%3E%3C/svg%3E");
+  --s29-p2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 239 223' width='239' height='223'%3E%3Cg opacity='0.55'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M120 147.9L120 143M122.1 150L127 150M120 152.1L120 157M117.9 150L113 150' stroke='%23FFC84A' stroke-width='0.8'/%3E%3Cpath d='M121.5 148.5L123.6 146.4M121.5 151.5L123.6 153.6M118.5 151.5L116.4 153.6M118.5 148.5L116.4 146.4' stroke='%23FFC84A' stroke-width='0.8'/%3E%3Cpath d='M122.3 144.4h0M127.2 147h0M125.6 152.3h0M123 157.2h0M117.7 155.6h0M112.8 153h0M114.4 147.7h0M117 142.8h0M120 150h0' stroke='%23FFC84A' stroke-width='1.2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --s29-p3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 211 199' width='211' height='199'%3E%3Cg opacity='0.5'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M40 28.5L40 25M41.5 30L45 30M40 31.5L40 35M38.5 30L35 30' stroke='%23FF7A55' stroke-width='0.8'/%3E%3Cpath d='M41.1 28.9L42.5 27.5M41.1 31.1L42.5 32.5M38.9 31.1L37.5 32.5M38.9 28.9L37.5 27.5' stroke='%23FF7A55' stroke-width='0.8'/%3E%3Cpath d='M41.6 26h0M45.2 27.9h0M44 31.6h0M42.1 35.2h0M38.4 34h0M34.8 32.1h0M36 28.4h0M37.9 24.8h0M40 30h0' stroke='%23FF7A55' stroke-width='1.2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --s29-p4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 181 193' width='181' height='193'%3E%3Cpath d='M140 117.4L140.6 119.2L142.5 119.2L140.9 120.3L141.5 122.1L140 121L138.5 122.1L139.1 120.3L137.5 119.2L139.4 119.2Z' fill='%23FFE45C' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+/* dark: đêm đỏ thẫm, sao vàng */
+:root[data-season="september2"]:not([data-theme="light"]) {
+  --c-bg: #1A0706;
+  --c-bg-deep: #110404;
+  --c-surface: #290C0A;
+  --c-surface-2: #3A110E;
+  --c-surface-3: #4C1712;
+  --c-border: #6E2A20;
+  --c-border-subtle: #4E1D17;
+  --c-border-strong: #B8862E;
+  --c-primary: #B41A14;       /* cờ đỏ, deepened so #F5EDDB stays ≥4.5:1 */
+  --c-primary-hover: #C21E17;
+  --c-primary-deep: #3A0B08;
+  --c-secondary: #2C6248;     /* lá sen */
+  --c-secondary-hover: #326C50;
+  --c-gold: #FFD84A;          /* sao vàng */
+  --c-gold-hi: #FFE97A;
+  --c-bronze: #B8862E;
+  --c-text: #F7E9D2;
+  --c-text-hi: #FFF6E4;
+  --c-text-2: #D9BFA6;
+  --c-text-3: #C2A28A;
+  --c-success-text: #9FCBA1;
+  --c-warning-text: #EBC172;
+  --c-danger-text: #F2958A;
+  --f-villager: #95C474;
+  --f-wolf: #F2826F;
+  --f-neutral: #B6A9E0;
+  --f-solo: #7FB6D4;
+  --f-unknown: #E5C068;
+  --c-primary-soft: rgb(218 37 29 / .24);
+  --c-gold-soft: rgb(255 216 74 / .16);
+  --c-focus-ring: rgb(255 216 74 / .42);
+  --c-glass: rgb(134 16 12 / .96);
+  --c-moon: rgb(255 216 74 / .1);
+}
+
+/* light: giấy trắng ấm, mực đỏ cờ */
+:root[data-season="september2"][data-theme="light"] {
+  --c-bg: #F7F0E6;
+  --c-bg-deep: #EDE1D2;
+  --c-surface: #FFFCF7;
+  --c-surface-2: #F8EDE2;
+  --c-surface-3: #F0DDCF;
+  --c-border: #D4A898;
+  --c-border-subtle: #E8CFC3;
+  --c-border-strong: #A2271C;
+  --c-primary: #B41A14;
+  --c-primary-hover: #A0150F;
+  --c-primary-deep: #F9D9D2;
+  --c-secondary: #2C6248;
+  --c-secondary-hover: #245540;
+  --c-gold: #7A4F00;
+  --c-gold-hi: #5E3C00;
+  --c-bronze: #8A5A1A;
+  --c-text: #2A0D0A;
+  --c-text-hi: #1A0605;
+  --c-text-2: #5C2A22;
+  --c-text-3: #6E3A30;
+  --c-primary-soft: rgb(180 26 20 / .11);
+  --c-gold-soft: rgb(122 79 0 / .13);
+  --c-focus-ring: rgb(180 26 20 / .32);
+  --c-glass: rgb(134 16 12 / .96);
+  --c-moon: rgb(218 37 29 / .08);
+  --s29-p0: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 263 241' width='263' height='241'%3E%3Cpath d='M70 85.8L70.9 88.7L74 88.7L71.5 90.5L72.5 93.4L70 91.6L67.5 93.4L68.5 90.5L66 88.7L69.1 88.7Z' fill='%23E0A800' opacity='0.7'/%3E%3C/svg%3E");
+  --s29-p1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 307 283' width='307' height='283'%3E%3Cpath d='M210 36.8L210.7 39L213 39L211.2 40.4L211.9 42.6L210 41.2L208.1 42.6L208.8 40.4L207 39L209.3 39Z' fill='%23D99A00' opacity='0.6'/%3E%3C/svg%3E");
+  --s29-p2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 239 223' width='239' height='223'%3E%3Cg opacity='0.55'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M120 147.9L120 143M122.1 150L127 150M120 152.1L120 157M117.9 150L113 150' stroke='%23DA251D' stroke-width='0.8'/%3E%3Cpath d='M121.5 148.5L123.6 146.4M121.5 151.5L123.6 153.6M118.5 151.5L116.4 153.6M118.5 148.5L116.4 146.4' stroke='%23DA251D' stroke-width='0.8'/%3E%3Cpath d='M122.3 144.4h0M127.2 147h0M125.6 152.3h0M123 157.2h0M117.7 155.6h0M112.8 153h0M114.4 147.7h0M117 142.8h0M120 150h0' stroke='%23DA251D' stroke-width='1.2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --s29-p3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 211 199' width='211' height='199'%3E%3Cg opacity='0.5'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M40 28.5L40 25M41.5 30L45 30M40 31.5L40 35M38.5 30L35 30' stroke='%23E0A800' stroke-width='0.8'/%3E%3Cpath d='M41.1 28.9L42.5 27.5M41.1 31.1L42.5 32.5M38.9 31.1L37.5 32.5M38.9 28.9L37.5 27.5' stroke='%23E0A800' stroke-width='0.8'/%3E%3Cpath d='M41.6 26h0M45.2 27.9h0M44 31.6h0M42.1 35.2h0M38.4 34h0M34.8 32.1h0M36 28.4h0M37.9 24.8h0M40 30h0' stroke='%23E0A800' stroke-width='1.2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --s29-p4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 181 193' width='181' height='193'%3E%3Cpath d='M140 117.4L140.6 119.2L142.5 119.2L140.9 120.3L141.5 122.1L140 121L138.5 122.1L139.1 120.3L137.5 119.2L139.4 119.2Z' fill='%23E0A800' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+/* ---------- 1. banner: Ba Đình (trái), pháo hoa và biển cờ (phải), lời chào ở giữa ---------- */
+[data-season="september2"] :is(#app, #main)::before {
+  content: 'Mừng Quốc Khánh 2/9\A Nước CHXHCN Việt Nam' / '';
+  display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box; height: 120px; margin-bottom: var(--sp-4); padding: 0 124px 0 136px;
+  white-space: pre; text-align: center; overflow: hidden;
+  border-radius: var(--r-lg);
+  font: var(--fw-bold) 1.34rem/1.24 var(--font-serif); letter-spacing: .02em;
+  color: var(--s29-greet);
+  text-shadow: 0 1px 0 #3E0503, 0 0 16px rgb(40 0 0 / .5);
+  background:
+    var(--s29-ba-dinh) left 6px bottom / auto 100% no-repeat,
+    var(--s29-hero-right) right 4px bottom / auto 100% no-repeat,
+    radial-gradient(ellipse 46% 120% at 50% 50%, var(--s29-hero-b), var(--s29-hero-a));
+  background-color: var(--s29-hero-a);
+  box-shadow: inset 0 0 0 1px var(--s29-line), inset 0 -3px 0 0 var(--s29-red), inset 0 -4px 0 0 var(--s29-line), var(--sh-2);
+  pointer-events: none;
+}
+@media (min-width: 900px) {
+  [data-season="september2"] #main::before {
+    background:
+      var(--s29-ba-dinh) left 10px bottom / auto 100% no-repeat,
+      var(--s29-hero-right) right 8px bottom / auto 100% no-repeat,
+      var(--s29-fw) 24% 28% / 58px no-repeat,
+      var(--s29-fw2) 31% 82% / 30px no-repeat,
+      var(--s29-fw2) 70% 20% / 40px no-repeat,
+      var(--s29-fw) 77% 76% / 50px no-repeat,
+      radial-gradient(ellipse 36% 120% at 50% 50%, var(--s29-hero-b), var(--s29-hero-a));
+    background-color: var(--s29-hero-a);
+  }
+}
+@media (max-width: 420px) {
+  [data-season="september2"] :is(#app, #main)::before {
+    height: 84px; padding: 0 65px 0 75px; font-size: .88rem; line-height: 1.24;
+    background-size: auto 76%, auto 72%, auto;
+  }
+}
+
+/* ---------- 2. topbar đỏ cờ, chỉ vàng (cùng một màu ở cả hai chế độ) ---------- */
+[data-season="september2"] .topbar {
+  color-scheme: dark;
+  --c-text: #FFF1DA; --c-text-hi: #FFF8EC; --c-text-2: #FBDDC0; --c-text-3: #F7D9BE;
+  --c-gold: #FFE45C; --c-gold-hi: #FFF09A;
+  --c-surface-2: #6E0D09; --c-surface-3: #7E120D;
+  --c-border: #C24A3A; --c-border-strong: #FFD84A; --c-border-subtle: #9A1A12;
+  --c-success-text: #C4EBC6; --c-danger-text: #FFD2CA; --c-warning-text: #FFE3A6;
+  color: var(--c-text);
+  background: linear-gradient(180deg, var(--s29-bar-a), var(--s29-bar-b));
+  border-bottom: 2px solid var(--s29-star);
+  box-shadow: inset 0 -4px 0 -3px rgb(255 255 0 / .35), 0 2px 12px rgb(60 0 0 / .35);
+}
+
+/* tiêu đề vàng sao (tối) / vàng đồng đậm (sáng), không chuyển sắc */
+[data-season="september2"] :is(.page-title, .login h1, .brand) { color: var(--c-gold); background: none; -webkit-text-fill-color: currentColor; }
+[data-season="september2"]:not([data-theme="light"]) :is(.page-title, .login h1) { text-shadow: 0 0 18px rgb(255 216 74 / .25); }
+[data-season="september2"] .login h1 { text-shadow: none; }
+
+/* nút chính: đỏ cờ, viền chỉ vàng; nút phụ: xanh lá sen */
+[data-season="september2"] .btn-primary {
+  background: var(--c-primary);
+  border-color: var(--s29-line);
+  box-shadow: inset 0 0 0 1px var(--c-primary), inset 0 -2px 0 0 rgb(255 216 74 / .55), var(--sh-1);
+}
+[data-season="september2"] .btn-primary:hover:not(:disabled) {
+  background: var(--c-primary-hover); border-color: var(--s29-star);
+  box-shadow: inset 0 0 0 1px var(--c-primary-hover), inset 0 -2px 0 0 rgb(255 228 92 / .85), var(--sh-1);
+}
+[data-season="september2"] .btn-secondary { border-color: color-mix(in srgb, var(--s29-line) 55%, var(--c-secondary)); }
+
+/* ---------- 3. khung: dải đỏ sao vàng trên đầu, một ngôi sao vàng nhỏ ở góc ---------- */
+[data-season="september2"] :is(.card, .panel, .login section, .gm-login) {
+  background-image: var(--s29-band), var(--s29-corner);
+  background-position: left top, right 8px bottom 8px;
+  background-size: 26px 6px, 12px 12px;
+  background-repeat: repeat-x, no-repeat;
+}
+[data-season="september2"] .gm-layout > .tabs .tab[aria-selected="true"] {
+  border-left-color: var(--s29-star);
+  background: linear-gradient(90deg, rgb(218 37 29 / .24), rgb(255 216 74 / .08) 85%);
+}
+[data-season="september2"] .poster { --frame: #7A0E0A; --night: #3A0805; }
+
+/* ---------- 4. biển cờ quanh một lá cờ lớn: góc dưới trái, sau nội dung ---------- */
+[data-season="september2"]::before {
+  content: ''; position: fixed; z-index: -1; pointer-events: none;
+  left: 0; bottom: 0; width: min(38vw, 400px); aspect-ratio: 320 / 380;
+  background: var(--s29-bg-art) left bottom / contain no-repeat;
+  opacity: .72;
+}
+[data-season="september2"][data-theme="light"]::before { opacity: .5; }
+@media (max-width: 1040px) {
+  [data-season="september2"]::before { opacity: .3; }
+  [data-season="september2"][data-theme="light"]::before { opacity: .24; }
+}
+@media (max-width: 640px) {
+  [data-season="september2"]::before { width: 62vw; opacity: .16; }
+  [data-season="september2"][data-theme="light"]::before { opacity: .14; }
+}
+/* GM desktop: wide content would hide the art, so it sits in the empty bottom of the sidebar instead */
+@media (min-width: 900px) {
+  [data-season="september2"]:has(.gm-layout > .tabs:not([hidden]))::before { content: none; }
+  [data-season="september2"] .gm-layout > .tabs::after {
+    content: ''; flex: none; margin-top: auto; height: min(40vh, 300px); min-height: 130px;
+    background: var(--s29-bg-art) bottom left / contain no-repeat; opacity: .85;
+  }
+  [data-season="september2"][data-theme="light"] .gm-layout > .tabs::after { opacity: .6; }
+}
+
+/* ---------- 5. tia pháo hoa và sao vàng nhỏ rơi chậm, sau nội dung ---------- */
+[data-season="september2"] body::after {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    radial-gradient(ellipse 34vw 40vh at 50% -6%, rgb(255 216 74 / .07), transparent 72%),
+    radial-gradient(ellipse 30vw 42vh at 98% 70%, rgb(218 37 29 / .06), transparent 72%),
+    var(--s29-p0), var(--s29-p1), var(--s29-p2), var(--s29-p3), var(--s29-p4);
+  /* co-prime tile sizes so the stars don't line up into a grid */
+  background-size: 100% 100%, 100% 100%, 263px 241px, 307px 283px, 239px 223px, 211px 199px, 181px 193px;
+  background-position: center, center, 0 0, 60px 30px, 20px 80px, 110px 10px, 40px 140px;
+  animation: s29-fall 60s linear infinite;
+}
+/* each layer moves by whole tiles so the loop is seamless */
+@keyframes s29-fall { to { background-position: center, center, 263px 723px, -247px 879px, 259px 972px, -101px 806px, 40px 1105px; } }
+
+/* dây cờ nhỏ dưới topbar */
+[data-season="september2"] .topbar::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -18px; height: 20px; pointer-events: none;
+  background: var(--s29-bunting) 0 0 / 44px 20px repeat-x;
+  filter: drop-shadow(0 1px 1px rgb(60 0 0 / .35));
+}
+
+/* sao vàng cạnh tên app (ẩn trên phone hẹp để topbar không tràn) */
+[data-season="september2"] .brand::after { content: '★' / ''; margin-left: var(--sp-1); font-size: .7em; vertical-align: .22em; color: var(--s29-star); -webkit-text-fill-color: var(--s29-star); }
+@media (max-width: 420px) { [data-season="september2"] .brand::after { content: none; } }
+
+/* lưng thẻ: thẻ đỏ cờ, ngôi sao vàng toả tia trên một đoá sen, khung chỉ vàng */
+[data-season="september2"] .card-back {
+  border-color: var(--s29-line);
+  box-shadow: 0 0 0 1px #5A0806, var(--sh-3);
+  background:
+    radial-gradient(circle at 50% 40%, rgb(255 120 60 / .3), transparent 42%),
+    linear-gradient(165deg, #D0231B, #A0160F 55%, #640A07);
+}
+[data-season="september2"] .card-back::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: var(--s29-card) center / contain no-repeat;
+}
+[data-season="september2"] .card-back > * { position: relative; }
+[data-season="september2"] .card-back svg { display: none; }
+[data-season="september2"] .card-back > .cb-label {
+  position: absolute; z-index: 1; bottom: 7%; color: #FFF3C4; text-shadow: 0 1px 2px rgb(50 0 0 / .7);
+}
+
+/* huy chương cho người hạng 1 */
+[data-season="september2"] .pod-col.m1 .pod-ava::after {
+  content: '🏅' / ''; position: absolute; top: -18px; right: -12px; font-size: 1.7rem; transform: rotate(12deg); pointer-events: none;
+  filter: drop-shadow(0 0 6px rgb(255 216 74 / .6));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-season="september2"] body::after, [data-season="september2"] .topbar::after { animation: none; }
+}

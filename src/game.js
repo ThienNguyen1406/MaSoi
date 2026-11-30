@@ -13,8 +13,14 @@ export const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...headers } });
 
 export const q = (env, sql, ...args) => env.DB.prepare(sql).bind(...args);
-export const all = async (env, sql, ...args) => (await q(env, sql, ...args).all()).results;
-export const one = (env, sql, ...args) => q(env, sql, ...args).first();
+const d1Err = (e) => {
+  const m = String(e?.message || e);
+  if (m.includes('7500') || /daily row read limit/i.test(m))
+    fail(503, 'Cơ sở dữ liệu tạm hết hạn ngạch đọc (D1 free). Thử lại sau khoảng 7h sáng (VN), hoặc bật Workers trả phí trên Cloudflare.');
+  throw e;
+};
+export const all = async (env, sql, ...args) => { try { return (await q(env, sql, ...args).all()).results; } catch (e) { d1Err(e); } };
+export const one = async (env, sql, ...args) => { try { return await q(env, sql, ...args).first(); } catch (e) { d1Err(e); } };
 
 // ---------- input validation ----------
 export function text(v, field, max, { optional = false, empty = false } = {}) {
@@ -63,6 +69,15 @@ export async function roleList(env, v, sid = 0) {
 // ❔ = imported from the Sheet without emoji; its suffix is meaningless (names already differ).
 export const label = (p) => p.emoji + (p.suffix > 1 && p.emoji !== '❔' ? '#' + p.suffix : '') + ' ' + p.name;
 export const playerOut = (p) => p && { id: p.id, emoji: p.emoji, name: p.name, suffix: p.suffix, label: label(p), locked: !!p.locked };
+
+// players.birthday values ("D/M") that are celebrated today in Vietnam (UTC+7, no DST).
+// 29/2 birthdays are celebrated on 28/2 in non-leap years.
+export function birthdayKeysToday(now = Date.now()) {
+  const vn = new Date(now + 7 * 3600_000);
+  const d = vn.getUTCDate(), m = vn.getUTCMonth() + 1, y = vn.getUTCFullYear();
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  return d === 28 && m === 2 && !leap ? ['28/2', '29/2'] : [`${d}/${m}`];
+}
 export const sessionOut = (s) => s && {
   id: s.id, name: s.name, status: s.status, paused: !!s.paused, created_at: s.created_at, opened_at: s.opened_at,
   started_at: s.started_at, ended_at: s.ended_at, winner_faction: s.winner_faction,

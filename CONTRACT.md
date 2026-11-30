@@ -52,6 +52,9 @@ Public / auth:
 - `POST /api/gm/login {username,password}` → `{ok:true}` + cookie
 - `POST /api/logout` → clears cookie
 - `GET  /api/players/lookup?q=` → `Player[]` (emoji exact match OR name LIKE %q%, non-locked, max 20)
+- `GET  /api/rules` → `[{no, text, group, note}]` from the Sheet tab `Rules (1)` (env `RULES_TAB`), cols A STT / B LUẬT / C HÌNH THỨC (group) / D BIỆN PHÁP XỬ LÝ (note); rows with an empty LUẬT are skipped. Cached in D1 `sheet_cache` (key `rules`), refreshed in the background when older than 5 min. Public; shown by the 📜 button (`rulesModal` in ui.js).
+- `GET  /api/hall` → `{title, asOf, players:[{tier, rank, emoji, name, game, win, winRate, mvp, bonus, points, topRank, achievement}]}` from the Sheet tab `All-stars` (A1:Z; A1 title, A2 date, row 3 header, players from row 4; columns found by header title: Honorary, Rank, Emoji, Nickname, Game, Win, Win rate, MVP, Bonus, Points, Top rank, Achievement). Cached in D1 `sheet_cache` (key `allstars`), 5 min like rules. Public; the player's 🏛️ button and the GM tab "Sảnh danh vọng" (`hallOfFame` in ui.js).
+- `GET  /api/birthdays` → `Player[]` whose birthday is today in Vietnam time (UTC+7); 29/2 counts on 28/2 in non-leap years. Public, never returns the date itself. The frontend (`birthdayPopup` in ui.js) shows it once a day per device; `?bday=1` ignores that limit for testing.
 - `POST /api/players/register {emoji,name}` → `Player` + cookie (suffix = max(suffix for emoji)+1). Triggers players sync.
 - `POST /api/players/login {id}` → `Player` + cookie
 
@@ -122,7 +125,7 @@ Sheet ID `1j4qlGdfN_KpGozXMlBDTRvfpQcuXTnqMD4CylQoIYMg` (in wrangler.toml `SHEET
 **never clear or rewrite whole tabs; only append rows / update specific cells.** Tab names are vars:
 `PLAYERS_TAB="Profile"`, `RESULTS_TAB="Winter Season - 2026"`, `ROLES_TAB="Main"`, `ROLE_IMAGES_FOLDER="1gi2c-BKwdsmiUotpU4B6rUNoE2lWN2Iv"`.
 - Faction labels in the sheet: `Phe Dân Làng`↔villager, `Phe Sói`↔wolf, `Phe Solo`↔solo, `Phe Đặc biệt`↔neutral.
-- **Profile** (players): header on row 3, data from row 4. Col A `STT`, B `Emoji`, C `Name` (nickname = our `name`), D full name (ignore), other columns are formulas.
+- **Profile** (players): header on row 3, data from row 4. Col A `STT`, B `Emoji`, C `Name` (nickname = our `name`), D full name (ignore), other columns are formulas. Col E `Born` is the birthday, found by its row-3 title (`Born`, or `Sinh nhật` / `Ngày sinh` / `Birthday`) anywhere in A:AZ. Values are day/month in Vietnamese order (`18/07`, `06/01/2002`; ISO `1998-03-15` and a date cell formatted as a number, e.g. `40820`, also work). A year alone (`1989`) means no birthday. `importPlayers` copies it to `players.birthday` as `D/M`; an emptied cell clears it, a missing column leaves D1 untouched.
   Import: read B:C from row 4; match existing D1 player by (emoji,name); insert missing. Sync of a new player: append a row with A=next STT, B=emoji, C=name only.
   Edit: update B/C of the row matching the old (emoji,name). Delete: delete that row (`deleteDimension`). No `ID` column exists — match by emoji+name.
 - **Winter Season - 2026** (results) and **History** (all seasons, `HISTORY_TAB`): the GM edits their columns, so rows are laid out

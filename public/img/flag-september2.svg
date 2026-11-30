@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 700" fill="none">
+  <defs>
+    <linearGradient id="cloth" x1="0" y1="0" x2=".3" y2="1">
+      <stop stop-color="#F21E32"/>
+      <stop offset="1" stop-color="#A80C22"/>
+    </linearGradient>
+    <radialGradient id="sun">
+      <stop stop-color="#FFD95B" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#FFD95B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="414" cy="291" r="310" fill="url(#sun)"/>
+  <g stroke="#EAC86E" stroke-opacity=".62" stroke-width="4">
+    <path d="M414 28v77M414 477v77M151 291h77M600 291h77"/>
+    <path d="m228 105 55 55m262 262 55 55m0-372-55 55m-262 262-55 55"/>
+    <path d="m316 47 27 72m142 344 27 72M170 193l72 27m344 142 72 27m-479 0 72-27m344-142 72-27M316 535l27-72m142-344 27-72"/>
+  </g>
+  <path d="M675 82v526" stroke="#E7C267" stroke-width="11" stroke-linecap="round"/>
+  <path d="M668 111c-142-45-329-31-548 43l4 267c185-82 362-99 544-49z" fill="url(#cloth)" stroke="#F3D576" stroke-width="5"/>
+  <path d="M650 143c-155-31-330-13-514 50m-4 203c178-69 353-87 516-47" stroke="#FF8D83" stroke-opacity=".32" stroke-width="5"/>
+  <path d="m407 177 23 67 70 1-56 42 21 67-58-41-59 41 22-67-56-42 70-1z" fill="#FFE15A" stroke="#FFF0A3" stroke-width="4"/>
+
+  <!-- formal golden starlets around the flag -->
+  <g fill="#FFE99A">
+    <path d="m117 95 5 14 15 1-12 9 4 14-12-8-12 8 5-14-12-9 15-1z"/>
+    <path d="m552 527 4 11 12 1-9 7 3 12-10-7-10 7 4-12-10-7 12-1z"/>
+    <circle cx="213" cy="526" r="4"/><circle cx="562" cy="94" r="4"/><circle cx="716" cy="322" r="4"/>
+  </g>
+</svg>

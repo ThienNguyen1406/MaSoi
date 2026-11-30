@@ -1,22 +1,12 @@
 import { authCookie, clearCookie, sameSecret } from '../auth.js';
-import { all, createPlayer, fail, getPlayer, intId, json, playerOut } from '../game.js';
-import { profileBoard, syncPlayerChange } from '../sheets.js';
+import { all, birthdayKeysToday, createPlayer, fail, getPlayer, intId, json, playerOut } from '../game.js';
+import { cachedAllStars, cachedBoard, cachedRules, syncPlayerChange } from '../sheets.js';
 
 // Leading emoji run (+ optional "#n" suffix), then the name. "🧛‍♂️#2 Minh" → {emoji:'🧛‍♂️', suffix:2, name:'Minh'}.
 export function parseLookup(q) {
   const s = String(q).trim().slice(0, 60);
   const m = /^((?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|‍|️)+)(?:#(\d+))?\s*(.*)$/u.exec(s);
   return m ? { emoji: m[1], suffix: m[2] ? Number(m[2]) : 0, name: m[3].trim() } : { emoji: '', suffix: 0, name: s };
-}
-
-// shortcut: per-isolate 60 s cache so a room of players opening the board doesn't hit the Sheets API each time;
-// move to the Cache API / KV if the board ever needs to be fresher or isolates multiply.
-let boardCache = null;
-async function cachedBoard(env) {
-  if (boardCache && Date.now() - boardCache.at < 60_000) return boardCache.data;
-  const data = await profileBoard(env);
-  boardCache = { at: Date.now(), data };
-  return data;
 }
 
 const withCookie = async (c, payload, data) =>
@@ -39,6 +29,18 @@ export const routes = [
   }],
 
   ['POST', '/api/logout', (c) => json({ ok: true }, 200, { 'Set-Cookie': clearCookie(c.req.url) })],
+
+  // House rules from the Sheet's rules tab (cached in D1). Public so players can read them before logging in.
+  ['GET', '/api/rules', async (c) => {
+    try { return await cachedRules(c.env, c.bg); } catch { fail(502, 'Không đọc được luật chơi, thử lại sau.'); }
+  }],
+
+  // Players whose birthday is today (Vietnam time). Public: shows only who, never the birth date itself.
+  ['GET', '/api/birthdays', async (c) => {
+    const keys = birthdayKeysToday();
+    const rows = await all(c.env, `SELECT * FROM players WHERE birthday IN (${keys.map(() => '?').join(',')}) ORDER BY name`, ...keys);
+    return rows.map(playerOut);
+  }],
 
   // q = "🐺" | "🐺#2" | "🐺 Minh" | "Minh" (name-only kept as a fallback).
   ['GET', '/api/players/lookup', async (c) => {
@@ -70,6 +72,11 @@ export const routes = [
 
   // Season leaderboard, open without login like the name lookup (names, emojis and stats only; no private columns).
   ['GET', '/api/board', async (c) => {
-    try { return await cachedBoard(c.env); } catch { fail(502, 'Không đọc được bảng xếp hạng, thử lại sau.'); }
+    try { return await cachedBoard(c.env, c.bg); } catch { fail(502, 'Không đọc được bảng xếp hạng, thử lại sau.'); }
+  }],
+
+  // Hall of fame from the Sheet's All-stars tab (all seasons), open like the board. Read by the GM tab too.
+  ['GET', '/api/hall', async (c) => {
+    try { return await cachedAllStars(c.env, c.bg); } catch { fail(502, 'Không đọc được Sảnh danh vọng, thử lại sau.'); }
   }],
 ];

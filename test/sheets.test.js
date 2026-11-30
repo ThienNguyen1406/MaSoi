@@ -234,25 +234,25 @@ test('Hóa Sói: transformed player is written as Sói Con / Phe Sói and wins w
   assert.equal(rows[1][5], 'TRUE'); // Win
 });
 
-test('parseRoleStats: per-player roles, factions, wins, top player, All-stars level', async () => {
-  const { parseRoleStats } = await import('../src/sheets.js');
-  const H = (p, role, team, win, mvp = '') => [p, role, team, '', '1', '', win, mvp];
-  const st = parseRoleStats([
-    H('Dazieo', 'SÓI TRI 👁️‍🗨️', 'Phe Sói', 'TRUE', 'TRUE'),
-    H('dazieo', 'SÓI TRI 👁️‍🗨️', 'Phe Sói', 'FALSE'),
-    H('Dazieo', 'TIÊN TRI 🔮', 'Phe Dân làng', 'TRUE'),
-    H('Mei', 'TIÊN TRI 🔮', 'Phe Dân Làng', 'FALSE'),
-    H('Mei', 'TIÊN TRI 🔮', 'Phe Dân Làng', 'TRUE'),
-    ['', '', '', '', '', '', ''],
-  ], [['BẬC THẦY', 'BẬC THẦY', '2', 'Trương Văn B', '06/01/2002', '999', '🥥', 'Dazieo']]);
-  const d = st.players.find((p) => p.name === 'Dazieo');
-  assert.equal(st.players.length, 2);
-  assert.deepEqual([d.games, d.wins, d.mvp, d.level, d.rank, d.emoji], [3, 2, 1, 'BẬC THẦY', 2, '🥥']);
-  assert.deepEqual(d.factions, { wolf: { games: 2, wins: 1 }, villager: { games: 1, wins: 1 } });
-  assert.deepEqual(d.roles.map((r) => [r.role, r.games, r.wins, r.top]), [['SÓI TRI 👁️‍🗨️', 2, 1, true], ['TIÊN TRI 🔮', 1, 1, false]]);
-  assert.equal(st.players.find((p) => p.name === 'Mei').roles[0].top, true); // Mei played Tiên Tri the most
-  const json = JSON.stringify(st);
-  for (const secret of ['Trương Văn B', '06/01/2002', '999']) assert.ok(!json.includes(secret), secret);
+test('parseAllStars: header-mapped columns, tiers, numbers, no-emoji marks', async () => {
+  const { parseAllStars } = await import('../src/sheets.js');
+  const hall = parseAllStars([
+    ['GIẢI ĐẤU MA SÓI LÀNG BÉO\nALL-STARS\n(Tháng 3.2026 - Tháng 10.2026)'],
+    ['30/11/2026'],
+    ['Honorary ', 'Rank', 'Level', 'Emoji', 'Nickname', ' Game ', 'Win', 'Win rate', ' MVP ', ' Bonus ', ' Points ', 'Top rank', 'Achievement'],
+    ['HUYỀN THOẠI', '1', 'HUYỀN THOẠI', '🥥', 'Dazieo', '  144 ', '  29 ', '49,10%', '  13 ', '  8 ', '  150 ', ' Á quân Mùa Hạ 2026 '],
+    ['', '69', '', '#', 'Cá Luộc', '  20 ', '  6 ', '19,33%', '  1 ', '  - ', '  21 ', '#VALUE!', 'Chúa tể ngôn từ'],
+    ['', '70', '', '', '', '1'],
+  ]);
+  assert.equal(hall.asOf, '30/11/2026');
+  assert.equal(hall.players.length, 2);
+  assert.deepEqual(hall.players[0], { tier: 'HUYỀN THOẠI', rank: 1, emoji: '🥥', name: 'Dazieo', game: 144, win: 29, winRate: '49,10%', mvp: 13, bonus: 8, points: 150, topRank: 'Á quân Mùa Hạ 2026', achievement: '' });
+  assert.deepEqual([hall.players[1].tier, hall.players[1].emoji, hall.players[1].bonus, hall.players[1].achievement, hall.players[1].topRank], ['', '❔', 0, 'Chúa tể ngôn từ', '']);
+  // older layout: private full name / Born / ID Lit columns, nickname in the last "Name" column; private cells never leak
+  const old = parseAllStars([[''], [''], ['Honorary ', '', 'Rank', 'Name', 'Born', 'ID Lit', 'Emoji', 'Name', ' Game '],
+    ['HUYỀN THOẠI', 'HUYỀN THOẠI', '1', 'Phạm Văn A', '02/10/1990', '6379953767', '🤡', 'Ông Chú', '  179 ']]);
+  assert.deepEqual([old.players[0].name, old.players[0].game, old.players[0].rank], ['Ông Chú', 179, 1]);
+  for (const secret of ['Phạm Văn A', '02/10/1990', '6379953767']) assert.ok(!JSON.stringify(old).includes(secret), secret);
 });
 
 test('lastFilledRow: last row with any content, counting from row 2', async () => {

@@ -3,7 +3,7 @@ import {
   getRole, gmGive, history, intId, now, one, playerOut, q, releaseStmt, roleByKey, roleList, roleOut, sessionOut, sessionRoles, soiConRole, takeStock, text, TRANSFORMS,
   withCouple,
 } from '../game.js';
-import { importPlayers, importRoles, normName, profileBoard, roleStats, sessionTime, syncPlayerChange, syncSession, unsyncSession } from '../sheets.js';
+import { importPlayers, importRoles, normName, cachedBoard, sessionTime, syncPlayerChange, syncSession, unsyncSession } from '../sheets.js';
 import { exportCsv } from '../export.js';
 
 const syncInfo = (env, sid) => one(env, 'SELECT status, error, attempts FROM sync_jobs WHERE key = ?', `session:${sid}`);
@@ -193,12 +193,7 @@ export const routes = [
 
   // Leaderboard from the Sheet's Profile tab (GM only; private columns are never returned).
   ['GET', '/api/gm/dashboard', async (c) => {
-    try { return await profileBoard(c.env); } catch (e) { fail(502, `Không đọc được tab Profile: ${String(e?.message || e).slice(0, 200)}`); }
-  }],
-
-  // Per-player role stats from the Sheet's History + All-stars tabs (web version of "Summary Total").
-  ['GET', '/api/gm/role-stats', async (c) => {
-    try { return await roleStats(c.env); } catch (e) { fail(502, `Không đọc được tab History: ${String(e?.message || e).slice(0, 200)}`); }
+    try { return await cachedBoard(c.env, c.bg); } catch (e) { fail(502, `Không đọc được tab Profile: ${String(e?.message || e).slice(0, 200)}`); }
   }],
 
   ['POST', '/api/gm/roles/import', async (c) => {
