@@ -687,6 +687,7 @@
   .facts dd {
     margin: 0;
     font-weight: 600;
+    white-space: pre-line; /* Top MVP: one rank per line */
   }
   .dlg-card {
     margin: 0;
@@ -1193,7 +1194,6 @@
       ['Danh hiệu', r.title],
       ['Thành tựu', r.achv],
       ['Top MVP', r.mvp],
-      ['Tỉ lệ thắng cao nhất', r.winrate],
     ]
       .filter((f) => f[1])
       .map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`)
