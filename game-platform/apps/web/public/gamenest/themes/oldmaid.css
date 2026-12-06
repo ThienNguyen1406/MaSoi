@@ -5,3 +5,14 @@
 .gn-embed .om-opp-card { box-shadow: var(--gh-shadow-piece), inset 0 1px 0 rgb(255 255 255 / .1); }
 .gn-embed .om-other { box-shadow: var(--gh-shadow-piece); }
 .gn-embed .om-opp-hand { box-shadow: var(--gh-rim), inset 0 2px 8px rgb(0 0 0 / .4); }
+/* Seats in the hub look: warm surface instead of the blue-grey gradient, amber turn ring with the hub pulse. */
+.gn-embed .om-other { background: var(--gh-surface); border: 1px solid var(--gh-line); }
+.gn-embed .om-other .name { font-size: 14px; color: var(--gh-text); }
+.gn-embed .om-other .count { color: var(--gh-text-muted); }
+.gn-embed .om-other.active { border-color: transparent; background: rgb(242 193 78 / .12); box-shadow: 0 0 0 2px var(--gh-amber); animation: gh-turn-pulse 1.6s ease-in-out infinite; }
+.gn-embed .om-other.picked { background: rgb(216 53 42 / .16); border-color: var(--gh-red); box-shadow: 0 0 0 2px var(--gh-red); }
+.gn-embed .om-status { font-size: 15px; font-weight: 600; min-height: 24px; letter-spacing: 0; color: var(--gh-text-muted); }
+.gn-embed .om-action { font-size: 15px; font-weight: 700; color: var(--gh-amber); }
+.gn-embed .om-hand-title { letter-spacing: 0; }
+.gn-embed .om-back-btn { min-height: 44px; padding: 0 16px; color: var(--gh-text); border: 1px solid var(--gh-line); background: var(--gh-surface); }
+@media (prefers-reduced-motion: reduce) { .gn-embed .om-other.active { animation: none; } }

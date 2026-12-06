@@ -57,6 +57,7 @@ const IDLE_EXPIRY_MS = 2 * 60 * 60 * 1000;
 const COMMIT_RETRY_MS = 30_000;
 const CHAT_KEEP = 50;
 const OPEN = 1;
+const REACTION_EMOJIS = new Set(['👍', '😂', '🔥', '😭', '👏', '😱', '🤔', '🎉']);
 
 const initSchema = z.object({
   roomId: z.string().min(1).max(64),
@@ -105,6 +106,7 @@ export class GameRoom extends DurableObject<Env> {
       }
       if (route === 'POST /settings') return json(await this.updateSettings(settingsSchema.parse(await req.json())));
       if (route === 'GET /view') return json({ room: this.view(this.mustRoom()) });
+      if (route === 'POST /close') return json(await this.close());
       fail(404, 'NOT_FOUND', 'Không tìm thấy');
     } catch (err) {
       if (err instanceof z.ZodError) return errorResponse(new HttpError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ'), requestId);
@@ -207,6 +209,9 @@ export class GameRoom extends DurableObject<Env> {
       this.send(ws, { type: 'game.public_state', payload: { matchId: room.matchId, state: engine.getPublicState(room.game), deadline: room.deadline } });
       const priv = this.isActive(room, c.sub) ? engine.getPrivateState(room.game, c.sub) : null;
       if (priv != null) this.send(ws, { type: 'game.private_state', payload: { matchId: room.matchId, state: priv } });
+      if (room.status === 'FINISHED' && room.outcome) {
+        this.send(ws, { type: 'match.finished', payload: { matchId: room.matchId, outcome: room.outcome } });
+      }
     }
     const chatChannels = this.chatFor(room, c.sub).read;
     if (chatChannels.length) {
@@ -240,6 +245,7 @@ export class GameRoom extends DurableObject<Env> {
 
     try {
       if (msg.type === 'chat.send') return await this.chat(r, att, msg.payload);
+      if (msg.type === 'room.reaction') return this.react(att, msg.payload.emoji);
       const ringKey = `req:${att.userId}`;
       const ring = (await this.ctx.storage.get<string[]>(ringKey)) ?? [];
       if (ring.includes(msg.requestId)) return this.ack(ws, msg.requestId);
@@ -307,7 +313,33 @@ export class GameRoom extends DurableObject<Env> {
       case 'room.rematch': {
         if (att.userId !== r.hostUserId) fail(403, 'NOT_HOST', 'Chỉ chủ phòng được chơi lại');
         if (r.status !== 'FINISHED') fail(409, 'ROOM_NOT_FINISHED', 'Ván chưa kết thúc');
-        r.seats = activeSeats(r.seats).map((s) => ({ ...s, ready: false }));
+        const players = activeSeats(r.seats).map((s) => ({ ...s, ready: false }));
+        r.seats = players;
+        if (msg.payload.instant) {
+          const engine = this.engine(r);
+          if (players.length < engine.meta.minPlayers || players.length > Math.min(engine.meta.maxPlayers, r.maxPlayers)) {
+            fail(409, 'BAD_PLAYER_COUNT', `Cần ${engine.meta.minPlayers}–${engine.meta.maxPlayers} người chơi`);
+          }
+          const matchId = newId('m_');
+          r.game = engine.createInitialState({ playerIds: players.map((s) => s.userId), settings: r.settings }, ctx);
+          r.matchId = matchId;
+          r.status = 'PLAYING';
+          r.outcome = null;
+          r.deadline = null;
+          r.match = {
+            matchId,
+            roomId: r.roomId,
+            gameCode: r.gameCode,
+            rulesVersion: engine.meta.rulesVersion,
+            startedAt: ctx.now,
+            players: players.map((s) => ({ userId: s.userId, seatNo: s.seatNo })),
+          };
+          log({ roomId: r.roomId, matchId, event: 'rematch_instant', players: players.length });
+          await this.persist(extra, { room: true, game: true });
+          const m = r.match;
+          this.ctx.waitUntil(recordMatchStart(this.env.DB, m).catch((e) => logErr({ roomId: r.roomId, matchId, op: 'recordMatchStart' }, e)));
+          return;
+        }
         Object.assign(r, { status: 'WAITING', game: null, matchId: null, deadline: null, outcome: null, match: null });
         return this.persist(extra, { room: true });
       }
@@ -372,6 +404,14 @@ export class GameRoom extends DurableObject<Env> {
       const a = ws.deserializeAttachment() as Attachment;
       if (this.chatFor(r, a.userId).read.includes(channel)) this.send(ws, { type: 'chat.message', payload: m });
     }
+  }
+
+  private react(att: Attachment, emoji: string): void {
+    if (!REACTION_EMOJIS.has(emoji)) fail(400, 'BAD_REACTION', 'Biểu tượng không hợp lệ');
+    this.broadcast({
+      type: 'room.reaction',
+      payload: { id: newId('rx_'), userId: att.userId, displayName: att.name, emoji, at: Date.now() },
+    });
   }
 
   // ---------------- state changes ----------------
@@ -542,6 +582,18 @@ export class GameRoom extends DurableObject<Env> {
     } catch {
       /* already closed */
     }
+  }
+
+  /** Admin close: only a room nobody is playing in (WAITING / FINISHED). */
+  private async close(): Promise<{ ok: true }> {
+    const r = this.mustRoom();
+    if (r.status === 'PLAYING') fail(409, 'ROOM_PLAYING', 'Phòng đang chơi, không thể đóng');
+    if (r.status === 'CANCELLED' || r.status === 'EXPIRED') return { ok: true };
+    r.status = 'CANCELLED';
+    log({ roomId: r.roomId, event: 'admin_close' });
+    await this.persist({}, { room: true });
+    this.closeAll('closed');
+    return { ok: true };
   }
 
   private closeAll(reason: string): void {

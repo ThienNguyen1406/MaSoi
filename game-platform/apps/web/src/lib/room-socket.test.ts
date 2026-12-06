@@ -19,4 +19,12 @@ describe('applyMessage', () => {
     expect(next.clockOffset).toBe(0);
     expect(next.publicState).toBe(s0.publicState);
   });
+  it('clears outcome when rematching to WAITING or starting a new matchId', () => {
+    const finished = { ...s0, outcome: { status: 'WIN', winnerIds: ['u1'], matchId: 'm1' } } as unknown as RoomSocketState;
+    const waiting = applyMessage(finished, msg('room.updated', 1_000_100, { room: { status: 'WAITING', matchId: null } }), { v: 0 }, 1_000_000);
+    expect(waiting.outcome).toBeNull();
+    const instant = applyMessage(finished, msg('room.updated', 1_000_100, { room: { status: 'PLAYING', matchId: 'm2' } }), { v: 0 }, 1_000_000);
+    expect(instant.outcome).toBeNull();
+    expect(instant.matchId).toBe('m2');
+  });
 });

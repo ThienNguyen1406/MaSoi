@@ -60,7 +60,7 @@ export default function View({ room, myUserId, spectator, publicState, privateSt
     <div className={styles.result}>
       {s.instantWin && <Fan flat size="sm" label="Bài tới trắng">{s.instantWin.hand.map((c) => <Card key={c} c={c} size="sm" flip />)}</Fan>}
       <ol className={styles.ranking} aria-label="Thứ hạng">
-        {s.ranking.map((id, i) => <li key={id}><b>{i === 0 ? '🏆' : `#${i + 1}`}</b><span>{name(id)}</span></li>)}
+        {s.ranking.map((id, i) => <li key={id} className={i === 0 ? styles.winner : undefined}><b>{i === 0 ? '🏆' : `#${i + 1}`}</b><span>{name(id)}</span></li>)}
       </ol>
       {ev.kind === 'leave' && <p className={ui.note}>Các người chơi khác đã rời ván</p>}
     </div>

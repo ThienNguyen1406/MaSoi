@@ -14,4 +14,6 @@ export interface Env {
   RESEND_API_KEY?: string;
   /** Sender, e.g. "Cổng Game Làng Béo <no-reply@langbeo.click>" (domain verified in Resend). */
   MAIL_FROM?: string;
+  /** Set to "0" to reject new guest accounts (existing guests unchanged). */
+  GUEST_ENABLED?: string;
 }

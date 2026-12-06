@@ -125,7 +125,9 @@ window.__LANG.vi = Object.assign(window.__LANG.vi || {}, {
         var isMe = pIdx === playerIndex;
 
         var section = document.createElement('div');
-        section.className = 'dv-player-section' + (elim ? ' dv-eliminated' : '');
+        // Game Hub: hub hooks for your seat and whose turn (hub.css .gh-me / .gh-turn)
+        section.className = 'dv-player-section' + (elim ? ' dv-eliminated' : '') + (isMe ? ' gh-me' : '') +
+          (state.winner === null && state.currentPlayer === pIdx ? ' gh-turn' : '');
 
         var label = document.createElement('div');
         label.className = 'dv-player-label';
@@ -386,6 +388,8 @@ window.__LANG.vi = Object.assign(window.__LANG.vi || {}, {
   function buildStatus(state, playerIndex) {
     var statusEl = document.getElementById('dvStatus');
     if (!statusEl) return;
+    // Game Hub: hub status line look (hub.css .gh-status), amber when it is your move, green/red at the end
+    statusEl.className = 'dv-status gh-status' + (state.winner !== null && state.winner >= 0 && playerIndex >= 0 ? (state.winner === playerIndex ? ' is-win' : ' is-loss') : (state.winner === null && state.currentPlayer === playerIndex ? ' is-mine' : ''));
 
     if (state.winner !== null) {
       if (state.winner === playerIndex) statusEl.textContent = _t('dv_you_win');

@@ -1,36 +1,48 @@
-/* Ô ăn quan: a carved, lacquered wooden tray with clay pebbles and two bowls, all CSS. */
+/* Ô ăn quan: carved Vietnamese rosewood tray, lacquered dark pits, glossy dân & quan gems. */
 .wrap {
-  --amber: #f2c14e;
-  --red: #d8352a;
+  --gold: #c5a15b;
+  --gold-hi: #e0c07e;
+  --red: #a62b2b;
+  --jade: #426b58;
+  --lacquer: #201a16;
+  --lacquer-deep: #14110f;
   --wood-l: #e7c78f;
-  --wood-m: #c99a5b;
-  --wood-d: #6b4426;
-  --wood-x: #3e2614;
-  --cream: #fffaf0;
+  --wood-m: #b87e42;
+  --wood-d: #61391c;
+  --wood-x: #2c180b;
+  --cream: #f5eddb;
   width: 100%;
-  max-width: 640px;
+  max-width: 660px;
   margin: 0 auto;
   display: grid;
   gap: 10px;
 }
 
-/* Seats: bowl of captured pebbles, name, score */
+/* Seats: carved wooden bowl of captured pebbles, name, score */
 .seat {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 56px;
-  padding: 4px 12px 4px 6px;
+  padding: 5px 14px 5px 7px;
   border-radius: 14px;
-  background: rgb(127 127 127 / 0.1);
-  box-shadow: 0 0 0 2px transparent;
+  color: var(--cream);
+  background: linear-gradient(180deg, #27201b, var(--lacquer));
+  border: 1px solid rgb(197 161 91 / 0.22);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 12px rgb(0 0 0 / 0.28);
   min-width: 0;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
-.turn { box-shadow: 0 0 0 2px var(--amber), 0 0 14px rgb(242 193 78 / 0.4); }
+.turn {
+  border-color: var(--gold-hi);
+  box-shadow: 0 0 0 2px var(--gold), 0 0 16px rgb(224 192 126 / 0.35), 0 6px 14px rgb(0 0 0 / 0.35);
+}
 @media (prefers-reduced-motion: no-preference) {
-  .turn { animation: pulse 1.6s ease-in-out infinite; }
+  .turn { animation: pulse 1.8s ease-in-out infinite; }
 }
-@keyframes pulse { 50% { box-shadow: 0 0 0 3px var(--amber), 0 0 22px rgb(242 193 78 / 0.65); } }
+@keyframes pulse {
+  50% { box-shadow: 0 0 0 2px var(--gold-hi), 0 0 22px rgb(224 192 126 / 0.58), 0 6px 14px rgb(0 0 0 / 0.35); }
+}
 
 .bowl {
   flex: none;
@@ -38,15 +50,16 @@
   width: 64px;
   height: 48px;
   border-radius: 50% / 40%;
-  background: radial-gradient(120% 100% at 30% 20%, #8a5a33, var(--wood-d) 55%, var(--wood-x));
-  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.2), 0 1px 0 rgb(0 0 0 / 0.35), 0 6px 12px rgb(0 0 0 / 0.28);
+  background: radial-gradient(120% 100% at 30% 20%, #8a562d, var(--wood-d) 55%, var(--wood-x));
+  border: 1px solid rgb(197 161 91 / 0.3);
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.2), 0 2px 6px rgb(0 0 0 / 0.4);
 }
 .bowlIn {
   position: absolute;
   inset: 12% 10% 18%;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 35%, #4a2e18, #24160b);
-  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.65);
+  background: radial-gradient(circle at 50% 35%, #3d2412, #1b0f07);
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.72);
   overflow: hidden;
 }
 .bowlIn .pebbles i { width: 20%; }
@@ -57,83 +70,137 @@
   aspect-ratio: 1.3;
   transform: translate(-50%, -50%);
   border-radius: 48% 52% 45% 55%;
-  background: radial-gradient(circle at 32% 28%, #c9d0cc, #6f7a74 55%, #3b433f);
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.4), 0 2px 4px rgb(0 0 0 / 0.5);
+  background: radial-gradient(circle at 32% 28%, #d2e4d8, #5a826f 55%, #2a3e35);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.45), 0 2px 4px rgb(0 0 0 / 0.55);
 }
-.who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tag { font-weight: 400; opacity: 0.7; }
-.detail { font-size: 12px; opacity: 0.75; font-variant-numeric: tabular-nums; }
-.timer { font-weight: 700; font-variant-numeric: tabular-nums; }
-.low { color: var(--red); }
-.score { font: 700 26px/1 Cambria, Georgia, serif; font-variant-numeric: tabular-nums; min-width: 1.6em; text-align: right; }
+.tag { font-weight: 400; font-size: 12px; color: var(--gold-hi); opacity: 0.9; }
+.detail { font-size: 12px; opacity: 0.78; font-variant-numeric: tabular-nums; }
+.timer {
+  font-weight: 700;
+  font-size: 13px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--gold-hi);
+  background: rgb(0 0 0 / 0.32);
+  border: 1px solid rgb(197 161 91 / 0.25);
+  font-variant-numeric: tabular-nums;
+}
+.low {
+  color: #ff9c92;
+  background: rgb(143 41 41 / 0.45);
+  border-color: rgb(216 53 42 / 0.65);
+}
+.score {
+  font: 700 26px/1 Cambria, Georgia, serif;
+  font-variant-numeric: tabular-nums;
+  min-width: 1.6em;
+  text-align: right;
+  color: var(--gold-hi);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}
 
-.status { text-align: center; font-size: 15px; min-height: 22px; }
+.status {
+  text-align: center;
+  font-size: 14px;
+  min-height: 24px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgb(32 26 22 / 0.72);
+  border: 1px solid rgb(197 161 91 / 0.2);
+  color: var(--cream);
+  justify-self: center;
+}
+.status b { color: var(--gold-hi); }
 
-/* The tray */
+/* Traditional carved Vietnamese wooden tray */
 .board {
   position: relative;
   display: grid;
-  grid-template-columns: 0.8fr 5fr 0.8fr;
-  gap: 4px;
-  padding: 10px 8px;
+  grid-template-columns: 0.85fr 5fr 0.85fr;
+  gap: 5px;
+  padding: 12px 10px;
   border-radius: 999px / 46%;
   background:
-    radial-gradient(130% 90% at 20% 0%, rgb(255 255 255 / 0.22), transparent 55%),
-    repeating-linear-gradient(97deg, transparent 0 6px, rgb(62 38 20 / 0.08) 6px 7px, transparent 7px 15px),
-    repeating-linear-gradient(83deg, transparent 0 23px, rgb(62 38 20 / 0.06) 23px 25px),
-    linear-gradient(160deg, var(--wood-m), #9a6a37 60%, var(--wood-d));
+    radial-gradient(130% 90% at 22% 4%, rgb(255 245 220 / 0.22), transparent 55%),
+    repeating-linear-gradient(97deg, transparent 0 6px, rgb(44 24 11 / 0.1) 6px 7px, transparent 7px 15px),
+    repeating-linear-gradient(83deg, transparent 0 23px, rgb(44 24 11 / 0.07) 23px 25px),
+    linear-gradient(160deg, var(--wood-m), #8d5827 58%, var(--wood-d));
+  border: 2px solid rgb(197 161 91 / 0.45);
   box-shadow:
-    inset 2px 2px 0 rgb(255 255 255 / 0.25), inset -2px -3px 0 rgb(62 38 20 / 0.5),
-    0 0 0 3px var(--wood-x),
-    0 1px 0 4px rgb(0 0 0 / 0.25), 0 12px 26px rgb(0 0 0 / 0.35);
+    inset 2px 2px 0 rgb(255 250 240 / 0.24),
+    inset -2px -3px 0 rgb(44 24 11 / 0.55),
+    0 0 0 4px var(--lacquer-deep),
+    0 14px 30px rgb(0 0 0 / 0.48);
 }
 .rows { display: grid; grid-template-rows: 1fr 1fr; gap: 6px; }
-.row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 
 .sq { all: unset; }
-/* Carved pits: dark wood, lit from top-left so the shadow sits in the top-left of the hollow */
+/* Carved pits: deep walnut hollow lit from top-left */
 .sq, .quan {
   position: relative;
   box-sizing: border-box;
   min-width: 0;
   color: var(--cream);
-  background: radial-gradient(110% 110% at 60% 65%, #5a3a1f, var(--wood-x) 75%);
+  background: radial-gradient(110% 110% at 62% 66%, #4b2f17, #221309 76%);
   box-shadow:
-    inset 3px 4px 7px rgb(0 0 0 / 0.7), inset -1px -1px 0 rgb(255 255 255 / 0.12),
-    0 1px 0 rgb(255 255 255 / 0.25);
+    inset 3px 4px 8px rgb(0 0 0 / 0.78),
+    inset -1px -1px 0 rgb(255 255 255 / 0.1),
+    0 1px 0 rgb(255 240 210 / 0.22);
 }
-.sq { aspect-ratio: 1; border-radius: 12px; }
+.sq { aspect-ratio: 1; border-radius: 14px; }
 .can { cursor: pointer; }
 .can::after {
   content: '';
   position: absolute;
   inset: 3px;
-  border-radius: 10px;
-  border: 1px dashed rgb(242 193 78 / 0.55);
+  border-radius: 11px;
+  border: 1.5px dashed rgb(224 192 126 / 0.55);
   pointer-events: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-.sq:focus-visible { outline: 3px solid var(--amber); outline-offset: 1px; }
-.sel { box-shadow: 0 0 0 3px var(--amber), 0 0 14px rgb(242 193 78 / 0.55), inset 3px 4px 7px rgb(0 0 0 / 0.7); }
+@media (hover: hover) {
+  .can:hover::after {
+    border-color: var(--gold-hi);
+    background: rgb(224 192 126 / 0.08);
+  }
+}
+.sq:focus-visible { outline: 3px solid var(--gold-hi); outline-offset: 1px; }
+.sel {
+  box-shadow:
+    0 0 0 3px var(--gold-hi),
+    0 0 18px rgb(224 192 126 / 0.6),
+    inset 3px 4px 8px rgb(0 0 0 / 0.75);
+}
 .sel::after { display: none; }
-.hot { box-shadow: inset 0 0 0 2px var(--amber), inset 3px 4px 7px rgb(0 0 0 / 0.6), 0 0 12px rgb(242 193 78 / 0.5); }
+.hot {
+  box-shadow:
+    inset 0 0 0 2px var(--gold-hi),
+    inset 3px 4px 8px rgb(0 0 0 / 0.65),
+    0 0 14px rgb(224 192 126 / 0.55);
+}
 
-.l { border-radius: 999px 12px 12px 999px / 50% 12px 12px 50%; }
-.r { border-radius: 12px 999px 999px 12px / 12px 50% 50% 12px; }
+.l { border-radius: 999px 14px 14px 999px / 50% 14px 14px 50%; }
+.r { border-radius: 14px 999px 999px 14px / 14px 50% 50% 14px; }
 
-/* The quan: one big polished stone */
+/* The quan: one big polished jade/onyx stone with specular highlight */
 .quanStone {
   position: absolute;
   left: 50%;
-  top: 27%;
+  top: 28%;
   width: 72%;
   aspect-ratio: 1.15;
   transform: translate(-50%, -50%) rotate(-12deg);
   border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
   background:
-    radial-gradient(35% 25% at 34% 28%, rgb(255 255 255 / 0.65), transparent),
-    radial-gradient(circle at 38% 32%, #b8c0bb, #66716b 55%, #2f3633);
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.45), 0 5px 8px rgb(0 0 0 / 0.55);
+    radial-gradient(32% 24% at 32% 26%, rgb(255 255 255 / 0.72), transparent),
+    radial-gradient(circle at 38% 32%, #cde0d5, #5d8773 52%, #24362e);
+  box-shadow:
+    inset -2px -2px 4px rgb(0 0 0 / 0.4),
+    0 1px 0 rgb(0 0 0 / 0.5),
+    0 6px 10px rgb(0 0 0 / 0.6);
   z-index: 1;
 }
 .quanPebbles { position: absolute; left: 0; right: 0; bottom: 12%; aspect-ratio: 1; }
@@ -142,31 +209,37 @@
 .pebbles { position: absolute; inset: 0; pointer-events: none; }
 .pebbles i {
   position: absolute;
-  width: 17%;
+  width: 18%;
   aspect-ratio: 1.25;
   border-radius: 48% 52% 44% 56% / 55% 45% 55% 45%;
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.45), 0 2px 3px rgb(0 0 0 / 0.4);
+  box-shadow:
+    inset 1px 1px 1px rgb(255 255 255 / 0.4),
+    0 1px 0 rgb(0 0 0 / 0.5),
+    0 2px 4px rgb(0 0 0 / 0.45);
 }
-.p0 { background: radial-gradient(circle at 35% 30%, #f0a37c, #c8643b 60%, #8f3f1f); }
-.p1 { background: radial-gradient(circle at 35% 30%, #fffaf0, #e7c78f 60%, #b58f58); }
-.p2 { background: radial-gradient(circle at 35% 30%, #c4cec6, #7d8a80 60%, #4c5650); }
+/* Glossy gems: terracotta crimson, warm ivory, jade slate */
+.p0 { background: radial-gradient(circle at 33% 28%, #f4b293, #ba4c2f 58%, #732312); }
+.p1 { background: radial-gradient(circle at 33% 28%, #fffdf7, #ebd4a7 58%, #ad8750); }
+.p2 { background: radial-gradient(circle at 33% 28%, #cde0d5, #698c7a 58%, #344a3f); }
 
 .n {
   position: absolute;
-  right: 3px;
-  bottom: 2px;
-  min-width: 16px;
-  padding: 0 4px;
+  right: 4px;
+  bottom: 3px;
+  min-width: 18px;
+  padding: 0 5px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  line-height: 16px;
+  line-height: 17px;
   text-align: center;
-  background: rgb(27 27 27 / 0.6);
+  color: var(--cream);
+  background: rgb(20 17 15 / 0.78);
+  border: 1px solid rgb(197 161 91 / 0.35);
   font-variant-numeric: tabular-nums;
   z-index: 2;
 }
-.quan .n { right: auto; left: 50%; transform: translateX(-50%); bottom: 5px; }
+.quan .n { right: auto; left: 50%; transform: translateX(-50%); bottom: 6px; }
 
 /* The sowing hand rides on the active pit */
 .hand {
@@ -174,37 +247,90 @@
   left: 50%;
   top: -6px;
   transform: translate(-50%, -50%);
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
-  color: #1b1b1b;
-  background: var(--amber);
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.35), 0 4px 10px rgb(0 0 0 / 0.3);
+  color: var(--lacquer-deep);
+  background: linear-gradient(180deg, #f3d796, var(--gold));
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.35), 0 4px 12px rgb(0 0 0 / 0.4);
   pointer-events: none;
   z-index: 3;
   font-variant-numeric: tabular-nums;
 }
 
-.dirs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dirs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dir {
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 12px;
   border-radius: 999px;
-  border: 2px solid var(--amber);
-  background: transparent;
-  color: inherit;
+  border: 1.5px solid var(--gold);
+  background: linear-gradient(180deg, #2e241d, var(--lacquer));
+  color: var(--gold-hi);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.32);
+  transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.dir:disabled { opacity: 0.4; cursor: default; }
-.dir:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-.note { margin: 0; text-align: center; font-size: 13px; opacity: 0.75; }
+.dir:hover:not(:disabled) {
+  border-color: var(--gold-hi);
+  box-shadow: 0 0 14px rgb(224 192 126 / 0.3), 0 4px 12px rgb(0 0 0 / 0.35);
+}
+.dir:active:not(:disabled) { transform: translateY(1px); }
+.dir:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+.dir:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.note { margin: 0; text-align: center; font-size: 13px; opacity: 0.78; }
 
 @media (prefers-reduced-motion: no-preference) {
   .sq, .quan { transition: box-shadow 0.15s; }
   .pebbles i { animation: drop 0.2s ease-out; }
 }
 @keyframes drop { from { opacity: 0; margin-top: -6px; } }
+
+/* Mobile portrait */
+@media (max-width: 768px) {
+  .wrap { gap: 8px; }
+  .seat { min-height: 48px; padding: 4px 10px 4px 6px; gap: 8px; }
+  .bowl { width: 52px; height: 40px; }
+  .score { font-size: 22px; }
+  .board { padding: 8px 6px; gap: 4px; }
+  .rows, .row { gap: 4px; }
+}
+
+/* Mobile landscape: wide board + direction buttons beside compact player HUD */
+@media (max-height: 540px) and (orientation: landscape) {
+  .wrap {
+    max-width: 980px;
+    grid-template-columns: minmax(0, 1fr) minmax(210px, 270px);
+    grid-template-rows: auto auto 1fr;
+    align-items: center;
+    gap: 6px 14px;
+  }
+  .board {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    padding: 8px 8px;
+    max-height: 66vh;
+  }
+  .dirs {
+    grid-column: 1;
+    grid-row: 3;
+    align-self: start;
+  }
+  .dir { min-height: 36px; font-size: 13px; }
+  .topSeat { grid-column: 2; grid-row: 1; align-self: end; }
+  .bottomSeat { grid-column: 2; grid-row: 2; align-self: start; }
+  .status {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: stretch;
+    align-self: start;
+    font-size: 13px;
+  }
+  .note { grid-column: 1 / -1; font-size: 12px; }
+  .seat { min-height: 44px; padding: 4px 10px 4px 6px; gap: 8px; }
+  .bowl { width: 46px; height: 36px; }
+  .score { font-size: 20px; }
+}

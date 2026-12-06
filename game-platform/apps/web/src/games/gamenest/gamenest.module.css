@@ -1,0 +1,84 @@
+.wrapper {
+  position: relative;
+  width: 100%;
+  border-radius: 16px;
+  border: 1px solid rgba(197, 161, 91, 0.22);
+  background: radial-gradient(ellipse at 50% -15%, rgba(143, 41, 41, 0.16), transparent 60%),
+    linear-gradient(160deg, rgba(32, 26, 22, 0.92), rgba(16, 13, 11, 0.96));
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 235, 193, 0.06);
+  overflow: hidden;
+}
+
+.frame {
+  width: 100%;
+  height: clamp(500px, calc(100dvh - 150px), 820px);
+  border: 0;
+  background: transparent;
+  color-scheme: dark;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+.frameReady {
+  opacity: 1;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  align-content: center;
+  color: #b7aa96;
+  font-size: 0.88rem;
+  letter-spacing: 0.03em;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(197, 161, 91, 0.06), transparent 55%);
+}
+
+.spinner {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(197, 161, 91, 0.2);
+  border-top-color: #e0c07e;
+  animation: gnSpin 0.85s linear infinite;
+}
+
+@keyframes gnSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 768px) {
+  .wrapper {
+    border-radius: 12px;
+  }
+
+  .frame {
+    height: clamp(400px, calc(100dvh - 135px), 680px);
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .wrapper {
+    border-radius: 10px;
+  }
+
+  .frame {
+    height: max(280px, calc(100dvh - 78px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame {
+    transition: none;
+  }
+
+  .spinner {
+    animation-duration: 1.8s;
+  }
+}

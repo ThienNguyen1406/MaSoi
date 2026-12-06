@@ -6,7 +6,15 @@ import type { GameViewProps } from '../types';
 import { useCountdown } from '@/lib/useCountdown';
 import s from './werewolf.module.css';
 
-const PHASE_LABEL = { NIGHT: '🌑 Ban đêm', DAY: '🌕 Ban ngày: thảo luận', VOTING: '🗳️ Bỏ phiếu treo cổ', GAME_OVER: '🏁 Kết thúc' } as const;
+const PHASE_LABEL = { NIGHT: '🌑 Ban đêm', DAY: '☀️ Ban ngày: thảo luận', VOTING: '🗳️ Bỏ phiếu treo cổ', GAME_OVER: '🏁 Kết thúc' } as const;
+const ROLE_ICON: Record<string, string> = {
+  WOLF: '🐺',
+  VILLAGER: '🧑‍🌾',
+  SEER: '🔮',
+  GUARD: '🛡️',
+  WITCH: '🧪',
+  HUNTER: '🏹',
+};
 
 
 export default function View({ room, myUserId, spectator, publicState, privateState, deadline, clockOffset, sendAction }: GameViewProps<PublicState, PrivateState>) {
@@ -79,28 +87,46 @@ export default function View({ room, myUserId, spectator, publicState, privateSt
   return (
     <div className={`${s.root} ${isNight ? s.night : s.day}`}>
       <header className={s.banner}>
-        <span>{PHASE_LABEL[pub.phase]}{pub.phase !== 'GAME_OVER' && ` · ${isNight ? 'Đêm' : 'Ngày'} ${pub.day}`}</span>
-        {left !== null && !over && <span className={s.clock}>{left}s</span>}
+        <div className={s.phaseInfo}>
+          <span className={s.phaseTitle}>{PHASE_LABEL[pub.phase]}</span>
+          {pub.phase !== 'GAME_OVER' && <span className={s.dayBadge}>{isNight ? 'Đêm' : 'Ngày'} {pub.day}</span>}
+        </div>
+        {left !== null && !over && <span className={`${s.clock} ${left <= 10 ? s.clockUrgent : ''}`}>⏱ {left}s</span>}
       </header>
 
       {over && pub.winner && <div className={`${s.result} ${pub.winner === 'WOLF' ? s.wolfWin : s.villageWin}`}>{TEAM_NAME[pub.winner]} chiến thắng!</div>}
 
-      {me && info && (
-        <button className={`${s.card} ${info.team === 'WOLF' ? s.cardWolf : ''}`} onClick={() => setHidden(!hidden)} aria-pressed={hidden}>
-          {hidden ? <span className={s.muted}>Vai đã ẩn · chạm để xem</span> : (
-            <>
-              <strong>{me.roleName}</strong> <span className={s.muted}>({TEAM_NAME[me.team]}){!me.alive && ' · đã chết'}</span>
-              <span className={s.desc}>{me.description}</span>
-              {me.wolves && <span className={s.desc}>Đồng đội: {me.wolves.teammates.map(name).join(', ') || 'không có'}</span>}
-              {me.witch && <span className={s.desc}>Bình cứu: {me.witch.heal ? 'còn' : 'đã dùng'} · Bình độc: {me.witch.kill ? 'còn' : 'đã dùng'}</span>}
-              {me.guardLast && <span className={s.desc}>Đêm trước đã bảo vệ: {name(me.guardLast)}</span>}
-              <span className={s.hint}>Chạm để ẩn</span>
-            </>
-          )}
-        </button>
-      )}
+      <div className={s.topRow}>
+        {me && info && (
+          <button className={`${s.card} ${info.team === 'WOLF' ? s.cardWolf : s.cardVillage}`} onClick={() => setHidden(!hidden)} aria-pressed={hidden}>
+            {hidden ? (
+              <div className={s.cardHidden}>
+                <span className={s.roleIcon} aria-hidden>🎭</span>
+                <span className={s.muted}>Vai đã ẩn · chạm để xem</span>
+              </div>
+            ) : (
+              <>
+                <div className={s.cardHead}>
+                  <span className={s.roleIcon} aria-hidden>{ROLE_ICON[me.role] ?? '🎭'}</span>
+                  <div className={s.cardTitle}>
+                    <strong>{me.roleName}</strong>
+                    <span className={`${s.teamBadge} ${info.team === 'WOLF' ? s.teamWolf : s.teamVillage}`}>
+                      {TEAM_NAME[me.team]}{!me.alive && ' · Đã chết'}
+                    </span>
+                  </div>
+                  <span className={s.hint}>Chạm để ẩn</span>
+                </div>
+                <span className={s.desc}>{me.description}</span>
+                {me.wolves && <span className={s.meta}>🐺 Đồng đội: <b>{me.wolves.teammates.map(name).join(', ') || 'không có'}</b></span>}
+                {me.witch && <span className={s.meta}>🧪 Bình cứu: <b>{me.witch.heal ? 'còn' : 'đã dùng'}</b> · Bình độc: <b>{me.witch.kill ? 'còn' : 'đã dùng'}</b></span>}
+                {me.guardLast && <span className={s.meta}>🛡️ Đêm trước đã bảo vệ: <b>{name(me.guardLast)}</b></span>}
+              </>
+            )}
+          </button>
+        )}
 
-      {panel}
+        <div className={s.actionWrap}>{panel}</div>
+      </div>
 
       {pub.lastDeaths.length > 0 && !isNight && !over && (
         <p className={s.notice}>Đêm qua: {pub.lastDeaths.map(name).join(', ')} đã chết.</p>
@@ -115,16 +141,24 @@ export default function View({ room, myUserId, spectator, publicState, privateSt
           return (
             <li key={p.id}>
               <button
-                className={`${s.tile} ${p.alive ? '' : s.dead} ${target === p.id ? s.selected : ''} ${role === 'WOLF' ? s.tileWolf : ''}`}
+                className={`${s.tile} ${p.alive ? s.alive : s.dead} ${can ? s.targetable : ''} ${target === p.id ? s.selected : ''} ${role === 'WOLF' ? s.tileWolf : ''}`}
                 disabled={!can}
                 onClick={() => setTarget(target === p.id ? null : p.id)}
               >
-                <span className={s.pname}>{name(p.id)}{p.id === myUserId && ' (bạn)'}</span>
-                <span className={s.prole}>{p.alive ? '' : '💀 '}{role ? ROLE_INFO[role].name : '?'}</span>
-                {seerSeen.has(p.id) && !p.revealedRole && <span className={s.tag}>🔮 {TEAM_NAME[seerSeen.get(p.id)!]}</span>}
-                {pub.voting?.tally[p.id] ? <span className={s.tag}>🗳️ {pub.voting.tally[p.id]}</span> : null}
-                {wolfVoters.length > 0 && <span className={s.tag}>🐺 {wolfVoters.join(', ')}</span>}
-                {pub.skipped.includes(p.id) && <span className={s.tag}>⏭️</span>}
+                <div className={s.tileTop}>
+                  <span className={s.pname}>
+                    {p.alive ? <span className={s.aliveDot} aria-hidden /> : <span aria-hidden>💀 </span>}
+                    {name(p.id)}
+                    {p.id === myUserId && <span className={s.meBadge}>bạn</span>}
+                  </span>
+                </div>
+                <span className={s.prole}>{role ? `${ROLE_ICON[role] ?? ''} ${ROLE_INFO[role].name}` : 'Chưa rõ vai'}</span>
+                <div className={s.tags}>
+                  {seerSeen.has(p.id) && !p.revealedRole && <span className={`${s.tag} ${s.tagSeer}`}>🔮 {TEAM_NAME[seerSeen.get(p.id)!]}</span>}
+                  {pub.voting?.tally[p.id] ? <span className={`${s.tag} ${s.tagVote}`}>🗳️ {pub.voting.tally[p.id]} phiếu</span> : null}
+                  {wolfVoters.length > 0 && <span className={`${s.tag} ${s.tagWolf}`}>🐺 {wolfVoters.join(', ')}</span>}
+                  {pub.skipped.includes(p.id) && <span className={s.tag}>⏭️ Bỏ qua</span>}
+                </div>
               </button>
             </li>
           );

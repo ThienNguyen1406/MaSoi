@@ -14,7 +14,6 @@ import { gn_hearts } from './games/hearts';
 import { gn_undercover } from './games/undercover';
 import { gn_numberbomb } from './games/numberbomb';
 import { gn_truthdare } from './games/truthdare';
-import { gn_flightchess } from './games/flightchess';
 import { gn_game2048 } from './games/game2048';
 import { gn_minesweeper } from './games/minesweeper';
 import { gn_sudoku } from './games/sudoku';
@@ -54,7 +53,6 @@ export const GAMENEST_GAMES: Record<string, GameEngine> = {
   undercover: gn_undercover,
   numberbomb: gn_numberbomb,
   truthdare: gn_truthdare,
-  flightchess: gn_flightchess,
   game2048: gn_game2048,
   minesweeper: gn_minesweeper,
   sudoku: gn_sudoku,

@@ -1,3 +1,22 @@
 /* Game Hub depth for quizrace, see docs/GAME-UI.md. Option buttons keep their own 3D lip and state shadows. */
 .gn-embed .qr-question-card, .gn-embed .qr-over-card { box-shadow: var(--gh-shadow-piece); }
 .gn-embed .qr-leaderboard { box-shadow: var(--gh-rim), var(--gh-shadow-piece); }
+/* Chrome that sits straight on the dark room page was drawn in dark ink (timer, answered names, chips).
+   Re-ink it in the hub text colours; the question / leaderboard paper cards keep their look. */
+.gn-embed .qr-chip { background: var(--gh-surface); color: var(--gh-text); border-color: var(--gh-line); box-shadow: none; }
+.gn-embed .qr-chip-q { background: var(--gh-amber); color: var(--gh-ink); }
+.gn-embed .qr-chip-cat { color: var(--gh-text-muted); }
+.gn-embed .qr-chip-streak { color: #f7dc94; background: rgb(242 193 78 / .14); border-color: rgb(242 193 78 / .4); }
+.gn-embed .qr-chip-rank { color: #a9c8ff; background: rgb(47 125 225 / .16); border-color: rgb(47 125 225 / .45); }
+.gn-embed .qr-double-ribbon { background: var(--gh-amber); color: var(--gh-ink); text-transform: none; letter-spacing: 0; box-shadow: var(--gh-shadow-piece); }
+/* Timer: amber bar on a light track, number in hub text; red when urgent, no extra pulsing */
+.gn-embed .qr-timer-track { background: rgb(255 250 240 / .14); }
+.gn-embed .qr-timer-fill { background: var(--gh-amber); }
+.gn-embed .qr-timer-fill.is-urgent { background: var(--gh-red); animation: none; }
+.gn-embed .qr-timer-text { color: var(--gh-text); }
+.gn-embed .qr-timer-text.is-urgent { color: #ff8a7a; animation: none; }
+.gn-embed .qr-bubble-name { color: var(--gh-text-muted); }
+.gn-embed .qr-answer-bubble.has-answered .qr-bubble-name { color: var(--gh-text); }
+/* Leaderboard: sentence case header, your row in the hub amber */
+.gn-embed .qr-lb-header { text-transform: none; letter-spacing: 0; }
+.gn-embed .qr-lb-row.is-me { border-color: rgb(242 193 78 / .7); background: rgb(242 193 78 / .16); }

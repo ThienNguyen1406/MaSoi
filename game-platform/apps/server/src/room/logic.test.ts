@@ -101,6 +101,8 @@ describe('parseClientMessage', () => {
   it('accepts valid messages and defaults missing empty payloads', () => {
     expect(parseClientMessage(JSON.stringify({ v: 1, requestId: 'r1', type: 'game.action', payload: { action: { type: 'place', x: 1, y: 2 } } }))).toMatchObject({ ok: true });
     expect(parseClientMessage(JSON.stringify({ v: 1, requestId: 'r2', type: 'room.start' }))).toMatchObject({ ok: true, msg: { payload: {} } });
+    expect(parseClientMessage(JSON.stringify({ v: 1, requestId: 'r2b', type: 'room.rematch' }))).toMatchObject({ ok: true, msg: { payload: {} } });
+    expect(parseClientMessage(JSON.stringify({ v: 1, requestId: 'r2c', type: 'room.rematch', payload: { instant: true } }))).toMatchObject({ ok: true, msg: { payload: { instant: true } } });
   });
   it('rejects bad shapes, unknown types, binary and oversized messages', () => {
     expect(parseClientMessage('nope')).toEqual({ ok: false, code: 'BAD_MESSAGE' });

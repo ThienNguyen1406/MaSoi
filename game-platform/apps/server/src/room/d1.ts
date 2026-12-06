@@ -15,8 +15,11 @@ export interface MatchRecord {
 /** Best effort: room status, player count and seat rows (full replace). */
 export async function syncRoom(db: D1Database, roomId: string, status: RoomStatus, seats: Seat[], now: number): Promise<void> {
   const active = seats.filter((s) => !s.left);
+  const expiresAt = status === 'WAITING' || status === 'PLAYING' ? now + 2 * 3600 * 1000 : null;
   await db.batch([
-    db.prepare('UPDATE game_rooms SET status = ?, player_count = ?, updated_at = ? WHERE id = ?').bind(status, active.length, now, roomId),
+    expiresAt !== null
+      ? db.prepare('UPDATE game_rooms SET status = ?, player_count = ?, expires_at = ?, updated_at = ? WHERE id = ?').bind(status, active.length, expiresAt, now, roomId)
+      : db.prepare('UPDATE game_rooms SET status = ?, player_count = ?, updated_at = ? WHERE id = ?').bind(status, active.length, now, roomId),
     db.prepare('DELETE FROM room_players WHERE room_id = ?').bind(roomId),
     ...seats.map((s) =>
       db

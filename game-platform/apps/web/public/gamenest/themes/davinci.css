@@ -4,3 +4,11 @@
 .gn-embed .dv-tile, .gn-embed .dv-guess-grid-tile { box-shadow: var(--gh-shadow-piece); }
 /* Keep the blue "revealed to others" ring on own tiles; .dv-guess-grid-tile.selected wins by load order. */
 .gn-embed .dv-tile.dv-tile-revealed-self { box-shadow: 0 0 0 2px #3498db, var(--gh-shadow-piece); }
+/* Chrome in the hub look: your row and whose turn come from .gh-me / .gh-turn (hub.css), status from .gh-status. */
+.gn-embed .dv-player-section { border: 1px solid var(--gh-line); }
+.gn-embed .dv-player-label { font-size: 14px; color: var(--gh-text-muted); }
+.gn-embed .dv-player-section.gh-me .dv-player-label { color: var(--gh-amber); font-weight: 700; }
+.gn-embed .dv-player-section.gh-turn .dv-player-label { color: var(--gh-text); }
+.gn-embed .dv-num-btn { min-width: 44px; height: 44px; }
+.gn-embed .dv-place-btn { width: 44px; }
+.gn-embed .dv-color-btn { min-height: 44px; }

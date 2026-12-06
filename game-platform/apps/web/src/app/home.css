@@ -1,0 +1,71 @@
+/* Homepage only (app/page.tsx). Everything is scoped under .home so it wins over globals.css without !important. */
+
+/* Featured + recent strips */
+.home .home-strip { margin: 0 0 34px; }
+.home .home-strip-title { display: flex; align-items: center; gap: 8px; margin: 0 0 13px; font: 700 1.3rem/1.2 var(--font-display); }
+.home .home-strip-title::before { content: '✦'; color: var(--gold); font-size: .85rem; }
+.home .featured-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.home .hub-game-featured { border-color: rgb(197 161 91 / .45); }
+.home .hub-game-featured .hub-game-art { height: 124px; }
+
+.home .recent-list { display: flex; gap: 8px; margin: 0; padding: 2px 2px 8px; list-style: none; overflow-x: auto; scrollbar-width: thin; }
+.home .recent-chip { display: inline-flex; align-items: center; gap: 9px; min-height: 52px; padding: 5px 14px 5px 5px; border: 1px solid var(--border); border-radius: 14px;
+  background: var(--surface); color: var(--text-strong); font-weight: 600; font-size: .88rem; white-space: nowrap; text-decoration: none;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .35); transition: transform .18s ease, border-color .18s ease; }
+.home .recent-chip:hover, .home .recent-chip:focus-visible { transform: translateY(-2px); border-color: var(--border-strong); }
+.home .recent-chip:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.home .recent-chip .gi { width: 40px; height: 40px; border-radius: 10px; }
+.home .recent-chip .gi > * { scale: .68; }
+
+/* Game cards: same size, 16px radius, contact + drop shadow, whole card clickable through the "Tạo bàn" link */
+.home .hub-games-grid { align-items: stretch; }
+.home .hub-game-card { position: relative; border-radius: 16px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .45), 0 6px 18px rgb(0 0 0 / .22);
+  transition: transform .2s ease-out, border-color .2s ease-out, box-shadow .2s ease-out; }
+.home .hub-game-card:hover, .home .hub-game-card:focus-within { transform: translateY(-4px); border-color: #8b6a40;
+  box-shadow: 0 2px 3px rgb(0 0 0 / .4), 0 16px 32px rgb(0 0 0 / .32); }
+.home .hub-game-card:focus-within .hub-game-art .gi { transform: rotate(-4deg) scale(1.05); }
+.home .hub-game-category, .home .hub-game-tables, .home .hub-game-spark { pointer-events: none; }
+.home .hub-game-tables { position: absolute; top: 8px; right: 9px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px;
+  border-radius: 99px; background: rgb(13 11 10 / .72); color: var(--text-strong); font-size: .68rem; font-weight: 600; white-space: nowrap; }
+.home .hub-game-tables .live-indicator { width: 6px; height: 6px; box-shadow: 0 0 0 3px rgb(126 174 120 / .18); }
+.home .hub-game-actions { flex-wrap: wrap; }
+.home .hub-game-link { min-height: 44px; }
+.home .hub-game-link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.home .hub-game-link:focus-visible { outline: none; }
+.home .hub-game-link:focus-visible::after { outline: 2px solid var(--gold-hi); outline-offset: -2px; border-radius: 16px; }
+.home .btn-quick-play { position: relative; z-index: 2; min-height: 44px; padding: 0 11px; }
+.home .btn-quick-play:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+
+/* Tap targets >= 44px */
+.home .game-filter, .home .game-search, .home .room-tools select, .home .btn-refresh, .home .room-card .btn { min-height: 44px; }
+.home .btn-refresh { min-width: 44px; }
+.home .game-filters { scroll-snap-type: x proximity; }
+.home .game-filter { scroll-snap-align: start; }
+
+/* Skeletons */
+.home .sk { display: block; border-radius: 8px; background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%) 0 0 / 300% 100%;
+  animation: home-shimmer 1.4s ease-in-out infinite; }
+.home .sk-card { pointer-events: none; }
+.home .sk-card .hub-game-art::before { display: none; }
+.home .sk-icon { width: 57px; height: 57px; border-radius: 15px; flex: none; }
+.home .sk-line { height: 12px; margin: 6px 0; width: 80%; }
+.home .sk-short { width: 55%; }
+.home .sk-room .sk-line { flex: 1; }
+.home .sk-room .sk-icon { width: 43px; height: 43px; border-radius: 11px; }
+.home .sk-btn { width: 84px; height: 36px; }
+@keyframes home-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .home .sk { animation: none; }
+  .home .hub-game-card:hover, .home .hub-game-card:focus-within, .home .recent-chip:hover, .home .recent-chip:focus-visible { transform: none; }
+}
+
+@media (max-width: 540px) {
+  .home .home-strip { margin-bottom: 26px; }
+  .home .featured-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home .hub-game-featured .hub-game-art { height: 91px; }
+  .home .hub-game-tables { top: auto; bottom: 6px; right: 6px; font-size: .6rem; padding: 2px 6px; }
+  .home .hub-game-actions { width: 100%; }
+  .home .btn-quick-play { flex: 1; }
+  .home .sk-icon { width: 48px; height: 48px; }
+}

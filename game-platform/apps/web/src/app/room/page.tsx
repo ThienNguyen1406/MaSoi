@@ -1,21 +1,25 @@
 'use client';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { memo, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type FormEvent, type ReactNode } from 'react';
 import { MAX_CHAT_LENGTH, type RoomView } from '@gp/shared/protocol';
+import type { GameViewProps } from '@/games/types';
+import { Avatar } from '@/components/Avatar';
 import { GAME_VIEWS, prefetchGameView } from '@/games';
 import { prefetchGameNestAssets } from '@/lib/gamenest-prefetch';
 import { Modal } from '@/components/Modal';
 import { Shell } from '@/components/Shell';
 import { toast } from '@/components/Toast';
-import { fetchGamesCached, gameName, loginUrl, type GameInfo } from '@/lib/api';
+import { api, ApiError, fetchGamesCached, gameName, loginUrl, type GameInfo, type Me } from '@/lib/api';
 import { describeSettings, reasonText } from '@/lib/settings';
-import { useRoomSocket, type ChatMsg, type RoomSocketState } from '@/lib/room-socket';
-import { useMe } from '@/lib/useMe';
+import { useRoomSocket, type ChatMsg, type ReactionMsg, type RoomSocketState } from '@/lib/room-socket';
+import { useCountdown } from '@/lib/useCountdown';
+import { setMe, useMe } from '@/lib/useMe';
+import './room.css';
 
 export default function RoomPage() {
   return (
-    <Shell wide>
+    <Shell wide roomMode>
       <RoomInner />
     </Shell>
   );
@@ -30,13 +34,60 @@ function RoomInner() {
   const [spectate, setSpectate] = useState(false);
   const s = useRoomSocket(me && id ? id : null, spectate);
   const [games, setGames] = useState<GameInfo[]>();
+  // Mobile (<1024px) in-game tabs; on desktop both panels show and this is ignored by CSS.
+  const [tab, setTab] = useState<'board' | 'chat'>('board');
+  const [unreadChat, setUnreadChat] = useState(0);
+  const [hideRotateHint, setHideRotateHint] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const lastChatCount = useRef(0);
+  const inGame = !!s.room && s.room.status !== 'WAITING' && s.publicState != null;
+
   useEffect(() => {
     void fetchGamesCached().then(setGames);
   }, []);
 
   useEffect(() => {
-    if (me === null) location.href = loginUrl();
-  }, [me]);
+    const added = s.chat.length - lastChatCount.current;
+    if (added > 0 && inGame && tab !== 'chat') setUnreadChat((n) => n + added);
+    lastChatCount.current = s.chat.length;
+  }, [s.chat.length, tab, inGame]);
+
+  useEffect(() => {
+    if (tab === 'chat') setUnreadChat(0);
+  }, [tab]);
+
+  useEffect(() => {
+    const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFs);
+    // Try gentle landscape lock if supported without fullscreen (some mobile WebViews/PWAs allow it)
+    const ori = (screen as Screen & { orientation?: { lock?: (o: string) => Promise<void>; unlock?: () => void } }).orientation;
+    const isTouch = window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth <= 900;
+    if (isTouch) ori?.lock?.('landscape').catch(() => {});
+    return () => {
+      document.removeEventListener('fullscreenchange', onFs);
+      ori?.unlock?.();
+    };
+  }, []);
+
+  async function toggleLandscapeFullscreen() {
+    const ori = (screen as Screen & { orientation?: { lock?: (o: string) => Promise<void>; unlock?: () => void } }).orientation;
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen?.();
+        await ori?.lock?.('landscape').catch(() => {});
+        setHideRotateHint(true);
+      } else {
+        ori?.unlock?.();
+        await document.exitFullscreen?.();
+      }
+    } catch {
+      // Fallback: still attempt orientation lock even if fullscreen is unavailable (e.g. iOS)
+      ori?.lock?.('landscape').catch(() => {
+        toast('Hãy xoay ngang điện thoại để hiển thị đầy đủ hơn', 'info');
+      });
+    }
+  }
+
   useEffect(() => {
     if (s.lastError) toast(s.lastError.message);
   }, [s.lastError]);
@@ -48,18 +99,30 @@ function RoomInner() {
     prefetchGameNestAssets(gameCode);
   }, [s.status, s.room?.roomId, s.room?.gameCode, s.room?.status]);
 
-  if (!id) return <Notice text="Thiếu mã phòng." />;
-  if (!me) return <p className="muted">Đang tải…</p>;
+  // "Chơi gần đây" on the homepage reads this list (newest first, max 6).
+  useEffect(() => {
+    const code = s.room?.gameCode;
+    if (!code) return;
+    try {
+      const old: unknown = JSON.parse(localStorage.getItem('gp:recent') ?? '[]');
+      const list = Array.isArray(old) ? old.filter((c): c is string => typeof c === 'string' && c !== code) : [];
+      localStorage.setItem('gp:recent', JSON.stringify([code, ...list].slice(0, 6)));
+    } catch { /* storage off or full: recent list is optional */ }
+  }, [s.room?.gameCode]);
+
+  if (!id) return <Notice title="Không tìm thấy phòng" text="Thiếu mã phòng trong đường dẫn." />;
+  if (me === undefined) return <RoomSkeleton label="Đang tải…" />;
+  if (me === null) return <GuestJoinCard />;
 
   if (s.fatal) {
     const canSpectate = !spectate && s.fatal.code !== 'ROOM_CLOSED' && s.fatal.code !== 'NOT_FOUND' && s.fatal.code !== 'ROOM_NOT_FOUND';
     return (
-      <Notice text={s.fatal.message}>
+      <Notice title="Không thể vào phòng" text={s.fatal.message}>
         {canSpectate && <button className="btn" onClick={() => setSpectate(true)}>Vào xem (khán giả)</button>}
       </Notice>
     );
   }
-  if (!s.room) return <p className="muted">{CONN_TEXT[s.status] || 'Đang tải phòng…'}</p>;
+  if (!s.room) return <RoomSkeleton label={CONN_TEXT[s.status] || 'Đang tải phòng…'} />;
 
   const room = s.room;
   const spectator = s.you?.role === 'spectator';
@@ -67,29 +130,70 @@ function RoomInner() {
     s.leave();
     router.push('/');
   };
-  const inGame = room.status !== 'WAITING' && s.publicState != null;
   const Board = GAME_VIEWS[room.gameCode];
+  const title = gameName(room.gameCode, games);
+  const meta = games?.find((g) => g.code === room.gameCode);
 
   return (
     <div className="room">
-      {s.status !== 'open' && <div className="banner">{CONN_TEXT[s.status]}</div>}
-      <div className="room-bar">
-        <div>
-          <h1 className="room-title">{gameName(room.gameCode, games)}</h1>
-          <span className="muted small">Mã phòng <span className="mono">{room.roomCode}</span></span>
-          {spectator && <span className="badge badge-info">Khán giả</span>}
-          {room.spectatorCount > 0 && <span className="muted small"> · 👁 {room.spectatorCount}</span>}
+      {s.status !== 'open' && (
+        <div className={'room-conn' + (s.status === 'closed' ? ' is-closed' : '')} role="status">
+          {s.status !== 'closed' && <span className="room-conn-spin" aria-hidden="true" />}
+          {CONN_TEXT[s.status]}
         </div>
-        <div className="row">
-          <InviteButton room={room} />
-          <button className="btn btn-ghost btn-small" onClick={leave}>Rời phòng</button>
+      )}
+      {!hideRotateHint && (
+        <div className="rotate-hint" role="region" aria-label="Gợi ý xoay ngang">
+          <span>📱 Xoay ngang điện thoại để xem bàn chơi đầy đủ &amp; đẹp hơn</span>
+          <div className="row">
+            <button type="button" className="btn btn-primary btn-small" onClick={toggleLandscapeFullscreen}>🔄 Xoay ngang</button>
+            <button type="button" className="btn btn-ghost btn-small" onClick={() => setHideRotateHint(true)} aria-label="Đóng">✕</button>
+          </div>
+        </div>
+      )}
+      <div className="room-bar">
+        <div className="room-bar-info">
+          <h1 className="room-title">{title}</h1>
+          <span className="muted small">Mã <span className="mono">{room.roomCode}</span></span>
+          {spectator && <span className="badge badge-info">Khán giả</span>}
+        </div>
+        <div className="row room-bar-actions">
+          <button
+            type="button"
+            className="btn btn-small room-fs-btn"
+            onClick={toggleLandscapeFullscreen}
+            title={isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình xoay ngang'}
+            aria-label={isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình xoay ngang'}
+          >
+            {isFullscreen ? '🗗' : '⛶'}
+          </button>
+          <button type="button" className="btn btn-small" onClick={() => void shareRoom(room, title)}>📨 Mời bạn</button>
+          <button type="button" className="btn btn-ghost btn-small" onClick={leave}>Rời phòng</button>
         </div>
       </div>
 
-      <div className="room-body">
-        <div className="room-main">
+      <div className={'room-layout' + (inGame ? ' in-game' : '') + (tab === 'chat' ? ' show-chat' : ' show-board')}>
+        {inGame && (
+          <div className="room-tabs" role="tablist" aria-label="Khu vực phòng">
+            <button type="button" role="tab" id="room-tab-board" aria-controls="room-panel-board" aria-selected={tab === 'board'} className="room-tab" onClick={() => setTab('board')}>
+              🎲 Bàn chơi
+            </button>
+            <button type="button" role="tab" id="room-tab-chat" aria-controls="room-panel-chat" aria-selected={tab === 'chat'} className="room-tab" onClick={() => setTab('chat')}>
+              💬 Trò chuyện
+              {unreadChat > 0 && <span className="room-unread" aria-label={`${unreadChat} tin chưa đọc`}>{unreadChat > 99 ? '99+' : unreadChat}</span>}
+            </button>
+          </div>
+        )}
+        <div className="room-stage" id="room-panel-board" role={inGame ? 'tabpanel' : undefined} aria-labelledby={inGame ? 'room-tab-board' : undefined}>
+          {inGame && (
+            <div className="room-status">
+              <PlayersStrip room={room} myId={me.id} />
+              {s.deadline != null && <Countdown deadline={s.deadline} clockOffset={s.clockOffset} />}
+            </div>
+          )}
           {inGame && Board ? (
-            <Board
+            <BoardSlot
+              Board={Board}
               room={room}
               myUserId={me.id}
               spectator={spectator}
@@ -97,28 +201,124 @@ function RoomInner() {
               privateState={s.privateState}
               deadline={s.deadline}
               clockOffset={s.clockOffset}
-              sendAction={(action) => s.send('game.action', { action })}
+              send={s.send}
             />
           ) : inGame ? (
             <p className="error">Trò chơi này chưa có giao diện.</p>
           ) : room.status === 'WAITING' ? (
-            <Lobby room={room} myId={me.id} spectator={spectator} send={s.send} />
+            <Lobby room={room} title={title} myId={me.id} spectator={spectator} send={s.send} minPlayers={meta?.minPlayers} maxPlayers={meta?.maxPlayers} />
           ) : (
-            <p className="muted">Đang tải ván chơi…</p>
+            <BoardSkeleton label="Đang tải ván chơi…" />
           )}
+          <ReactionBar send={s.send} />
         </div>
-        <Chat chat={s.chat} send={s.send} />
+        <div className="room-side" id="room-panel-chat" role={inGame ? 'tabpanel' : undefined} aria-labelledby={inGame ? 'room-tab-chat' : undefined}>
+          <Chat chat={s.chat} send={s.send} visible={tab === 'chat'} />
+        </div>
       </div>
 
-      {s.outcome && <Outcome s={s} room={room} myId={me.id} onLobby={leave} />}
+      <ReactionOverlay reactions={s.reactions} />
+
+      {s.outcome && <Outcome s={s} room={room} myId={me.id} onLeave={leave} />}
     </div>
   );
 }
 
-function Notice({ text, children }: { text: string; children?: ReactNode }) {
+const REACTION_LIST = ['👍', '😂', '🔥', '😭', '👏', '😱', '🤔', '🎉'];
+
+function GuestJoinCard() {
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  async function joinAsGuest(e: FormEvent) {
+    e.preventDefault();
+    const displayName = name.trim();
+    if (!displayName) return setErr('Hãy nhập tên hiển thị của bạn');
+    setBusy(true);
+    setErr('');
+    try {
+      const res = await api<{ user: Me }>('/auth/guest', { body: { displayName } });
+      setMe(res.user);
+    } catch (e) {
+      setErr(e instanceof ApiError ? e.message : 'Không thể vào với tư cách khách');
+      setBusy(false);
+    }
+  }
+
   return (
-    <section className="card narrow">
-      <p>{text}</p>
+    <section className="card narrow guest-card">
+      <h2>Vào bàn chơi ngay</h2>
+      <p className="muted small">Nhập tên hiển thị để tham gia phòng ngay lập tức mà không cần đăng ký.</p>
+      <form className="form" onSubmit={joinAsGuest}>
+        <label>
+          Tên của bạn
+          <input
+            placeholder="Ví dụ: Minh Béo"
+            value={name}
+            maxLength={30}
+            onChange={(e) => setName(e.target.value)}
+            autoFocus
+          />
+        </label>
+        {err && <p className="error small">{err}</p>}
+        <button className="btn btn-primary" type="submit" disabled={busy}>
+          {busy ? 'Đang vào phòng…' : '⚡ Chơi ngay (Khách)'}
+        </button>
+      </form>
+      <div className="row space-between" style={{ marginTop: 12 }}>
+        <a className="small" href={loginUrl()}>Đã có tài khoản? Đăng nhập →</a>
+        <Link className="small muted" href="/">Về trang chủ</Link>
+      </div>
+    </section>
+  );
+}
+
+const ReactionBar = memo(function ReactionBar({ send }: { send: Send }) {
+  return (
+    <div className="reactions-bar" role="group" aria-label="Biểu cảm nhanh">
+      {REACTION_LIST.map((emoji) => (
+        <button
+          key={emoji}
+          type="button"
+          className="reaction-btn"
+          onClick={() => send('room.reaction', { emoji })}
+          title={`Thả ${emoji}`}
+        >
+          {emoji}
+        </button>
+      ))}
+    </div>
+  );
+});
+
+function ReactionOverlay({ reactions }: { reactions: ReactionMsg[] }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!reactions.length) return;
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, [reactions.length]);
+  const visible = reactions.filter((r) => now - r.at < 3500).slice(-5);
+  if (!visible.length) return null;
+  return (
+    <div className="reactions-overlay" aria-live="polite">
+      {visible.map((r) => (
+        <div key={r.id} className="reaction-pill">
+          <span className="reaction-emoji">{r.emoji}</span>
+          <span className="reaction-name">{r.displayName}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Notice({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
+  return (
+    <section className="card narrow room-notice" role="alert">
+      <div className="room-notice-icon" aria-hidden="true">⚠</div>
+      <h2>{title}</h2>
+      <p className="muted">{text}</p>
       <div className="row">
         {children}
         <Link className="btn btn-primary" href="/">Về sảnh</Link>
@@ -127,70 +327,202 @@ function Notice({ text, children }: { text: string; children?: ReactNode }) {
   );
 }
 
-function InviteButton({ room }: { room: RoomView }) {
-  async function copy() {
-    const link = `${location.origin}/room/?id=${encodeURIComponent(room.roomId)}`;
+function RoomSkeleton({ label }: { label: string }) {
+  return (
+    <div className="room room-skeleton" aria-busy="true">
+      <p className="room-conn" role="status">
+        <span className="room-conn-spin" aria-hidden="true" />
+        {label}
+      </p>
+      <div className="sk sk-bar" />
+      <BoardSkeleton />
+    </div>
+  );
+}
+
+function BoardSkeleton({ label }: { label?: string }) {
+  return (
+    <div className="sk-board" aria-busy="true">
+      {label && <p className="muted small">{label}</p>}
+      <div className="sk sk-line" />
+      <div className="sk sk-block" />
+    </div>
+  );
+}
+
+const roomLink = (room: RoomView) => `${location.origin}/room/?id=${encodeURIComponent(room.roomId)}`;
+
+async function copyText(text: string, done: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(done, 'info');
+  } catch {
+    toast(`Mã phòng: ${text}`, 'info');
+  }
+}
+
+/** Native share sheet when the browser has one, else copy the invite link. */
+async function shareRoom(room: RoomView, title: string) {
+  const url = roomLink(room);
+  if (navigator.share) {
     try {
-      await navigator.clipboard.writeText(link);
-      toast(`Đã sao chép link mời (mã ${room.roomCode})`, 'info');
-    } catch {
-      toast(`Mã phòng: ${room.roomCode}`, 'info');
+      await navigator.share({ title: `${title} – Cổng Game Làng Béo`, text: `Vào chơi ${title} cùng mình! Mã phòng ${room.roomCode}`, url });
+      return;
+    } catch (e) {
+      if ((e as Error)?.name === 'AbortError') return;
     }
   }
-  return <button className="btn btn-small" onClick={copy}>📋 Mời bạn</button>;
+  await copyText(url, `Đã sao chép link mời (mã ${room.roomCode})`);
 }
 
 type Send = ReturnType<typeof useRoomSocket>['send'];
 
-function Lobby({ room, myId, spectator, send }: { room: RoomView; myId: string; spectator: boolean; send: Send }) {
+/** Mirrors canStart in apps/server/src/room/logic.ts for display only; the server still decides. */
+function startBlock(room: RoomView, minPlayers?: number, maxPlayers?: number): string | null {
+  const n = room.players.length;
+  if (minPlayers != null && maxPlayers != null && (n < minPlayers || n > Math.min(maxPlayers, room.maxPlayers)))
+    return minPlayers === maxPlayers ? `Cần đúng ${minPlayers} người chơi` : `Cần ${minPlayers}–${maxPlayers} người chơi`;
+  const waiting = room.players.filter((p) => p.userId !== room.hostUserId && !p.ready).length;
+  return waiting ? `Còn ${waiting} người chưa sẵn sàng` : null;
+}
+
+const Lobby = memo(function Lobby({ room, title, myId, spectator, send, minPlayers, maxPlayers }: {
+  room: RoomView; title: string; myId: string; spectator: boolean; send: Send; minPlayers?: number; maxPlayers?: number;
+}) {
   const players = [...room.players].sort((a, b) => a.seatNo - b.seatNo);
   const mine = players.find((p) => p.userId === myId);
   const isHost = room.hostUserId === myId;
   const empty = Math.max(0, room.maxPlayers - players.length);
+  const block = startBlock(room, minPlayers, maxPlayers);
+  const settings = describeSettings(room.gameCode, room.settings);
   return (
-    <section className="card">
-      <h2>Phòng chờ ({players.length}/{room.maxPlayers})</h2>
-      <ul className="seats">
-        {players.map((p) => (
-          <li key={p.userId} className={'seat' + (p.ready ? ' ready' : '') + (p.connected ? '' : ' offline')}>
-            <span className={'dot' + (p.connected ? ' on' : '')} title={p.connected ? 'Đang kết nối' : 'Mất kết nối'} />
-            <span className="seat-name">{p.displayName}{p.userId === myId ? ' (bạn)' : ''}</span>
-            {p.isHost && <span className="badge" title="Chủ phòng">👑</span>}
-            <span className={'badge' + (p.ready ? ' badge-ok' : '')}>{p.ready ? 'Sẵn sàng' : 'Chưa sẵn sàng'}</span>
+    <section className="card room-lobby">
+      <div className="lobby-head">
+        <div>
+          <h2>Phòng chờ</h2>
+          <p className="muted small">{players.length}/{room.maxPlayers} người chơi{room.spectatorCount > 0 ? ` · 👁 ${room.spectatorCount} khán giả` : ''}</p>
+        </div>
+        <div className="lobby-code">
+          <span className="lobby-code-label">Mã phòng</span>
+          <span className="lobby-code-value mono">{room.roomCode}</span>
+          <div className="lobby-code-actions">
+            <button type="button" className="btn btn-small" onClick={() => void copyText(room.roomCode, `Đã sao chép mã ${room.roomCode}`)}>📋 Sao chép</button>
+            <button type="button" className="btn btn-small" onClick={() => void shareRoom(room, title)}>📨 Chia sẻ</button>
+          </div>
+        </div>
+      </div>
+
+      <ul className="lobby-seats">
+        {players.map((p) => {
+          const host = p.userId === room.hostUserId;
+          return (
+            <li key={p.userId} className={'lobby-seat' + (p.ready || host ? ' is-ready' : '') + (p.connected ? '' : ' is-offline') + (p.userId === myId ? ' is-me' : '')}>
+              <span className="lobby-avatar">
+                <Avatar name={p.displayName} size={48} />
+                {host && <span className="lobby-crown" title="Chủ phòng" aria-label="Chủ phòng">👑</span>}
+              </span>
+              <span className="lobby-seat-body">
+                <span className="lobby-seat-name">{p.displayName}{p.userId === myId ? ' (bạn)' : ''}</span>
+                <span className="lobby-seat-conn">
+                  <span className={'dot' + (p.connected ? ' on' : '')} aria-hidden="true" />
+                  {p.connected ? 'Đang trực tuyến' : 'Mất kết nối'}
+                </span>
+              </span>
+              {host ? (
+                <span className="badge badge-info">Chủ phòng</span>
+              ) : (
+                <span className={'badge' + (p.ready ? ' badge-ok' : '')}>{p.ready ? '✓ Sẵn sàng' : 'Chưa sẵn sàng'}</span>
+              )}
+            </li>
+          );
+        })}
+        {Array.from({ length: empty }, (_, i) => (
+          <li key={'e' + i} className="lobby-seat lobby-seat-empty">
+            <span className="lobby-avatar-empty" aria-hidden="true">+</span>
+            Ghế trống
           </li>
         ))}
-        {Array.from({ length: empty }, (_, i) => <li key={'e' + i} className="seat seat-empty">Ghế trống</li>)}
       </ul>
-      <dl className="settings">
-        {describeSettings(room.gameCode, room.settings).map(([k, v]) => (
-          <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
-        ))}
-      </dl>
-      <div className="row">
-        {mine && !spectator && (
-          <button className={'btn' + (mine.ready ? '' : ' btn-primary')} onClick={() => send('room.ready', { ready: !mine.ready })}>
-            {mine.ready ? 'Huỷ sẵn sàng' : 'Sẵn sàng'}
-          </button>
+
+      {settings.length > 0 && (
+        <dl className="settings lobby-settings">
+          {settings.map(([k, v]) => (
+            <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+          ))}
+        </dl>
+      )}
+
+      <div className="lobby-action">
+        {spectator || !mine ? (
+          <p className="muted">👁 Bạn đang xem với tư cách khán giả.</p>
+        ) : isHost ? (
+          <>
+            <button type="button" className="btn btn-primary lobby-cta" disabled={block != null} aria-describedby="lobby-hint" onClick={() => send('room.start', {})}>
+              ▶ Bắt đầu
+            </button>
+            <p id="lobby-hint" className="muted small">{block ?? 'Mọi người đã sẵn sàng.'}</p>
+          </>
+        ) : (
+          <>
+            <button type="button" className={'btn lobby-cta' + (mine.ready ? '' : ' btn-primary')} onClick={() => send('room.ready', { ready: !mine.ready })}>
+              {mine.ready ? 'Huỷ sẵn sàng' : '✓ Sẵn sàng'}
+            </button>
+            <p className="muted small">{mine.ready ? 'Chờ chủ phòng bắt đầu…' : 'Bấm sẵn sàng để chủ phòng có thể bắt đầu.'}</p>
+          </>
         )}
-        {isHost && <button className="btn btn-primary" onClick={() => send('room.start', {})}>Bắt đầu</button>}
-        {!isHost && <span className="muted small">Chờ chủ phòng bắt đầu…</span>}
       </div>
     </section>
+  );
+});
+
+/** Memoised so chat/reaction updates (which re-render RoomInner) don't re-render the board. */
+const BoardSlot = memo(function BoardSlot({ Board, send, ...props }: Omit<GameViewProps, 'sendAction'> & { Board: ComponentType<GameViewProps>; send: Send }) {
+  const sendAction = useCallback((action: unknown) => void send('game.action', { action }), [send]);
+  return <Board {...props} sendAction={sendAction} />;
+});
+
+const PlayersStrip = memo(function PlayersStrip({ room, myId }: { room: RoomView; myId: string }) {
+  const players = [...room.players].sort((a, b) => a.seatNo - b.seatNo);
+  return (
+    <ul className="room-players" aria-label="Người chơi">
+      {players.map((p) => (
+        <li key={p.userId} className={'room-player' + (p.connected ? '' : ' is-offline') + (p.userId === myId ? ' is-me' : '')}>
+          <span className={'dot' + (p.connected ? ' on' : '')} aria-hidden="true" />
+          <span className="room-player-name">{p.displayName}{p.userId === myId ? ' (bạn)' : ''}</span>
+          {p.userId === room.hostUserId && <span title="Chủ phòng" aria-label="Chủ phòng">👑</span>}
+          {!p.connected && <span className="sr-only">Mất kết nối</span>}
+        </li>
+      ))}
+      {room.spectatorCount > 0 && <li className="room-player room-player-spec">👁 {room.spectatorCount} khán giả</li>}
+    </ul>
+  );
+});
+
+/** Own component so the once-a-second tick re-renders only this. */
+function Countdown({ deadline, clockOffset }: { deadline: number; clockOffset: number }) {
+  const secs = useCountdown(deadline, clockOffset) ?? 0;
+  const mm = Math.floor(secs / 60);
+  const ss = String(secs % 60).padStart(2, '0');
+  return (
+    <span className={'room-clock' + (secs <= 10 ? ' is-urgent' : '')} role="timer" aria-label={`Còn ${secs} giây`}>
+      ⏱ {mm}:{ss}
+    </span>
   );
 }
 
 const CHANNEL_NAMES: Record<string, string> = { all: 'Chung', wolves: '🐺 Sói', dead: '💀 Người chết' };
 
-const Chat = memo(function Chat({ chat, send }: { chat: ChatMsg[]; send: Send }) {
+const Chat = memo(function Chat({ chat, send, visible }: { chat: ChatMsg[]; send: Send; visible: boolean }) {
   const [channel, setChannel] = useState('all');
   const [text, setText] = useState('');
   const channels = useMemo(() => ['all', ...new Set(chat.map((m) => m.channel).filter((c) => c !== 'all'))], [chat]);
   const msgs = chat.filter((m) => m.channel === channel);
   const log = useRef<HTMLDivElement>(null);
   // Scroll only the chat box, only on a new message: scrollIntoView here scrolled the whole page on every game update.
+  // `visible` re-runs it when the mobile tab shows the chat again (scrollTop does nothing while display:none).
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [msgs.length, channel]);
+  }, [msgs.length, channel, visible]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -200,7 +532,10 @@ const Chat = memo(function Chat({ chat, send }: { chat: ChatMsg[]; send: Send })
   }
 
   return (
-    <aside className="card chat">
+    <aside className="card chat" aria-label="Trò chuyện">
+      <div className="chat-head">
+        <strong>Trò chuyện</strong>
+      </div>
       {channels.length > 1 && (
         <div className="tabs" role="tablist">
           {channels.map((c) => (
@@ -216,7 +551,7 @@ const Chat = memo(function Chat({ chat, send }: { chat: ChatMsg[]; send: Send })
           <p key={m.id} className="chat-msg"><strong>{m.displayName}:</strong> {m.text}</p>
         ))}
       </div>
-      <form className="row" onSubmit={submit}>
+      <form className="row chat-form" onSubmit={submit}>
         <input aria-label="Tin nhắn" placeholder="Nhắn tin…" value={text} maxLength={MAX_CHAT_LENGTH} onChange={(e) => setText(e.target.value)} />
         <button className="btn btn-small btn-primary">Gửi</button>
       </form>
@@ -224,29 +559,56 @@ const Chat = memo(function Chat({ chat, send }: { chat: ChatMsg[]; send: Send })
   );
 });
 
-function Outcome({ s, room, myId, onLobby }: { s: RoomSocketState & { send: Send }; room: RoomView; myId: string; onLobby: () => void }) {
+function Outcome({ s, room, myId, onLeave }: { s: RoomSocketState & { send: Send }; room: RoomView; myId: string; onLeave: () => void }) {
   const [hidden, setHidden] = useState<string | null>(null);
   const o = s.outcome!;
-  if (hidden === o.matchId) return <button className="btn btn-primary outcome-reopen" onClick={() => setHidden(null)}>Xem kết quả</button>;
+  if (hidden === o.matchId) return <button className="btn btn-primary outcome-reopen" onClick={() => setHidden(null)}>🏆 Xem kết quả</button>;
   const name = (uid: string) => room.players.find((p) => p.userId === uid)?.displayName ?? 'Người chơi';
-  const title = o.status === 'DRAW' ? 'Hòa!' : o.winnerIds.includes(myId) ? '🎉 Bạn thắng!' : s.you?.role === 'spectator' ? 'Ván đấu kết thúc' : 'Bạn thua';
+  const isWin = o.status === 'WIN' && o.winnerIds.includes(myId);
+  const title = o.status === 'DRAW' ? '🤝 Hòa!' : isWin ? '🏆 Bạn thắng!' : s.you?.role === 'spectator' ? '🏁 Ván đấu kết thúc' : '😔 Bạn thua';
+  const isHost = room.hostUserId === myId;
   return (
     <Modal title="Kết thúc ván" onClose={() => setHidden(o.matchId)}>
-      <h2 className="outcome-title">{title}</h2>
-      {o.status === 'WIN' && <p>Thắng: <strong>{o.winnerIds.map(name).join(', ')}</strong></p>}
-      {o.reason && <p className="muted">{reasonText(o.reason)}</p>}
-      {o.scores && (
-        <ul className="list">
-          {Object.entries(o.scores).map(([uid, sc]) => <li key={uid} className="list-item"><span>{name(uid)}</span><span>{sc}</span></li>)}
-        </ul>
-      )}
-      <div className="row">
-        {room.hostUserId === myId ? (
-          <button className="btn btn-primary" onClick={() => s.send('room.rematch', {})}>Chơi lại</button>
-        ) : (
-          <span className="muted small">Chờ chủ phòng mở ván mới…</span>
+      <div className={'outcome-hero' + (isWin ? ' win' : '')}>
+        <p className="outcome-title" role="status">{title}</p>
+        {o.status === 'WIN' && (
+          <p className="outcome-winners">
+            Người thắng: <strong>{o.winnerIds.map(name).join(', ')}</strong>
+          </p>
         )}
-        <button className="btn" onClick={onLobby}>Về sảnh</button>
+        {o.reason && <p className="muted small">{reasonText(o.reason)}</p>}
+      </div>
+      {o.scores && (
+        <>
+          <h3 className="outcome-scores-title">Bảng điểm</h3>
+          <ol className="list outcome-scores">
+            {Object.entries(o.scores)
+              .sort((a, b) => b[1] - a[1])
+              .map(([uid, sc], i) => (
+                <li key={uid} className={'list-item' + (o.winnerIds.includes(uid) ? ' outcome-winner-row' : '') + (uid === myId ? ' is-me' : '')}>
+                  <span className="outcome-rank" aria-label={`Hạng ${i + 1}`}>{i + 1}</span>
+                  <span className="outcome-name">{o.winnerIds.includes(uid) ? '👑 ' : ''}{name(uid)}{uid === myId ? ' (bạn)' : ''}</span>
+                  <strong className="outcome-score">{sc}</strong>
+                </li>
+              ))}
+          </ol>
+        </>
+      )}
+      <div className="outcome-actions">
+        {isHost ? (
+          <>
+            <button className="btn btn-primary" onClick={() => s.send('room.rematch', { instant: true })}>⚡ Chơi ngay ván mới</button>
+            <button className="btn" onClick={() => s.send('room.rematch', { instant: false })}>🪑 Về phòng chờ</button>
+          </>
+        ) : (
+          <div className="outcome-wait">
+            <span className="muted small">⏳ Chờ chủ phòng mở ván mới… (bạn vẫn ở trong phòng)</span>
+          </div>
+        )}
+        <div className="row space-between">
+          <button className="btn btn-ghost btn-small" onClick={() => setHidden(o.matchId)}>👁 Xem lại bàn</button>
+          <button className="btn btn-ghost btn-small" onClick={onLeave}>🚪 Rời phòng</button>
+        </div>
       </div>
     </Modal>
   );

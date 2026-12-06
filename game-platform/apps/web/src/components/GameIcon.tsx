@@ -23,7 +23,7 @@ const SPECS: Record<string, Spec> = {
   davinci: { bg: '#29334c', fg: '#f2d37d', kind: 'text', glyph: '∴' },
   paodekuai: { bg: '#1f6b43', fg: '#fff', kind: 'card', glyph: '7♣' },
   oldmaid: { bg: '#693b31', fg: '#fff', kind: 'card', glyph: 'Q♦', red: true },
-  explodingkittens: { bg: '#962d29', fg: '#fff', kind: 'text', glyph: '🐈' },
+  'exploding-kittens': { bg: '#962d29', fg: '#fff', kind: 'text', glyph: '🐈' },
   mahjong: { bg: '#315c4c', fg: '#f4e5c3', kind: 'piece', glyph: '中' },
   'mahjong-cantonese': { bg: '#315c4c', fg: '#f4e5c3', kind: 'piece', glyph: '發' },
   'mahjong-sichuan': { bg: '#315c4c', fg: '#f4e5c3', kind: 'piece', glyph: '萬' },

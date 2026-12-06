@@ -2,3 +2,14 @@
    depth only. The table is drawn on one canvas, so it gets the board drop shadow (an inset rim
    would paint under canvas content). Selectors start with .gn-embed to beat the renderer's injected <style>, which loads after this file. */
 .gn-embed #mjCanvas { border-radius: var(--gh-radius); box-shadow: var(--gh-shadow-board); }
+/* Chrome around the canvas table (seats and turn are drawn on the canvas): hub status line,
+   claim buttons in hub shape with flat palette colours and no glow, Bỏ qua as the hub outline button. */
+.gn-embed .mj-status { font-size: 15px; font-weight: 600; min-height: 24px; letter-spacing: 0; color: var(--gh-text-muted); }
+.gn-embed .mj-status.mj-status-mine { color: var(--gh-amber); font-weight: 700; }
+.gn-embed .mj-btn { min-height: 48px; border-radius: 14px; letter-spacing: 0; font-family: var(--gh-font); box-shadow: var(--gh-shadow-piece), inset 0 1px 0 rgb(255 255 255 / .2); }
+.gn-embed .mj-btn.pung { background: var(--gh-blue); }
+.gn-embed .mj-btn.kong { background: #2c2a6b; }
+.gn-embed .mj-btn.chow { background: var(--gh-green); }
+.gn-embed .mj-btn.win { background: var(--gh-btn-primary); color: var(--gh-ink); box-shadow: var(--gh-btn-primary-shadow); }
+.gn-embed .mj-btn.pass { background: var(--gh-surface); color: var(--gh-text); border: 1px solid var(--gh-line); }
+.gn-embed .mj-btn:focus-visible { outline: 3px solid var(--gh-amber); outline-offset: 2px; }

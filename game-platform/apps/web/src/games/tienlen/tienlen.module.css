@@ -1,19 +1,71 @@
-/* Tiến lên: green baize under the lamp, red-backed cards. Shared kit in ../_cards. */
+/* Tiến lên: deep jade/emerald baize under the lamp, crimson-backed cards. Shared kit in ../_cards. */
 .theme {
-  --felt: #1f6b43;
-  --felt-deep: #14502f;
-  --accent: #d8352a;
-  --trim: rgb(255 250 240 / 0.12);
+  --felt: #1b5e3c;
+  --felt-deep: #0f3b24;
+  --accent: #8f2929;
+  --trim: rgb(224 192 126 / 0.36);
 }
-.caption { margin: 0; font-size: 13px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; }
+.caption {
+  margin: 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(20 17 15 / 0.55);
+  border: 1px solid rgb(224 192 126 / 0.22);
+  font-size: 12px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  color: #f5eddb;
+}
 .empty {
-  margin: 0; padding: 18px 14px; border-radius: 14px; font-size: 14px; opacity: 0.85;
-  border: 2px dashed rgb(255 250 240 / 0.25);
+  margin: 0;
+  padding: 18px 16px;
+  border-radius: 14px;
+  font-size: 14px;
+  color: rgb(245 237 219 / 0.85);
+  background: rgb(0 0 0 / 0.14);
+  border: 1.5px dashed rgb(224 192 126 / 0.35);
+  box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.22);
 }
 .result { display: grid; gap: 8px; width: 100%; justify-items: center; }
 .ranking {
-  list-style: none; margin: 0; padding: 8px 14px; border-radius: 12px; display: grid; gap: 4px; min-width: 60%;
-  background: rgb(0 0 0 / 0.28); box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.4);
+  list-style: none;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  display: grid;
+  gap: 5px;
+  min-width: 62%;
+  max-width: 340px;
+  background: linear-gradient(180deg, rgb(26 21 18 / 0.78), rgb(14 11 10 / 0.86));
+  border: 1px solid rgb(224 192 126 / 0.32);
+  box-shadow: inset 0 1px 0 rgb(255 250 240 / 0.08), 0 8px 20px rgb(0 0 0 / 0.35);
 }
-.ranking li { display: flex; gap: 10px; align-items: center; }
-.ranking b { min-width: 2em; color: #f2c14e; font-family: Cambria, Georgia, serif; font-variant-numeric: tabular-nums; }
+.ranking li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.ranking b { min-width: 2em; color: #e0c07e; font-family: Cambria, Georgia, serif; font-variant-numeric: tabular-nums; }
+.winner {
+  background: rgb(224 192 126 / 0.16);
+  color: #fffaf0;
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .empty { padding: 14px 12px; font-size: 13px; }
+  .ranking { min-width: 78%; padding: 8px 10px; }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .empty { padding: 10px 12px; font-size: 12px; border-radius: 10px; }
+  .caption { font-size: 11px; padding: 1px 8px; }
+  .ranking { padding: 6px 10px; gap: 3px; min-width: 55%; }
+  .ranking li { font-size: 12px; padding: 2px 6px; }
+}

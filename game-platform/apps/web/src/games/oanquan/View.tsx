@@ -124,12 +124,12 @@ export default function View({ room, myUserId, spectator, publicState, deadline,
     );
   };
 
-  const seat = (seatNo: number) => {
+  const seat = (seatNo: number, posClass?: string) => {
     const c = s.captured[seatNo]!;
     const id = s.players[seatNo]!;
     const active = !s.finished && s.turn === id;
     return (
-      <div className={`${css.seat} ${active ? css.turn : ''}`}>
+      <div className={`${css.seat} ${posClass ?? ''} ${active ? css.turn : ''}`}>
         <div className={css.bowl} aria-hidden>
           <span className={css.bowlIn}>
             <Pebbles n={c.dan} seed={40 + seatNo} max={18} spread={36} />
@@ -164,7 +164,7 @@ export default function View({ room, myUserId, spectator, publicState, deadline,
 
   return (
     <div className={css.wrap}>
-      {seat(1 - mySeat)}
+      {seat(1 - mySeat, css.topSeat)}
       <div className={css.board} role="group" aria-label="Bàn ô ăn quan">
         {quan(leftQ, 'l')}
         <div className={css.rows}>
@@ -173,7 +173,7 @@ export default function View({ room, myUserId, spectator, publicState, deadline,
         </div>
         {quan(rightQ, 'r')}
       </div>
-      {seat(mySeat)}
+      {seat(mySeat, css.bottomSeat)}
       <div role="status" aria-live="polite" className={css.status}>{status}</div>
       {rai && rai.t === 'rai' && !frame && (
         <p className={css.note}>{name(s.players[rai.seat]!)} hết dân, rải 5 sỏi{rai.borrowed ? ` (vay ${rai.borrowed})` : ''}.</p>

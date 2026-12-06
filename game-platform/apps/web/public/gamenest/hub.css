@@ -32,6 +32,9 @@
   --gh-radius-sm: 8px;
   --gh-ease: cubic-bezier(.22, 1, .36, 1);
   --gh-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Primary action button (.btn-primary); themes reuse these for a game's own primary buttons */
+  --gh-btn-primary: linear-gradient(180deg, #f7d47a, var(--gh-amber) 55%, #d9a531);
+  --gh-btn-primary-shadow: var(--gh-shadow-piece), inset 0 1px 0 rgb(255 255 255 / .5);
 
   /* Vendored base variables, re-pointed for the dark room page */
   --bg: transparent;
@@ -69,7 +72,15 @@ body.gn-embed {
   0%, 100% { box-shadow: 0 0 0 2px var(--gh-amber), 0 0 0 2px rgb(242 193 78 / .45); }
   50% { box-shadow: 0 0 0 2px var(--gh-amber), 0 0 0 9px rgb(242 193 78 / 0); }
 }
-.gh-turn { box-shadow: 0 0 0 2px var(--gh-amber); animation: gh-turn-pulse 1.6s ease-in-out infinite; }
+/* Same pulse under the name the older card themes (bigtwo, blackjack, hearts, liarsbar, liarsdice, texas) use */
+@keyframes pcTurn {
+  0%, 100% { box-shadow: 0 0 0 2px var(--gh-amber), 0 0 0 2px rgb(242 193 78 / .45); }
+  50% { box-shadow: 0 0 0 2px var(--gh-amber), 0 0 0 9px rgb(242 193 78 / 0); }
+}
+/* Hooks for renderers that keep their own seat panels: .gh-me = your seat, .gh-turn = whose turn.
+   body.gn-embed beats the per-game theme rules (.gn-embed .x) that give the same panels depth. */
+body.gn-embed .gh-me { box-shadow: inset 0 0 0 1.5px rgb(242 193 78 / .5); }
+.gh-turn, body.gn-embed .gh-turn { border-color: var(--gh-amber); box-shadow: 0 0 0 2px var(--gh-amber); animation: gh-turn-pulse 1.6s ease-in-out infinite; }
 
 /* Seat chips (#stageInfo) and status line (#status), filled by the board renderers */
 .gn-embed .gh-seats {
@@ -100,24 +111,27 @@ body.gn-embed {
   color: var(--sw-ink, #fff); font-size: 12px; font-weight: 800; font-style: normal; flex: none;
 }
 
-.gn-embed .game-status.gh-status {
+.gn-embed .game-status, .gn-embed .gh-status {
   margin: 0; min-height: 24px;
-  font-size: 15px; font-weight: 600; text-align: center;
+  font-size: 15px; font-weight: 600; text-align: center; letter-spacing: 0;
   color: var(--gh-text-muted);
   animation: none;
 }
-.gn-embed .game-status.gh-status.is-mine { color: var(--gh-amber); font-weight: 700; }
-.gn-embed .game-status.gh-status.is-win { color: #8fd19e; font-weight: 700; }
-.gn-embed .game-status.gh-status.is-loss { color: #f0a49b; }
+.gn-embed .gh-status.is-mine, .gn-embed .game-status.my-turn { color: var(--gh-amber); font-weight: 700; }
+.gn-embed .gh-status.is-win, .gn-embed .game-status.winner { color: #8fd19e; font-weight: 700; }
+.gn-embed .gh-status.is-loss { color: #f0a49b; }
 
-/* Buttons inside boards: real buttons, >= 44 px, visible focus */
-.gn-embed .btn { min-height: 44px; letter-spacing: 0; font-family: var(--gh-font); }
+/* Buttons inside boards: real buttons, >= 44 px, visible focus. A bare .btn (or an undefined variant
+   such as .btn-warning) gets the outline look instead of the browser's grey button. */
+.gn-embed .btn { min-height: 44px; letter-spacing: 0; font-family: var(--gh-font); color: var(--gh-text); border: 1px solid var(--gh-line); background: var(--gh-surface); }
 .gn-embed .btn-outline { color: var(--gh-text); border-color: var(--gh-line); background: var(--gh-surface); }
 .gn-embed .btn-outline:hover { border-color: var(--gh-amber); }
 .gn-embed .btn-primary, .gn-embed .btn-accent {
-  background: linear-gradient(180deg, #f7d47a, var(--gh-amber) 55%, #d9a531);
-  color: var(--gh-ink); box-shadow: var(--gh-shadow-piece), inset 0 1px 0 rgb(255 255 255 / .5);
+  background: var(--gh-btn-primary); border-color: transparent;
+  color: var(--gh-ink); box-shadow: var(--gh-btn-primary-shadow);
 }
+/* No hover shimmer (style.css) on the primary button */
+.gn-embed .btn-primary::after { content: none; }
 .gn-embed :focus-visible { outline: 3px solid var(--gh-amber); outline-offset: 2px; }
 
 .gn-embed .toast {
@@ -126,6 +140,6 @@ body.gn-embed {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gh-turn, .gh-seat.is-turn { animation: none; }
+  .gh-turn, body.gn-embed .gh-turn, .gh-seat.is-turn { animation: none; }
   .gn-embed *, .gn-embed *::before, .gn-embed *::after { transition-duration: 0s !important; }
 }

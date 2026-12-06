@@ -3,3 +3,11 @@
    Selectors start with .gn-embed to beat the renderer's injected <style>, which loads after this file. Hover lift (.ek-card:hover) still wins by load order. */
 .gn-embed .ek-card, .gn-embed .ek-fcard, .gn-embed .ek-draw-pile { box-shadow: var(--gh-shadow-piece); }
 .gn-embed .ek-opp { box-shadow: var(--gh-rim); }
+/* Opponents as hub seats: amber ring with the hub pulse on whose turn (replaces the upstream accent pulse). */
+.gn-embed .ek-opp { min-width: 84px; padding: 8px 12px; border: 1px solid var(--gh-line); background: var(--gh-surface); }
+.gn-embed .ek-opp .name { font-size: 14px; color: var(--gh-text); }
+.gn-embed .ek-opp.active { border-color: transparent; background: rgb(242 193 78 / .12); box-shadow: 0 0 0 2px var(--gh-amber); animation: gh-turn-pulse 1.6s ease-in-out infinite; }
+.gn-embed .ek-status, .gn-embed .ek-action-log { font-size: 15px; font-weight: 600; min-height: 24px; color: var(--gh-text-muted); }
+.gn-embed .ek-discard { border-color: var(--gh-line); }
+.gn-embed .ek-actions .btn { min-width: 140px; }
+@media (prefers-reduced-motion: reduce) { .gn-embed .ek-opp.active { animation: none; } }

@@ -20,6 +20,6 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
   "routes": [{ "pattern": "game.langbeo.click", "custom_domain": true }],
   // Production origin only; local dev overrides it in .dev.vars.
-  "vars": { "ALLOWED_ORIGINS": "https://game.langbeo.click", "MAIL_FROM": "Cổng Game Làng Béo <no-reply@langbeo.click>" }
+  "vars": { "ALLOWED_ORIGINS": "https://game.langbeo.click", "MAIL_FROM": "Cổng Game Làng Béo <no-reply@langbeo.click>", "GUEST_ENABLED": "0" }
   // secrets: TICKET_SECRET, SESSION_SECRET (wrangler secret put / .dev.vars)
 }

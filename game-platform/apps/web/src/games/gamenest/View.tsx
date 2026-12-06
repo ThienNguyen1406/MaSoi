@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type { GameViewProps } from '../types';
+import styles from './gamenest.module.css';
 
 /** Public/private state shapes produced by the GameNest adapter (packages/shared/src/games/gamenest/adapter.ts). */
 interface GnPublic { players: string[]; view: unknown }
@@ -46,20 +47,19 @@ export default function GameNestView({ room, publicState, privateState, deadline
   }, [ready, publicState, privateState, room.players, deadline, clockOffset]);
 
   return (
-    <iframe
-      ref={frame}
-      src={`/gamenest/play.html?game=${encodeURIComponent(room.gameCode)}`}
-      title="Bàn chơi"
-      // Transparent, no box: the board lies on the room page. colorScheme must match the page (dark) or the
-      // browser paints an opaque backdrop. Height fills a phone screen under the room bar, capped on desktop.
-      style={{
-        width: '100%',
-        height: 'clamp(460px, calc(100dvh - 150px), 820px)',
-        border: 0,
-        background: 'transparent',
-        colorScheme: 'dark',
-        display: 'block',
-      }}
-    />
+    <div className={styles.wrapper}>
+      {!ready && (
+        <div className={styles.loading} aria-live="polite">
+          <span className={styles.spinner} aria-hidden="true" />
+          <span>Đang tải bàn chơi…</span>
+        </div>
+      )}
+      <iframe
+        ref={frame}
+        src={`/gamenest/play.html?game=${encodeURIComponent(room.gameCode)}`}
+        title="Bàn chơi"
+        className={`${styles.frame} ${ready ? styles.frameReady : ''}`}
+      />
+    </div>
   );
 }

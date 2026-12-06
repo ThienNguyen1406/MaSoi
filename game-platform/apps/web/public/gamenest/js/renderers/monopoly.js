@@ -946,9 +946,15 @@
     for (var p = 0; p < (st._playerCount || 0); p++) {
       var chip = document.createElement('div');
       var elim = st.eliminated && st.eliminated[p];
-      chip.style.cssText = 'padding:3px 10px;border-radius:12px;background:' + PLAYER_COLORS[p] + '22;border:1px solid ' + PLAYER_COLORS[p] + ';color:#333;' + (elim ? 'opacity:0.4;text-decoration:line-through;' : '');
-      chip.textContent = (p + 1) + '·' + nameOf(p) + ' ' + money(st.cash[p] || 0);
-      if (p === playerIndex) chip.style.fontWeight = '700';
+      // Game Hub: hub seat chip (hub.css .gh-seat) with a colour swatch, your seat marked, whose turn pulsing
+      chip.className = 'gh-seat' + (elim ? ' is-out' : '') + (!elim && (winnerIdx === null || winnerIdx === undefined) && st.currentPlayer === p ? ' is-turn' : '');
+      [['gh-swatch', String(p + 1)], ['gh-seat-name', nameOf(p)], p === playerIndex ? ['gh-seat-me', '(Bạn)'] : null, ['gh-seat-extra', money(st.cash[p] || 0)]].forEach(function (part) {
+        if (!part) return;
+        var el = document.createElement(part[0] === 'gh-swatch' ? 'i' : 'span');
+        el.className = part[0]; el.textContent = part[1];
+        if (part[0] === 'gh-swatch') { el.setAttribute('aria-hidden', 'true'); el.style.setProperty('--sw', PLAYER_COLORS[p]); }
+        chip.appendChild(el);
+      });
       legend.appendChild(chip);
     }
   }

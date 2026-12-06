@@ -1,3 +1,13 @@
 /* Game Hub depth for pool, see docs/GAME-UI.md. The table is a canvas redrawn every frame: static box-shadow only, never filter. */
 .gn-embed .pool-canvas { box-shadow: var(--gh-shadow-board); }
 .gn-embed .pool-seat:not(.pool-seat--active), .gn-embed .pool-panel { box-shadow: var(--gh-shadow-piece); }
+/* HUD in the hub look: amber ring with the hub pulse on whose shot, status pill like the hub status line,
+   shoot / place buttons as the hub primary. */
+.gn-embed .pool-seat { border: 1px solid var(--gh-line); background: var(--gh-surface); }
+.gn-embed .pool-seat--active { border-color: transparent; background: rgb(242 193 78 / .12); box-shadow: 0 0 0 2px var(--gh-amber); animation: gh-turn-pulse 1.6s ease-in-out infinite; }
+.gn-embed .pool-seat-name { color: var(--gh-text); }
+.gn-embed .pool-status-pill { font-weight: 600; color: var(--gh-text-muted); background: var(--gh-surface); border-color: var(--gh-line); }
+.gn-embed .pool-status-pill--mine { color: var(--gh-amber); font-weight: 700; background: rgb(242 193 78 / .12); border-color: rgb(242 193 78 / .55); }
+.gn-embed .pool-btn { border-radius: 12px; background: var(--gh-btn-primary); color: var(--gh-ink); box-shadow: var(--gh-btn-primary-shadow); font-family: var(--gh-font); }
+.gn-embed .pool-btn:focus-visible { outline: 3px solid var(--gh-amber); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .gn-embed .pool-seat--active { animation: none; } }

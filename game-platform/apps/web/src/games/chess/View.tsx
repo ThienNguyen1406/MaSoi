@@ -97,7 +97,7 @@ export default function View({ room, myUserId, spectator, publicState, clockOffs
   const top = flipped ? 'white' : 'black';
   const bottom = flipped ? 'black' : 'white';
 
-  const seat = (side: 'white' | 'black') => {
+  const seat = (side: 'white' | 'black', posClass?: string) => {
     const c = side === 'white' ? 'w' : 'b';
     const active = !ps.result && ps.turn === c;
     const ms = remaining(side);
@@ -105,7 +105,7 @@ export default function View({ room, myUserId, spectator, publicState, clockOffs
     const taken = takenFrom(c === 'w' ? 'b' : 'w');
     const id = ps.players[side];
     return (
-      <div className={`${css.seat} ${active ? css.turn : ''}`}>
+      <div className={`${css.seat} ${posClass ?? ''} ${active ? css.turn : ''}`}>
         <span className={`${css.badge} ${c === 'w' ? css.whitePiece : css.blackPiece}`} aria-hidden>{glyph('k')}</span>
         <div className={css.who}>
           <span className={css.name}>
@@ -146,7 +146,7 @@ export default function View({ room, myUserId, spectator, publicState, clockOffs
   return (
     <div className={css.wrap}>
       <div className={css.main}>
-        {seat(top)}
+        {seat(top, css.topSeat)}
         <div className={css.frame}>
           <div className={css.board} role="grid" aria-label="Bàn cờ vua">
             {ranks.map((r) =>
@@ -206,7 +206,7 @@ export default function View({ room, myUserId, spectator, publicState, clockOffs
             </div>
           )}
         </div>
-        {seat(bottom)}
+        {seat(bottom, css.bottomSeat)}
         <div role="status" aria-live="polite" className={css.status}>{status}</div>
       </div>
 

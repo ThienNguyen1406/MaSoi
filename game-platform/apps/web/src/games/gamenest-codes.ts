@@ -2,7 +2,7 @@
 export const GAMENEST_CODES = [
   'chinesechess', 'go9', 'checkers', 'reversi', 'connect4', 'battleship',
   'blackjack', 'texas', 'liarsdice', 'liarsbar', 'bigtwo', 'hearts',
-  'undercover', 'numberbomb', 'truthdare', 'flightchess',
+  'undercover', 'numberbomb', 'truthdare',
   'game2048', 'minesweeper', 'sudoku', 'sheeptile', 'twentyfour',
   'davinci', 'doudizhu', 'drawguess', 'exploding-kittens', 'mahjong-cantonese', 'mahjong-sichuan',
   'monopoly', 'oldmaid', 'paodekuai', 'pool', 'quizrace', 'rummikub', 'sanguo', 'snakebattle',

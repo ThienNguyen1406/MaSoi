@@ -116,8 +116,9 @@ export default function View({ room, myUserId, spectator, publicState, privateSt
   return (
     <div className={styles.table}>
       <div className={styles.tableHeader}>
-        <span className={styles.direction} aria-label={s.direction === 1 ? 'Chiều đánh: xuôi' : 'Chiều đánh: ngược'}>
-          {s.direction === 1 ? '↻' : '↺'} {s.direction === 1 ? 'Xuôi' : 'Ngược'}
+        <span className={cx(styles.direction, s.direction === 1 ? styles.dirCw : styles.dirCcw)} aria-label={s.direction === 1 ? 'Chiều đánh: xuôi' : 'Chiều đánh: ngược'}>
+          <span className={styles.dirIcon} aria-hidden>{s.direction === 1 ? '↻' : '↺'}</span>
+          <span>{s.direction === 1 ? 'Xuôi chiều' : 'Ngược chiều'}</span>
         </span>
         <button type="button" className={cx(styles.btn, styles.btnGhost, styles.btnSm)} aria-pressed={sound} onClick={toggleSound}
           aria-label={sound ? 'Tắt âm thanh' : 'Bật âm thanh'} title={sound ? 'Tắt âm thanh' : 'Bật âm thanh'}>

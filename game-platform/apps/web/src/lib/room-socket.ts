@@ -5,6 +5,7 @@ import { api, ApiError } from './api';
 
 export type ConnStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
 export interface ChatMsg { id: string; channel: string; userId: string; displayName: string; text: string; at: number }
+export interface ReactionMsg { id: string; userId: string; displayName: string; emoji: string; at: number }
 export interface RoomError { code: string; message: string; at: number }
 
 export interface RoomSocketState {
@@ -17,6 +18,7 @@ export interface RoomSocketState {
   deadline: number | null;
   clockOffset: number;
   chat: ChatMsg[];
+  reactions: ReactionMsg[];
   outcome: (GameOutcome & { matchId: string }) | null;
   /** Last action rejection / game error; `at` changes on every new error so the page can toast it. */
   lastError: RoomError | null;
@@ -26,7 +28,7 @@ export interface RoomSocketState {
 
 const initial: RoomSocketState = {
   status: 'connecting', room: null, you: null, matchId: null, publicState: null, privateState: null,
-  deadline: null, clockOffset: 0, chat: [], outcome: null, lastError: null, fatal: null,
+  deadline: null, clockOffset: 0, chat: [], reactions: [], outcome: null, lastError: null, fatal: null,
 };
 
 const MAX_CHAT = 200;
@@ -66,6 +68,8 @@ export function applyMessage(s: RoomSocketState, m: ServerMessage, lastVersion: 
     case 'chat.message':
       if (s.chat.some((c) => c.id === m.payload.id)) return base;
       return { ...base, chat: [...s.chat, m.payload].slice(-MAX_CHAT) };
+    case 'room.reaction':
+      return { ...base, reactions: [...s.reactions, m.payload].slice(-8) };
     case 'game.action_rejected':
     case 'game.error':
       return { ...base, lastError: { code: m.payload.code, message: m.payload.message, at: now } };

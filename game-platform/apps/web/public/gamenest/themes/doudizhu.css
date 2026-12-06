@@ -7,3 +7,9 @@
 /* Re-state style.css lift so selected / hovered cards still rise above the rest. */
 .gn-embed #ddzWrap .pc-card.is-selected { box-shadow: var(--ge-shadow-lift); }
 @media (hover: hover) { .gn-embed #ddzWrap .pc-selectable:not(.is-selected):hover { box-shadow: var(--ge-shadow-lift); } }
+/* Opponents: amber ring with the hub pulse on whose turn (upstream: accent border + one pulse). */
+.gn-embed #ddzOpponents > div.is-active-turn { border: 1px solid transparent; background: rgb(242 193 78 / .12) !important; box-shadow: 0 0 0 2px var(--gh-amber); animation: gh-turn-pulse 1.6s ease-in-out infinite; }
+/* Turn timer track was light grey (#eee, inline) on the dark page */
+.gn-embed #ddzPlayArea div:has(> #ddzTimeBar) { background: rgb(255 250 240 / .14) !important; }
+.gn-embed #ddzActions .btn { min-width: 96px !important; }
+@media (prefers-reduced-motion: reduce) { .gn-embed #ddzOpponents > div.is-active-turn { animation: none; } }

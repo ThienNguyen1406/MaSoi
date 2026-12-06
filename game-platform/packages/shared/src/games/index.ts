@@ -7,11 +7,12 @@ import { tienlen } from './tienlen/index';
 import { phom } from './phom/index';
 import { maubinh } from './maubinh/index';
 import { oanquan } from './oanquan/index';
+import { flightchess } from './flightchess/index';
 import { GAMENEST_GAMES } from './gamenest/index';
 import { GAMEHUB24_GAMES } from './gamehub24/index';
 
 export const GAMES: Record<string, GameEngine> = {
-  caro, uno, chess, werewolf, tienlen, phom, maubinh, oanquan,
+  caro, uno, chess, werewolf, tienlen, phom, maubinh, oanquan, flightchess,
   ...GAMENEST_GAMES,
   ...GAMEHUB24_GAMES,
 };

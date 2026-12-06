@@ -5,20 +5,20 @@ import * as db from '../lib/db';
 import { fail, newId } from '../lib/http';
 import { signTicket, TICKET_TTL_SECONDS } from '../lib/ticket';
 import { page, parseCursor, route } from './core';
-import { createRoomBody, joinTicketBody, roomSettingsBody } from './schemas';
+import { createRoomBody, joinTicketBody, quickMatchBody, roomSettingsBody } from './schemas';
 
 const ROOM_TTL_MS = 2 * 3600 * 1000;
 const MAX_HOSTED_ROOMS = 3;
-const CLOSED = new Set(['FINISHED', 'CANCELLED', 'EXPIRED']);
+const CLOSED = new Set(['CANCELLED', 'EXPIRED']);
 /** No 0/O, 1/I. 32 symbols, so `byte % 32` is unbiased. */
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export const newRoomCode = (): string => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => ROOM_CODE_ALPHABET[b % 32]).join('');
 
 const stub = (env: Env, roomId: string) => env.GAME_ROOM.get(env.GAME_ROOM.idFromName(roomId));
-const callRoom = (env: Env, roomId: string, path: string, body?: unknown) =>
+export const callRoom = (env: Env, roomId: string, path: string, body?: unknown) =>
   stub(env, roomId).fetch(`https://room/${path}`, body === undefined ? { method: 'GET' } : { method: 'POST', body: JSON.stringify(body) });
-const relay = (status: number, text: string) => new Response(text, { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+export const relay = (status: number, text: string) => new Response(text, { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
 function checkSettings(engine: GameEngine, maxPlayers: number, raw: unknown): Record<string, unknown> {
   const { minPlayers, maxPlayers: max } = engine.meta;
@@ -39,34 +39,60 @@ async function enabledEngine(d1: D1Database, code: string): Promise<GameEngine> 
 
 const roomOr404 = async (d1: D1Database, id: string) => (await db.getRoom(d1, id)) ?? fail(404, 'ROOM_NOT_FOUND', 'Không tìm thấy phòng');
 
+async function createRoomRecord(
+  env: Env,
+  user: { id: string; displayName: string },
+  gameCode: string,
+  visibility: 'PUBLIC' | 'PRIVATE',
+  maxPlayers: number,
+  settings: Record<string, unknown>,
+  now: number,
+  requestId: string,
+) {
+  if ((await db.countHostedRooms(env.DB, user.id, now)) >= MAX_HOSTED_ROOMS)
+    fail(409, 'TOO_MANY_ROOMS', `Bạn chỉ được mở tối đa ${MAX_HOSTED_ROOMS} phòng cùng lúc`);
+
+  const roomId = newId('r_');
+  let roomCode = '';
+  for (let attempt = 0; ; attempt++) {
+    roomCode = newRoomCode();
+    try {
+      await db.insertRoom(env.DB, { id: roomId, code: roomCode, gameCode, hostUserId: user.id, visibility, maxPlayers, settings, expiresAt: now + ROOM_TTL_MS }, now);
+      break;
+    } catch (e) {
+      if (!db.isUniqueError(e) || attempt >= 4) throw e;
+    }
+  }
+
+  const init = { roomId, roomCode, gameCode, hostUserId: user.id, hostName: user.displayName, visibility, maxPlayers, settings };
+  const res = await callRoom(env, roomId, 'init', init).catch((e: unknown) => (console.error(JSON.stringify({ level: 'error', requestId, roomId, msg: String(e) })), null));
+  if (!res?.ok) {
+    await db.setRoomStatus(env.DB, roomId, 'CANCELLED', now);
+    fail(503, 'ROOM_INIT_FAILED', 'Không tạo được phòng, thử lại sau');
+  }
+  return { roomId, roomCode, status: 'WAITING' as const };
+}
+
 export const roomRoutes = [
   route('POST', '/rooms', { auth: 'user', body: createRoomBody }, async (c) => {
     const u = requireUser(c.user);
     await assertNotBanned(c.env.DB, u.id, c.now);
     const engine = await enabledEngine(c.env.DB, c.body.gameCode);
     const settings = checkSettings(engine, c.body.maxPlayers, c.body.settings);
-    if ((await db.countHostedRooms(c.env.DB, u.id, c.now)) >= MAX_HOSTED_ROOMS)
-      fail(409, 'TOO_MANY_ROOMS', `Bạn chỉ được mở tối đa ${MAX_HOSTED_ROOMS} phòng cùng lúc`);
+    return createRoomRecord(c.env, u, c.body.gameCode, c.body.visibility, c.body.maxPlayers, settings, c.now, c.requestId);
+  }),
 
-    const roomId = newId('r_');
-    let roomCode = '';
-    for (let attempt = 0; ; attempt++) {
-      roomCode = newRoomCode();
-      try {
-        await db.insertRoom(c.env.DB, { id: roomId, code: roomCode, gameCode: c.body.gameCode, hostUserId: u.id, visibility: c.body.visibility, maxPlayers: c.body.maxPlayers, settings, expiresAt: c.now + ROOM_TTL_MS }, c.now);
-        break;
-      } catch (e) {
-        if (!db.isUniqueError(e) || attempt >= 4) throw e;
-      }
-    }
-
-    const init = { roomId, roomCode, gameCode: c.body.gameCode, hostUserId: u.id, hostName: u.displayName, visibility: c.body.visibility, maxPlayers: c.body.maxPlayers, settings };
-    const res = await callRoom(c.env, roomId, 'init', init).catch((e: unknown) => (console.error(JSON.stringify({ level: 'error', requestId: c.requestId, roomId, msg: String(e) })), null));
-    if (!res?.ok) {
-      await db.setRoomStatus(c.env.DB, roomId, 'CANCELLED', c.now);
-      fail(503, 'ROOM_INIT_FAILED', 'Không tạo được phòng, thử lại sau');
-    }
-    return { roomId, roomCode, status: 'WAITING' };
+  route('POST', '/rooms/quick-match', { auth: 'user', body: quickMatchBody }, async (c) => {
+    const u = requireUser(c.user);
+    await assertNotBanned(c.env.DB, u.id, c.now);
+    const engine = await enabledEngine(c.env.DB, c.body.gameCode);
+    const open = await db.listPublicRooms(c.env.DB, c.body.gameCode, { t: Number.MAX_SAFE_INTEGER, id: '' }, c.now, 10);
+    const candidate = open.results.find((r) => Number(r.playerCount) < Number(r.maxPlayers));
+    if (candidate) return { roomId: candidate.roomId, roomCode: String(candidate.roomCode ?? ''), created: false };
+    const maxPlayers = Math.min(engine.meta.maxPlayers, Math.max(engine.meta.minPlayers, 4));
+    const settings = checkSettings(engine, maxPlayers, {});
+    const created = await createRoomRecord(c.env, u, c.body.gameCode, 'PUBLIC', maxPlayers, settings, c.now, c.requestId);
+    return { roomId: created.roomId, roomCode: created.roomCode, created: true };
   }),
 
   route('GET', '/rooms', { auth: 'none' }, async (c) => {

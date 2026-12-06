@@ -5,6 +5,10 @@ import { cached, page, parseCursor, route } from './core';
 import { reportBody } from './schemas';
 
 export const socialRoutes = [
+  route('GET', '/features', { auth: 'none' }, async (c) => ({
+    guestEnabled: c.env.GUEST_ENABLED !== '0',
+  })),
+
   route('GET', '/games', { auth: 'none' }, async (c) => {
     const rows = await db.listGames(c.env.DB);
     return cached({ items: rows.results.map(({ enabled: _e, ...g }) => g) });

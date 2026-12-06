@@ -17,6 +17,7 @@ export const createRoomBody = z.object({
   maxPlayers: z.number().int(),
   settings,
 });
+export const quickMatchBody = z.object({ gameCode: z.string().max(32) });
 export const roomSettingsBody = z.object({ settings, maxPlayers: z.number().int().optional() });
 export const joinTicketBody = z.object({ asSpectator: z.boolean().optional() }).default({});
 
@@ -32,6 +33,7 @@ export const reportPatchBody = z.object({ status: reportStatus });
 export const banBody = z.object({ reason: trimmed(1, 200), days: z.number().int().min(1).max(3650).optional() });
 export const gamePatchBody = z.object({ enabled: z.boolean() });
 export const adminUserQuery = z.string().trim().min(1).max(30).optional();
+export const purgeGuestsBody = z.object({ expiredOnly: z.boolean().default(true) });
 export const forgotPasswordBody = z.object({ login: z.string().trim().min(3).max(254) });
 export const resetPasswordBody = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'Link không hợp lệ'), password });
 export const profilePatchBody = z.object({

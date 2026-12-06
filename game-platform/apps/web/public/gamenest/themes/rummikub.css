@@ -3,3 +3,13 @@
 .gn-embed .rk-hand-wrap { box-shadow: var(--gh-rim), var(--gh-shadow-board); }
 /* :not(.selected) keeps the lifted gold selection shadow */
 .gn-embed .rk-tile:not(.selected) { box-shadow: 0 3px 0 #cdbf9f, var(--gh-shadow-piece); }
+/* Opponent pills = hub seat chips; amber ring with the hub pulse on whose turn; hub status line. */
+.gn-embed .rk-opp { min-height: 34px; background: var(--gh-surface); border-color: var(--gh-line); }
+.gn-embed .rk-opp .rk-opp-name { font-size: 14px; color: var(--gh-text); }
+.gn-embed .rk-opp.active { border-color: transparent; background: rgb(242 193 78 / .12); box-shadow: 0 0 0 2px var(--gh-amber); animation: gh-turn-pulse 1.6s ease-in-out infinite; }
+.gn-embed .rk-opp .rk-opp-badge { color: var(--gh-amber); }
+.gn-embed .rk-status { font-size: 15px; font-weight: 600; min-height: 24px; color: var(--gh-text-muted); }
+.gn-embed .rk-status.mine { color: var(--gh-amber); font-weight: 700; }
+/* The renderer shrinks Sắp xếp to 36 px inline */
+.gn-embed #rkSortBtn { min-height: 44px !important; }
+@media (prefers-reduced-motion: reduce) { .gn-embed .rk-opp.active { animation: none; } }

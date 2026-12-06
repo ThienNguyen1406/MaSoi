@@ -17,7 +17,7 @@ npm run dev                   # wrangler dev, http://localhost:8787
 
 Phát triển giao diện có hot reload: để `npm run dev` chạy, mở thêm `npm run dev:web` (http://localhost:3000, /api được proxy sang :8787; đặt `NEXT_PUBLIC_WS_ORIGIN=http://localhost:8787` để WebSocket nối thẳng).
 
-Secrets local nằm trong `apps/server/.dev.vars` (không commit): `TICKET_SECRET`, `SESSION_SECRET`.
+Secrets local nằm trong `apps/server/.dev.vars` (không commit): `TICKET_SECRET`, `SESSION_SECRET`. Muốn bật lại tài khoản khách khi dev: thêm `GUEST_ENABLED=1` (production mặc định `0` trong `wrangler.jsonc`).
 
 ## Kiểm tra
 

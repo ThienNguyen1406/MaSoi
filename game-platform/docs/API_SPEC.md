@@ -175,6 +175,9 @@ Password reset (public):
 - `POST /auth/link-guest` also takes an optional `email`.
 
 - `DELETE /admin/users/:id/avatar`: removes a user's avatar (audited as `user.avatar_remove`).
+- `DELETE /admin/users/:id`: soft-delete a user (sets `deleted_at`, revokes sessions). Cannot delete self or another `ADMIN`. Audited as `user.delete`.
+- `POST /admin/purge-guests` body `{ expiredOnly?: boolean }` (default `true`): bulk soft-delete guest accounts; `expiredOnly` uses `guest_accounts.guest_expires_at`. Returns `{ ok, count }`. Audited as `users.purge_guests`.
+- `GET /features` → `{ guestEnabled }` (`GUEST_ENABLED` worker var, `"0"` = off).
 
 Own profile (UI `/profile/`):
 - `GET /users/me/profile` → `{ profile: { id, username, email, accountType, role, displayName, avatarKey, bio } }`
@@ -185,7 +188,7 @@ Own profile (UI `/profile/`):
 - `GET /avatars/:userId/:file`: public, `immutable` cache (a new upload gets a new key), `content-security-policy: default-src 'none'; sandbox`.
 - `/users/me` and the session user now include `avatarKey`.
 
-The dashboard UI is `/admin/` in `apps/web` (link shown in the header to ADMIN users only).
+The dashboard UI is under `/admin/` in `apps/web` — one static page per section (`/admin/`, `/admin/games/`, `/admin/users/`, `/admin/rooms/`, `/admin/matches/`, `/admin/reports/`). Link in the header for ADMIN users only. Old `#hash` URLs redirect once to the matching path.
 
 Require admin role and audit every mutation. Never trust a role sent by client.
 

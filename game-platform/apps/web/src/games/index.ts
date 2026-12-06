@@ -28,6 +28,7 @@ export const GAME_VIEWS: Record<string, ComponentType<GameViewProps>> = {
   phom: dyn(() => import('./phom/View')),
   maubinh: dyn(() => import('./maubinh/View')),
   oanquan: dyn(() => import('./oanquan/View')),
+  flightchess: dyn(() => import('./flightchess/View')),
   ...Object.fromEntries(GAMENEST_CODES.map((c) => [c, GameNestView])),
   ...Object.fromEntries(GAMEHUB24_CODES.map((c) => [c, GameHub24View])),
 };

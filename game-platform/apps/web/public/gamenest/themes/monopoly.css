@@ -3,4 +3,7 @@
    Selectors start with .gn-embed to beat the renderer's injected <style>, which loads after this file. */
 /* !important: the renderer sets its own box-shadow inline on the canvas. */
 .gn-embed canvas { box-shadow: var(--gh-shadow-board) !important; }
-.gn-embed #mono-legend > div { box-shadow: var(--gh-shadow-piece); }
+/* Player legend = hub seat chips (renderer builds .gh-seat, see hub.css). Cash line: the renderer's inline
+   dark brown is unreadable on the dark room page. */
+.gn-embed #mono-legend { gap: 8px !important; }
+.gn-embed #mono-panel > div:first-child { color: var(--gh-amber) !important; }

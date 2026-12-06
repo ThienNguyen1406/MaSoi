@@ -1,3 +1,12 @@
 /* Game Hub depth for snakebattle, see docs/GAME-UI.md. The board is a canvas redrawn every frame: static box-shadow only, never filter. */
 .gn-embed .sb-canvas { box-shadow: var(--gh-shadow-board); }
 .gn-embed .sb-pad button:not(:active) { box-shadow: var(--gh-shadow-piece); }
+/* Player chips = hub seat chips (white upstream pills on the dark page), you in amber; hub status line;
+   d-pad keys as warm surface keys. Simultaneous play: no turn ring. */
+.gn-embed .sb-player { min-height: 34px; padding: 4px 12px 4px 8px; gap: 7px; border-radius: 999px; background: var(--gh-surface); border: 1px solid var(--gh-line); color: var(--gh-text); font-size: 14px; font-weight: 600; }
+.gn-embed .sb-player i { width: 14px; height: 14px; box-shadow: 0 1px 0 rgb(0 0 0 / .35); }
+.gn-embed .sb-player.sb-self { color: var(--gh-amber); font-weight: 700; border-color: rgb(242 193 78 / .55); box-shadow: none; }
+.gn-embed .sb-status { font-size: 15px; font-weight: 600; min-height: 24px; color: var(--gh-text-muted); }
+.gn-embed .sb-pad button { background: var(--gh-surface); color: var(--gh-cream); border: 1px solid var(--gh-line); }
+.gn-embed .sb-pad button:active { background: rgb(242 193 78 / .2); }
+.gn-embed .sb-pad button:focus-visible { outline: 3px solid var(--gh-amber); outline-offset: 2px; }

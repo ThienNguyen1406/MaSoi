@@ -57,6 +57,7 @@ export const authRoutes = [
   }),
 
   route('POST', '/auth/guest', { auth: 'none', body: guestBody, ipLimit: AUTH_IP_LIMIT }, async (c) => {
+    if (c.env.GUEST_ENABLED === '0') fail(403, 'GUEST_DISABLED', 'Tài khoản khách đã tắt. Hãy đăng ký tài khoản.');
     const id = newId('u_');
     const { stmt, cookie } = await newSession(c, id);
     const user = { id, username: `guest_${randomHex(6)}`, passwordHash: null, accountType: 'GUEST' as const, displayName: c.body.displayName };

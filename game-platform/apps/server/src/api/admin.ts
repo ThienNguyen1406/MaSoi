@@ -4,7 +4,8 @@ import * as db from '../lib/db';
 import { ADMIN_RESET_TTL_MS, issueReset, mailReset } from '../lib/password-reset';
 import { fail, newId } from '../lib/http';
 import { page, parseCursor, route, validate } from './core';
-import { adminUserQuery, banBody, gamePatchBody, reportPatchBody, reportStatus } from './schemas';
+import { callRoom, relay } from './rooms';
+import { adminUserQuery, banBody, gamePatchBody, purgeGuestsBody, reportPatchBody, reportStatus } from './schemas';
 
 const PAGE = 50;
 
@@ -37,6 +38,27 @@ export const adminRoutes = [
       db.audit(c.env.DB, newId('al_'), a.id, 'user.ban', 'user', userId, { banId, reason: c.body.reason, endsAt }, c.now),
     ]);
     return { ok: true, banId, endsAt };
+  }),
+
+  route('POST', '/admin/purge-guests', { auth: 'admin', body: purgeGuestsBody }, async (c) => {
+    const a = requireAdmin(c.user);
+    const count = await db.purgeGuestUsers(c.env.DB, c.now, c.body.expiredOnly);
+    await db.audit(c.env.DB, newId('al_'), a.id, 'users.purge_guests', 'users', 'guest', { count, expiredOnly: c.body.expiredOnly }, c.now).run();
+    return { ok: true, count };
+  }),
+
+  route('DELETE', '/admin/users/:id', { auth: 'admin' }, async (c) => {
+    const a = requireAdmin(c.user);
+    const userId = c.params.id!;
+    if (userId === a.id) fail(400, 'CANNOT_DELETE_SELF', 'Không thể xóa chính mình');
+    const u = (await db.findUserById(c.env.DB, userId)) ?? fail(404, 'USER_NOT_FOUND', 'Không tìm thấy người dùng');
+    if (u.role === 'ADMIN') fail(400, 'CANNOT_DELETE_ADMIN', 'Không thể xóa tài khoản quản trị');
+    const [r] = await c.env.DB.batch([
+      ...db.softDeleteUser(c.env.DB, userId, c.now),
+      db.audit(c.env.DB, newId('al_'), a.id, 'user.delete', 'user', userId, { accountType: u.accountType }, c.now),
+    ]);
+    if (!r?.meta.changes) fail(404, 'USER_NOT_FOUND', 'Không tìm thấy người dùng');
+    return { ok: true };
   }),
 
   route('POST', '/admin/users/:id/unban', { auth: 'admin' }, async (c) => {
@@ -89,6 +111,14 @@ export const adminRoutes = [
   }),
 
   route('GET', '/admin/rooms', { auth: 'admin' }, async (c) => ({ items: (await db.adminListActiveRooms(c.env.DB, c.now)).results })),
+
+  route('POST', '/admin/rooms/:id/close', { auth: 'admin' }, async (c) => {
+    const a = requireAdmin(c.user);
+    const res = await callRoom(c.env, c.params.id!, 'close', {});
+    if (!res.ok) return relay(res.status, await res.text());
+    await db.audit(c.env.DB, newId('al_'), a.id, 'room.close', 'room', c.params.id!, {}, c.now).run();
+    return { ok: true };
+  }),
 
   route('GET', '/admin/matches', { auth: 'admin' }, async (c) => {
     const rows = await db.adminListMatches(c.env.DB, parseCursor(c.url.searchParams.get('cursor')), PAGE + 1);

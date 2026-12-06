@@ -13,9 +13,10 @@ export type ClientMessage =
   | { v: 1; requestId: string; type: 'room.ready'; payload: { ready: boolean } }
   | { v: 1; requestId: string; type: 'room.start'; payload: Record<string, never> }
   | { v: 1; requestId: string; type: 'room.leave'; payload: Record<string, never> }
-  | { v: 1; requestId: string; type: 'room.rematch'; payload: Record<string, never> }
+  | { v: 1; requestId: string; type: 'room.rematch'; payload: { instant?: boolean } }
   | { v: 1; requestId: string; type: 'game.action'; payload: { action: unknown }; clientStateVersion?: number }
   | { v: 1; requestId: string; type: 'chat.send'; payload: { text: string; channel?: string } }
+  | { v: 1; requestId: string; type: 'room.reaction'; payload: { emoji: string } }
   | { v: 1; requestId: string; type: 'ping'; payload: Record<string, never> };
 
 // ---------- server -> client ----------
@@ -57,6 +58,7 @@ export type ServerMessage =
   | (Envelope & { type: 'game.action_rejected'; payload: { requestId: string; code: string; message: string } })
   | (Envelope & { type: 'match.finished'; payload: { matchId: string; outcome: import('./engine').GameOutcome } })
   | (Envelope & { type: 'chat.message'; payload: { id: string; channel: string; userId: string; displayName: string; text: string; at: number } })
+  | (Envelope & { type: 'room.reaction'; payload: { id: string; userId: string; displayName: string; emoji: string; at: number } })
   | (Envelope & { type: 'game.error'; payload: { code: string; message: string; requestId?: string } })
   | (Envelope & { type: 'pong'; payload: Record<string, never> })
   | (Envelope & { type: 'room.closed'; payload: { reason: string } });

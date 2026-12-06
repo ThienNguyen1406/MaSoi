@@ -66,10 +66,10 @@ export default function View({ room, myUserId, spectator, publicState, deadline,
     status = myTurn ? <b>Lượt của bạn — đánh một nước</b> : <>Đang chờ <b style={ink(s.turn)}>{name(s.turn)}</b>…</>;
   }
 
-  const seat = (id: string) => {
+  const seat = (id: string, posClass?: string) => {
     const active = !s.finished && s.turn === id;
     return (
-      <div className={`${css.seat} ${active ? css.turn : ''}`}>
+      <div className={`${css.seat} ${posClass ?? ''} ${active ? css.turn : ''}`}>
         <span className={css.seatMark}><Mark m={mark(id)} /></span>
         <span className={css.name}>{name(id)}</span>
         {id === myUserId && <span className={css.you}>bạn</span>}
@@ -83,7 +83,7 @@ export default function View({ room, myUserId, spectator, publicState, deadline,
 
   return (
     <div className={css.wrap} style={{ '--n': s.size } as React.CSSProperties}>
-      {seat(topId)}
+      {seat(topId, css.topSeat)}
       <div role="status" aria-live="polite" className={css.status}>{status}</div>
       <div ref={scroller} className={`${css.scroller} ${zoom ? css.zoomed : ''}`}>
         <div role="grid" aria-label="Bàn cờ caro" className={css.board}>
@@ -118,7 +118,7 @@ export default function View({ room, myUserId, spectator, publicState, deadline,
           )}
         </div>
       </div>
-      {seat(bottomId)}
+      {seat(bottomId, css.bottomSeat)}
       <div className={css.tools}>
         <button type="button" className={`${css.btn} ${css.zoomBtn}`} aria-pressed={zoom} onClick={() => setZoom(!zoom)}>
           {zoom ? '⤡ Thu vừa màn hình' : '⤢ Phóng to bàn cờ'}

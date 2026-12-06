@@ -2,3 +2,14 @@
 /* :not(.sel) keeps the raised selection shadow; the inset frame lines are the card's own. */
 .gn-embed .sg-card:not(.sel) { box-shadow: var(--gh-shadow-piece), inset 0 0 0 1px rgb(120 90 50 / .35), inset 0 0 0 4px #fbf3df, inset 0 0 0 5px rgb(150 110 60 / .35); }
 .gn-embed .sg-port { box-shadow: var(--gh-shadow-piece); }
+/* Turn: amber ring with the hub pulse instead of the gold glow; target/picked rings without the neon halo. */
+.gn-embed .sg-seat.turn, .gn-embed .sg-me .sg-seat.turn { box-shadow: 0 0 0 2px var(--gh-amber); animation: gh-turn-pulse 1.6s ease-in-out infinite; }
+.gn-embed .sg-seat.asked { box-shadow: 0 0 0 2px #ff7a5c; }
+.gn-embed .sg-seats .sg-seat.picked { box-shadow: 0 0 0 3px var(--gh-red); }
+/* Buttons: hub size and type; the confirm button is the hub primary */
+.gn-embed .sgb { height: 44px; line-height: 44px; border-radius: 12px; letter-spacing: 0; font-family: var(--gh-font); }
+.gn-embed .sgb.ok { background: var(--gh-btn-primary); color: var(--gh-ink); border-color: transparent; box-shadow: var(--gh-btn-primary-shadow); }
+.gn-embed .sgb:focus-visible { outline: 3px solid var(--gh-amber); outline-offset: 2px; }
+/* Turn timer bar: flat amber, red when urgent (renderer rule) */
+.gn-embed .sg-bar i { background: var(--gh-amber); }
+@media (prefers-reduced-motion: reduce) { .gn-embed .sg-seat.turn, .gn-embed .sg-me .sg-seat.turn { animation: none; } }

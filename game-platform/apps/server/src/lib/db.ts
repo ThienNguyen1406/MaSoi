@@ -43,6 +43,41 @@ export const revokeSession = (db: D1Database, sessionId: string, now: number) =>
 export const revokeUserSessions = (db: D1Database, userId: string, now: number) =>
   db.prepare('UPDATE user_sessions SET revoked_at = ?2 WHERE user_id = ?1 AND revoked_at IS NULL').bind(userId, now);
 
+/** Soft-delete: hides the user and revokes every session. */
+export function softDeleteUser(db: D1Database, userId: string, now: number): D1PreparedStatement[] {
+  return [
+    revokeUserSessions(db, userId, now),
+    db.prepare('UPDATE users SET deleted_at = ?2, updated_at = ?2 WHERE id = ?1 AND deleted_at IS NULL').bind(userId, now),
+  ];
+}
+
+const purgeGuestSessions = (db: D1Database, now: number, expiredOnly: boolean) =>
+  expiredOnly
+    ? db.prepare(
+        `UPDATE user_sessions SET revoked_at = ?1 WHERE revoked_at IS NULL AND user_id IN (
+           SELECT u.id FROM users u JOIN guest_accounts g ON g.user_id = u.id
+           WHERE u.account_type = 'GUEST' AND u.deleted_at IS NULL AND g.linked_at IS NULL AND g.guest_expires_at < ?1)`,
+      ).bind(now)
+    : db.prepare(
+        `UPDATE user_sessions SET revoked_at = ?1 WHERE revoked_at IS NULL AND user_id IN (
+           SELECT id FROM users WHERE account_type = 'GUEST' AND deleted_at IS NULL)`,
+      ).bind(now);
+
+const markGuestsDeleted = (db: D1Database, now: number, expiredOnly: boolean) =>
+  expiredOnly
+    ? db.prepare(
+        `UPDATE users SET deleted_at = ?1, updated_at = ?1 WHERE account_type = 'GUEST' AND deleted_at IS NULL AND id IN (
+           SELECT user_id FROM guest_accounts WHERE linked_at IS NULL AND guest_expires_at < ?1)`,
+      ).bind(now)
+    : db.prepare("UPDATE users SET deleted_at = ?1, updated_at = ?1 WHERE account_type = 'GUEST' AND deleted_at IS NULL").bind(now);
+
+/** Bulk soft-delete guest rows (optionally only past guest_expires_at). Returns users updated. */
+export async function purgeGuestUsers(db: D1Database, now: number, expiredOnly: boolean): Promise<number> {
+  await purgeGuestSessions(db, now, expiredOnly).run();
+  const r = await markGuestsDeleted(db, now, expiredOnly).run();
+  return r.meta.changes ?? 0;
+}
+
 export const findUserForLogin = (db: D1Database, username: string) =>
   db
     .prepare("SELECT id, password_hash AS passwordHash FROM users WHERE username = ?1 AND deleted_at IS NULL AND account_type = 'REGISTERED'")
