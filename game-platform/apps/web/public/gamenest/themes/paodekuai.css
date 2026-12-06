@@ -1,0 +1,10 @@
+/* Game Hub theme for paodekuai / Chạy nhanh (see docs/GAME-UI.md): depth only. Cards get contact +
+   soft drop, felt play area, score strip and opponents read as trays. Selectors start with .gn-embed to beat the renderer's injected <style>, which loads after this file. */
+.gn-embed #pdkScoreStrip, .gn-embed .pdk-opp-card { box-shadow: var(--gh-rim); }
+.gn-embed .pdk-opp-card.is-active-turn { box-shadow: 0 0 0 2px rgb(185 149 79 / .25), var(--gh-rim); }
+.gn-embed #pdkPlayArea { box-shadow: var(--gh-rim), inset 0 10px 30px rgb(0 0 0 / .25); }
+.gn-embed #pdkWrap .pc-card { box-shadow: var(--gh-shadow-piece); }
+.gn-embed #pdkWrap .pc-back { box-shadow: inset 0 0 0 3px var(--ge-paper), var(--gh-shadow-piece); }
+/* Re-state style.css lift so selected / hovered cards still rise above the rest. */
+.gn-embed #pdkWrap .pc-card.is-selected { box-shadow: var(--ge-shadow-lift); }
+@media (hover: hover) { .gn-embed #pdkWrap .pc-selectable:not(.is-selected):hover { box-shadow: var(--ge-shadow-lift); } }

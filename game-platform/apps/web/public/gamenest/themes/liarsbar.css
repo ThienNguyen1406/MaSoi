@@ -1,0 +1,99 @@
+/* Game Hub theme for liarsbar / Bài lừa (see docs/GAME-UI.md): a moody bar — dark wood counter,
+   wine felt under one warm lamp, smoke-dim seats, a CSS revolver cylinder. */
+.lb-wrap { --pc-back-color: #5c1a2e; width: 100%; max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px;
+  padding: 10px; box-sizing: border-box; border-radius: 22px; color: #f3e6d0; font-variant-numeric: tabular-nums;
+  background: radial-gradient(ellipse 80% 45% at 30% 0%, rgb(242 193 78/.16), transparent 70%),
+    repeating-linear-gradient(90deg, rgb(255 255 255/.025) 0 2px, transparent 2px 11px),
+    linear-gradient(180deg, #2a1810, #160c08);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255/.05), inset 0 -20px 40px rgb(0 0 0/.5), 2px 10px 24px rgb(0 0 0/.35); }
+
+/* Players */
+.lb-players { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.lb-player { flex: 1 1 0; min-width: 84px; max-width: 140px; padding: 6px 8px; border-radius: 14px; text-align: center;
+  background: rgb(0 0 0/.35); border: 1.5px solid rgb(243 230 208/.12); }
+.lb-player.is-me { border-color: rgb(242 193 78/.45); }
+.lb-player.is-active-turn { border-color: var(--gh-amber, #f2c14e); animation: pcTurn 1.6s ease-in-out infinite; }
+.lb-player.is-shooting { border-color: #d8352a; box-shadow: 0 0 0 3px rgb(216 53 42/.6), 0 0 18px rgb(216 53 42/.45); }
+.lb-player.is-dead { opacity: .4; filter: grayscale(1); }
+.lb-p-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-p-name .pc-you { font-size: 9px; }
+.lb-mini-cyl { display: flex; justify-content: center; gap: 3px; margin: 4px 0 2px; }
+.lb-mini-cyl i { width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #c9c3b8, #6d675f);
+  box-shadow: inset 0 -1px 1px rgb(0 0 0/.5); }
+.lb-mini-cyl i.is-fired { background: #1a1210; box-shadow: inset 0 1px 2px rgb(0 0 0/.9), 0 0 0 1px rgb(243 230 208/.2); }
+.lb-p-shots { font-size: 10px; color: rgb(243 230 208/.6); }
+.lb-p-status { font-size: 11px; font-weight: 800; }
+.lb-p-status.is-dead, .lb-p-status.is-shooting { color: #ff8a7a; }
+
+/* Table: theme rank card + pile */
+.lb-table { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; padding: 14px; border-radius: 26px; min-height: 130px;
+  --felt: #4a1424; --felt-dark: #240810; }
+.lb-themecard { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 92px; padding: 8px 6px;
+  border-radius: 10px; background: radial-gradient(130% 90% at 18% 8%, #fffefa, #fffaf0 50%, #f3e7cf); color: #1b1b1b;
+  box-shadow: 0 0 0 2px var(--gh-amber, #f2c14e), 0 1px 0 rgb(0 0 0/.35), 2px 6px 14px rgb(0 0 0/.4); transform: rotate(-3deg); }
+.lb-themecard:empty { display: none; }
+.lb-theme-label { font-size: 10px; font-weight: 700; color: #6b4426; text-align: center; }
+.lb-theme-rank { font: 700 40px/1 Cambria, Georgia, serif; color: #8e1f2f; }
+.lb-theme-sub { font-size: 9px; color: #6b4426; text-align: center; line-height: 1.2; }
+.lb-pile { flex: 1 1 180px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.lb-pile-cards { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; }
+.lb-pile-cards.is-stack { gap: 0; }
+.lb-pile-cards.is-stack .pc-card { margin-left: -24px; transform: rotate(calc((var(--i, 0) - 2) * 7deg)); }
+.lb-pile-cards.is-stack .pc-card:first-child { margin-left: 0; }
+.lb-pile-label { font-size: 12px; color: rgb(243 230 208/.7); }
+.lb-claim { padding: 3px 12px; border-radius: 999px; background: rgb(0 0 0/.35); font-size: 13px; font-weight: 700; color: var(--gh-amber, #f2c14e); }
+.lb-pile-alert { font-size: 13px; font-weight: 800; color: #ff8a7a; }
+
+.lb-message { padding: 8px 12px; border-radius: 12px; text-align: center; font-size: 13px; background: rgb(242 193 78/.14); border: 1px solid rgb(242 193 78/.35); color: #f7dc94; }
+
+/* Revolver */
+.lb-revolver { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 30%, rgb(216 53 42/.18), transparent 70%), rgb(0 0 0/.35); border: 1px solid rgb(216 53 42/.4); }
+.lb-rev-title { font-size: 16px; font-weight: 800; color: #ff8a7a; }
+.lb-rev-info { font-size: 12px; color: rgb(243 230 208/.7); text-align: center; }
+.lb-cyl { position: relative; width: 150px; height: 150px; }
+.lb-cyl-body { position: absolute; inset: 0; border-radius: 50%; transform: rotate(var(--turn, 0deg)); transition: transform 420ms cubic-bezier(.2,.8,.2,1);
+  background: radial-gradient(circle at 34% 28%, #a9a49c, #5d5852 45%, #2b2825 80%);
+  box-shadow: inset 0 0 0 4px rgb(0 0 0/.35), inset 0 3px 6px rgb(255 255 255/.25), 0 1px 0 rgb(0 0 0/.5), 3px 8px 18px rgb(0 0 0/.55); }
+.lb-chamber { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%;
+  transform: rotate(var(--a)) translateY(-44px);
+  background: radial-gradient(circle at 50% 40%, #b08a3a 0 30%, #6b5224 31% 42%, #1a1714 43%);
+  box-shadow: inset 0 2px 4px rgb(0 0 0/.8), 0 1px 0 rgb(255 255 255/.15); }
+.lb-chamber.is-fired { background: radial-gradient(circle, #0c0a09 0 60%, #1a1714 61%); }
+.lb-chamber.is-next { box-shadow: inset 0 2px 4px rgb(0 0 0/.8), 0 0 0 3px #d8352a, 0 0 14px rgb(216 53 42/.7); }
+.lb-cyl-pin { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #d6d1c8, #4a4641); box-shadow: 0 1px 2px rgb(0 0 0/.6); }
+.lb-cyl-mark { position: absolute; left: 50%; top: -10px; margin-left: -7px; border: 7px solid transparent; border-top: 10px solid #d8352a; }
+
+.lb-shots { padding: 8px; border-radius: 12px; background: rgb(0 0 0/.3); text-align: center; }
+.lb-shots-title { font-weight: 800; margin-bottom: 4px; }
+.lb-shot { margin: 3px 0; font-size: 14px; }
+.lb-shot.is-dead { color: #ff8a7a; font-weight: 800; font-size: 16px; }
+.lb-shot.is-safe { color: #8fe0a8; }
+
+/* Hand + actions */
+.lb-hand { min-height: 112px; }
+.lb-hand .pc-layout-hand { padding-top: 20px; }
+.lb-note { width: 100%; text-align: center; font-size: 13px; color: rgb(243 230 208/.75); }
+.lb-note.is-bad { color: #ff8a7a; }
+.lb-note.is-turn { color: var(--gh-amber, #f2c14e); font-weight: 800; }
+.lb-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.lb-actions:empty { display: none; }
+.lb-btn { flex: 1 1 0; max-width: 200px; min-height: 52px; padding: 8px 16px; border-radius: 14px; border: 1px solid rgb(0 0 0/.3);
+  font: 800 16px/1.1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 1px 0 rgb(0 0 0/.4), 0 4px 10px rgb(0 0 0/.3); }
+.lb-btn:disabled { opacity: .45; cursor: not-allowed; }
+.lb-btn:active:not(:disabled) { transform: translateY(1px) scale(.98); }
+.lb-btn:focus-visible { outline: 3px solid var(--gh-amber, #f2c14e); outline-offset: 2px; }
+.lb-btn.is-play { background: var(--gh-amber, #f2c14e); color: #1b1b1b; }
+.lb-btn.is-suspect { background: #d8352a; color: #fff; }
+.lb-btn.is-fire { flex: 0 0 auto; min-width: 160px; background: linear-gradient(180deg, #e0463a, #a8241b); color: #fff; font-size: 18px; }
+@media (max-width: 400px) {
+  .lb-wrap { padding: 8px; border-radius: 16px; }
+  .lb-cyl { width: 130px; height: 130px; }
+  .lb-chamber { width: 30px; height: 30px; margin: -15px 0 0 -15px; transform: rotate(var(--a)) translateY(-38px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-player.is-active-turn { animation: none; }
+  .lb-cyl-body { transition: none; }
+  .lb-btn:active:not(:disabled) { transform: none; }
+}

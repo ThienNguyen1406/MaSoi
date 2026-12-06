@@ -206,11 +206,11 @@ export function parseProfileBoard(values) {
 
 // All-stars A1:Z: A1 title ("league / ALL-STARS / (months)" on 3 lines), A2 date, row 3 header, players from row 4.
 // Columns are found by their header title, so the tab can move them. Honorary (A) is filled on every row; Level (C) only on a tier's first.
-const HOF_COLS = { tier: 'honorary', rank: 'rank', emoji: 'emoji', name: 'nickname', game: 'game', win: 'win', winRate: 'win rate', mvp: 'mvp', bonus: 'bonus', points: 'points', topRank: 'top rank', achievement: 'achievement' };
+const HOF_COLS = { tier: 'honorary', rank: 'rank', emoji: 'emoji', name: 'nickname', game: 'game', win: 'win', winRate: 'win rate', mvp: 'mvp', bonus: 'bonus', points: 'points', topRank: ['best rank', 'top rank'], achievement: 'achievement' }; // several titles: the column was renamed
 export function parseAllStars(values) {
   const [[title = ''] = [], [asOf = ''] = [], header = [], ...rows] = values || [];
   const head = header.map((x) => String(x ?? '').trim().toLowerCase());
-  const col = Object.fromEntries(Object.entries(HOF_COLS).map(([k, t]) => [k, head.indexOf(t)]));
+  const col = Object.fromEntries(Object.entries(HOF_COLS).map(([k, t]) => [k, Math.max(...[t].flat().map((x) => head.indexOf(x)))]));
   if (col.name < 0) col.name = head.lastIndexOf('name'); // older layout: full "Name" first (private), nickname "Name" last
   // "#" alone is the Sheet's "no emoji" mark; "#VALUE!", "#N/A"… are formula errors: both read as empty.
   const cell = (r, k) => { const v = col[k] < 0 ? '' : String(r[col[k]] ?? '').trim(); return v.startsWith('#') ? '' : v; };
@@ -520,17 +520,39 @@ export function parseRules(values) {
   return out;
 }
 
+// "How to play" tab A:C → { intro: [{ row, text }], sections: [{ row, title, head: { row, k, v } | null, terms: [{ row, k, v }] }] }.
+// Column A = intro lines; B alone = a section title; B+C = a glossary row, the first one after a title being its header.
+// `row` is the Sheet row (1-based), so the GM tab can edit that row in place.
+export function parseHowTo(values) {
+  const out = { intro: [], sections: [] };
+  let sec = null;
+  (values || []).forEach((r, i) => {
+    const row = i + 1;
+    const [a, b, c] = [0, 1, 2].map((j) => String(r[j] ?? '').trim());
+    if (a) out.intro.push({ row, text: a });
+    else if (b && !c) out.sections.push(sec = { row, title: b, head: null, terms: [] });
+    else if (b) {
+      if (!sec) out.sections.push(sec = { row, title: '', head: null, terms: [] });
+      if (!sec.head && !sec.terms.length) sec.head = { row, k: b, v: c };
+      else sec.terms.push({ row, k: b, v: c });
+    }
+  });
+  return out;
+}
+
 const readRules = async (env) => {
   if (!configured(env)) throw new Error(NOT_CONFIGURED);
   return parseRules(await getValues(env, rng(tabs(env).rules, 'A1:D300')));
 };
 
+const saveCache = (env, key, data) => env.DB.prepare('INSERT INTO sheet_cache (key, data, at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET data = excluded.data, at = excluded.at')
+  .bind(key, JSON.stringify(data), Date.now()).run();
+
 /** Sheet data from D1 right away; if older than 5 min, `bg` refreshes it from the Sheet for the next reader. */
 async function cachedSheet(env, bg, key, read) {
   const refresh = async () => {
     const data = await read(env);
-    await env.DB.prepare('INSERT INTO sheet_cache (key, data, at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET data = excluded.data, at = excluded.at')
-      .bind(key, JSON.stringify(data), Date.now()).run();
+    await saveCache(env, key, data);
     return data;
   };
   let row;
@@ -541,6 +563,84 @@ async function cachedSheet(env, bg, key, read) {
 }
 
 export const cachedRules = (env, bg) => cachedSheet(env, bg, 'rules', readRules);
+
+const howToTab = (env) => env.HOWTO_TAB || 'How to play';
+const howToValues = (env) => getValues(env, rng(howToTab(env), 'A1:C300'));
+
+/** "How to play" tab: intro + glossary, shown by the players' ❓ button. */
+export const cachedHowTo = (env, bg) => cachedSheet(env, bg, 'howto', async () => {
+  if (!configured(env)) throw new Error(NOT_CONFIGURED);
+  return parseHowTo(await howToValues(env));
+});
+
+/** Fresh read for the GM editor (row numbers must be current); also refreshes the players' copy. */
+export async function readHowTo(env) {
+  if (!configured(env)) throw new Error(NOT_CONFIGURED);
+  const data = parseHowTo(await howToValues(env));
+  await saveCache(env, 'howto', data);
+  return data;
+}
+
+// Cells A:C of a row as the GM saw them; the edit is refused if the Sheet changed since (someone edited it by hand).
+const sameRow = (values, row, old) => [0, 1, 2].every((j) => String(values[row - 1]?.[j] ?? '').trim() === String(old?.[j] ?? '').trim());
+
+/**
+ * GM edit of the "How to play" tab, written straight to the Sheet (it stays the source; the web just caches it).
+ * row + old [A,B,C] + next [A,B,C]: overwrite that row's A:C. insert: put `next` in a new row right below `row`
+ * (row 0 = at the top), so nothing below it is overwritten. Only A:C of one row is ever written.
+ * Returns the fresh tab, or null when the Sheet changed since the GM loaded it.
+ */
+export async function writeHowTo(env, { row, old, next, insert = false }) {
+  if (!configured(env)) throw new Error(NOT_CONFIGURED);
+  const values = await howToValues(env);
+  if (row > 0 && !sameRow(values, row, old)) return null;
+  let target = row;
+  if (insert) {
+    const p = await sheetIdOf(env, howToTab(env));
+    await google(env, 'POST', `${base(env)}:batchUpdate`, { requests: [{ insertDimension: {
+      range: { sheetId: p.sheetId, dimension: 'ROWS', startIndex: row, endIndex: row + 1 }, inheritFromBefore: row > 0,
+    } }] });
+    target = row + 1;
+  }
+  await batchValues(env, [{ range: rng(howToTab(env), `A${target}:C${target}`), values: [next.map((x) => safeText(String(x ?? '').trim()))] }]);
+  return readHowTo(env);
+}
+
+// Main tab → the handbook's role records (public/so-tay keeps the same shape: how/func/passive/note, mvp, winrate…).
+// imgByName: normName(role) → card image URL from the web's role catalog (Drive thumbnails), for roles new to the handbook.
+const HANDBOOK_COLS = { name: 'Role', faction: 'Faction', how: 'Cách chơi', func: 'Chức năng', passive: 'Nội tại', note: 'Lưu ý',
+  mvp: 'Top MVP', winrate: 'Best Winrate', achv: 'Achievement', diff: 'Độ khó', freq: 'Tần suất xuất hiện', act: 'Loại hoạt động', title: 'Title (most MVP)' };
+const HANDBOOK_F = { villager: 'dan', wolf: 'soi', solo: 'solo', neutral: 'dac', unknown: 'khac' };
+export function parseHandbook(values, imgByName = new Map()) {
+  const [header = [], ...rows] = values || [];
+  const col = Object.fromEntries(Object.entries(HANDBOOK_COLS).map(([k, t]) => [k, header.findIndex((c) => normName(c) === normName(t))]));
+  // formula errors (#N/A) read as empty; "Linh hoạt (đêm + ngày)" → "Linh hoạt" for the filter chips
+  const cell = (r, k) => { const v = col[k] < 0 ? '' : String(r[col[k]] ?? '').trim(); return v.startsWith('#') ? '' : v; };
+  const short = (v) => v.replace(/\s*\(.*\)$/, '');
+  const out = [];
+  for (const r of rows) {
+    const name = cell(r, 'name');
+    if (!name) continue;
+    const key = factionFromLabel(cell(r, 'faction')) || 'unknown';
+    out.push({
+      name, faction: FACTION_LABEL[key], f: HANDBOOK_F[key], img: imgByName.get(normName(name)) || '',
+      how: cell(r, 'how'), func: cell(r, 'func'), passive: cell(r, 'passive'), note: cell(r, 'note'),
+      mvp: cell(r, 'mvp'), winrate: cell(r, 'winrate'), achv: cell(r, 'achv'),
+      diff: short(cell(r, 'diff')), freq: short(cell(r, 'freq')), act: short(cell(r, 'act')), title: cell(r, 'title'),
+    });
+  }
+  return out;
+}
+
+/** Handbook roles for the 🔄 button in public/so-tay (same source as the GM's role import: the Main tab). */
+export const cachedHandbook = (env, bg) => cachedSheet(env, bg, 'handbook', async () => {
+  if (!configured(env)) throw new Error(NOT_CONFIGURED);
+  const [values, { results: imgs }] = await Promise.all([
+    getValues(env, rng(tabs(env).roles, 'A1:Z300')),
+    env.DB.prepare("SELECT name, image_url FROM roles WHERE deleted = 0 AND image_url != ''").all(),
+  ]);
+  return { roles: parseHandbook(values, new Map(imgs.map((r) => [normName(r.name), r.image_url]))) };
+});
 
 /** All-stars tab (the hall of fame across seasons). */
 export const cachedAllStars = (env, bg) => cachedSheet(env, bg, 'allstars', async () => {
@@ -614,11 +714,9 @@ async function listDriveImages(env) {
 
 // Cron (every 5 min): pull roles + players from the Sheet right away while the catalog is empty (fresh deploy),
 // otherwise once an hour. Imports only add/update; roles deleted in the web stay deleted.
-export async function autoImport(env, now = Date.now()) {
+// Every cron run (every 5 min): new roles/cards from the Sheet and Drive, and new players, reach the web within 5 minutes.
+export async function autoImport(env) {
   if (!configured(env)) return { skipped: 'not configured' };
-  const { roles, players } = await env.DB.prepare(
-    'SELECT (SELECT COUNT(*) FROM roles WHERE deleted = 0) AS roles, (SELECT COUNT(*) FROM players) AS players').first();
-  if (roles > 1 && players > 0 && new Date(now).getUTCMinutes() >= 5) return { skipped: 'not due' };
   return { roles: await importRoles(env), players: await importPlayers(env) };
 }
 

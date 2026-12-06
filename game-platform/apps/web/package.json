@@ -1,0 +1,16 @@
+{
+  "name": "@gp/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@gp/shared": "*"
+  }
+}

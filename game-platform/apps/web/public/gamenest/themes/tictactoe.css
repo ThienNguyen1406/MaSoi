@@ -1,0 +1,3 @@
+/* Game Hub depth for tictactoe, see docs/GAME-UI.md: the grid reads as a tray, cells as tiles on it. */
+.gn-embed .ttt-grid { box-shadow: var(--gh-rim), var(--gh-shadow-board); }
+.gn-embed .ttt-cell { box-shadow: var(--gh-shadow-piece); }

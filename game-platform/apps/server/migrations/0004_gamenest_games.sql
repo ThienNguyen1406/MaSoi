@@ -1,0 +1,23 @@
+-- Games from GameNest (Apache-2.0, vendored in packages/shared/src/games/gamenest). min/max players match the modules.
+INSERT INTO games (code, name, description, min_players, max_players, enabled, rules_version, sort_order, created_at, updated_at) VALUES
+  ('chinesechess', 'Cờ tướng', 'Cờ tướng 2 người, đủ luật chiếu tướng', 2, 2, 1, 'gamenest-2088a9d', 10, 0, 0),
+  ('go9', 'Cờ vây 9x9', 'Bàn vây nhỏ 9x9, tính điểm cuối ván', 2, 2, 1, 'gamenest-2088a9d', 11, 0, 0),
+  ('checkers', 'Cờ đam', 'Cờ đam, ăn quân bắt buộc', 2, 2, 1, 'gamenest-2088a9d', 12, 0, 0),
+  ('reversi', 'Cờ lật', 'Kẹp quân để lật màu, nhiều quân hơn thắng', 2, 2, 1, 'gamenest-2088a9d', 13, 0, 0),
+  ('connect4', 'Nối 4', 'Thả quân theo cột, nối 4 quân là thắng', 2, 2, 1, 'gamenest-2088a9d', 14, 0, 0),
+  ('battleship', 'Bắn tàu', 'Giấu đội tàu, đoán toạ độ bắn chìm tàu địch', 2, 2, 1, 'gamenest-2088a9d', 15, 0, 0),
+  ('blackjack', 'Xì dách', 'Rút bài gần 21 nhất, chơi với nhà cái, chip ảo', 1, 6, 1, 'gamenest-2088a9d', 16, 0, 0),
+  ('texas', 'Poker Texas', 'Texas Hold''em, chip ảo', 2, 8, 1, 'gamenest-2088a9d', 17, 0, 0),
+  ('liarsdice', 'Xúc xắc nói dối', 'Tố số xúc xắc, bắt nói dối', 2, 6, 1, 'gamenest-2088a9d', 18, 0, 0),
+  ('liarsbar', 'Bài lừa', 'Úp bài và nói dối, bị bắt thì chịu phạt', 2, 6, 1, 'gamenest-2088a9d', 19, 0, 0),
+  ('bigtwo', 'Big Two', 'Đánh bài kiểu Big Two, hết bài trước thắng', 3, 4, 1, 'gamenest-2088a9d', 20, 0, 0),
+  ('hearts', 'Né cơ (Hearts)', 'Né bài cơ và Q bích, ít điểm nhất thắng', 4, 4, 1, 'gamenest-2088a9d', 21, 0, 0),
+  ('undercover', 'Ai là gián điệp', 'Mỗi người một từ, tìm ra người giữ từ khác', 4, 10, 1, 'gamenest-2088a9d', 22, 0, 0),
+  ('numberbomb', 'Bom số', 'Đoán số, ai chạm quả bom thì thua', 1, 10, 1, 'gamenest-2088a9d', 23, 0, 0),
+  ('truthdare', 'Thật hay thách', 'Rút thẻ câu hỏi thật lòng hoặc thử thách', 2, 10, 1, 'gamenest-2088a9d', 24, 0, 0),
+  ('flightchess', 'Cờ cá ngựa', 'Đổ xúc xắc, đưa quân về chuồng', 2, 4, 1, 'gamenest-2088a9d', 25, 0, 0),
+  ('game2048', '2048', 'Đua ghép số 2048', 1, 4, 1, 'gamenest-2088a9d', 26, 0, 0),
+  ('minesweeper', 'Dò mìn', 'Đua dò mìn', 1, 6, 1, 'gamenest-2088a9d', 27, 0, 0),
+  ('sudoku', 'Sudoku', 'Đua giải Sudoku', 1, 4, 1, 'gamenest-2088a9d', 28, 0, 0),
+  ('sheeptile', 'Ghép ba', 'Đua ghép ba ô giống nhau', 1, 6, 1, 'gamenest-2088a9d', 29, 0, 0),
+  ('twentyfour', 'Tính 24', 'Dùng 4 số và phép tính ra 24', 1, 10, 1, 'gamenest-2088a9d', 30, 0, 0);

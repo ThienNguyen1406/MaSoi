@@ -1,0 +1,3 @@
+/* Game Hub depth for suikabattle, see docs/GAME-UI.md. The box is a canvas redrawn every frame: static box-shadow only, never filter. */
+.gn-embed .sk-main > canvas { box-shadow: var(--gh-shadow-board); }
+.gn-embed .sk-card { box-shadow: var(--gh-shadow-piece); }

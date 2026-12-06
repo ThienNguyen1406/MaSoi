@@ -1,0 +1,58 @@
+/* Game Hub theme for bigtwo / Big Two (see docs/GAME-UI.md): opponents as seats across the top,
+   a clean green-felt trick area on a wooden rail, your fanned hand at the bottom. */
+.bt-wrap { --pc-back-color: #14502f; width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; font-variant-numeric: tabular-nums; }
+
+/* Opponent seats */
+.bt-opps { display: flex; justify-content: space-around; gap: 8px; }
+.bt-seat { flex: 1 1 0; min-width: 0; max-width: 170px; padding: 6px 8px 8px; border-radius: 16px; text-align: center; color: #fffaf0;
+  background: linear-gradient(180deg, #3e2614, #2a190d); border: 1.5px solid rgb(0 0 0/.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255/.08), 0 1px 0 rgb(0 0 0/.35), 2px 5px 12px rgb(0 0 0/.22); }
+.bt-seat.is-active-turn { border-color: var(--gh-amber, #f2c14e); animation: pcTurn 1.6s ease-in-out infinite; }
+.bt-seat.is-done { opacity: .6; }
+.bt-seat-fan { display: flex; justify-content: center; height: 30px; margin-bottom: 2px; }
+.bt-seat-fan .pc-card { --w: 22px; }
+.bt-seat-fan .pc-card + .pc-card { margin-left: -14px; }
+.bt-seat-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-seat-meta { font-size: 11px; color: rgb(255 250 240/.7); }
+.bt-count { display: inline-block; min-width: 24px; padding: 0 6px; border-radius: 999px; background: #fffaf0; color: #1b1b1b; font: 700 14px/20px Cambria, Georgia, serif; }
+.bt-passed { display: inline-block; padding: 0 6px; border-radius: 999px; background: #d8352a; color: #fff; font-weight: 700; }
+
+/* Trick area */
+.bt-table { min-height: 150px; padding: 14px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border-radius: 34px; }
+.bt-play-label { font-size: 13px; color: rgb(255 250 240/.8); text-align: center; }
+.bt-play-label b { color: var(--gh-amber, #f2c14e); }
+.bt-play-cards { display: flex; justify-content: center; flex-wrap: wrap; --pc-fly-y: -70px; }
+.bt-play-cards.from-me { --pc-fly-y: 90px; }
+.bt-play-cards .pc-card + .pc-card { margin-left: calc(var(--w) * -.3); }
+.bt-play-cards .pc-fly { animation-delay: calc(var(--i, 0) * 30ms); }
+.bt-win { font: 700 17px/1.3 Cambria, Georgia, serif; color: var(--gh-amber, #f2c14e); text-align: center; }
+.bt-score { border-collapse: collapse; font-size: 13px; color: #fffaf0; }
+.bt-score th { padding: 3px 8px; font-weight: 600; color: rgb(255 250 240/.6); text-align: right; }
+.bt-score td { padding: 3px 8px; text-align: right; }
+.bt-score td:first-child { text-align: left; }
+.bt-score tr.is-me td { font-weight: 800; }
+.bt-chip { display: inline-block; min-width: 38px; padding: 1px 8px; border-radius: 999px; text-align: center; font-weight: 800;
+  border: 1.5px dashed rgb(255 250 240/.8); box-shadow: 0 1px 0 rgb(0 0 0/.4); }
+.bt-chip.is-up { background: #2f9e55; color: #fff; }
+.bt-chip.is-down { background: #d8352a; color: #fff; }
+
+/* Hint + hand + actions */
+.bt-hint { align-self: center; padding: 4px 12px; border-radius: 999px; font-size: 13px; background: rgb(27 27 27/.78); color: #fffaf0; }
+.bt-hint .bt-ok { color: #8fe0a8; }
+.bt-hint .bt-bad { color: #ffb3a8; }
+.bt-hand { min-height: 92px; }
+.bt-hand .pc-layout-hand { padding-top: 20px; }
+.bt-actions { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bt-actions:empty { display: none; }
+.bt-yourturn { flex-basis: 100%; text-align: center; font-weight: 800; font-size: 14px; color: inherit; }
+.bt-btn { flex: 1 1 0; max-width: 180px; min-height: 52px; padding: 8px 16px; border-radius: 14px; border: 1px solid rgb(0 0 0/.2);
+  font: 800 16px/1.1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 1px 0 rgb(0 0 0/.35), 0 4px 10px rgb(0 0 0/.22); }
+.bt-btn:active { transform: translateY(1px) scale(.98); }
+.bt-btn:focus-visible { outline: 3px solid var(--gh-amber, #f2c14e); outline-offset: 2px; }
+.bt-btn.is-play { background: var(--gh-amber, #f2c14e); color: #1b1b1b; }
+.bt-btn.is-pass { background: var(--gh-cream, #fffaf0); color: #1b1b1b; }
+@media (max-width: 560px) {
+  .bt-table { border-width: 8px; border-radius: 26px; }
+  .bt-seat { padding: 5px 4px 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .bt-seat.is-active-turn { animation: none; } .bt-btn:active { transform: none; } }

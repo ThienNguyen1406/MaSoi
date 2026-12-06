@@ -1,0 +1,6 @@
+/* Game Hub theme for davinci / Mật mã Da Vinci (see docs/GAME-UI.md): depth only. Tiles are pieces
+   (contact + soft drop), player rows are inset trays. Selectors start with .gn-embed to beat the renderer's injected <style>, which loads after this file. */
+.gn-embed .dv-player-section, .gn-embed .dv-drawn { box-shadow: var(--gh-rim); }
+.gn-embed .dv-tile, .gn-embed .dv-guess-grid-tile { box-shadow: var(--gh-shadow-piece); }
+/* Keep the blue "revealed to others" ring on own tiles; .dv-guess-grid-tile.selected wins by load order. */
+.gn-embed .dv-tile.dv-tile-revealed-self { box-shadow: 0 0 0 2px #3498db, var(--gh-shadow-piece); }

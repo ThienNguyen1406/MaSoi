@@ -1,0 +1,7 @@
+/* Game Hub theme for oldmaid / Rút già (see docs/GAME-UI.md): depth only. Cards and seats get
+   contact + soft drop, the opponent's fan sits in an inset tray.
+   Selectors start with .gn-embed to beat the renderer's injected <style>, which loads after this file. .active / .picked / .joker / :hover states still win by load order. */
+.gn-embed .om-card { box-shadow: var(--gh-shadow-piece), inset 0 0 0 1px rgb(0 0 0 / .04); }
+.gn-embed .om-opp-card { box-shadow: var(--gh-shadow-piece), inset 0 1px 0 rgb(255 255 255 / .1); }
+.gn-embed .om-other { box-shadow: var(--gh-shadow-piece); }
+.gn-embed .om-opp-hand { box-shadow: var(--gh-rim), inset 0 2px 8px rgb(0 0 0 / .4); }

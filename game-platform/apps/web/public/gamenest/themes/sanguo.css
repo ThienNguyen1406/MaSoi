@@ -1,0 +1,4 @@
+/* Game Hub depth for sanguo, see docs/GAME-UI.md. Seats keep their turn/pick glows. */
+/* :not(.sel) keeps the raised selection shadow; the inset frame lines are the card's own. */
+.gn-embed .sg-card:not(.sel) { box-shadow: var(--gh-shadow-piece), inset 0 0 0 1px rgb(120 90 50 / .35), inset 0 0 0 4px #fbf3df, inset 0 0 0 5px rgb(150 110 60 / .35); }
+.gn-embed .sg-port { box-shadow: var(--gh-shadow-piece); }

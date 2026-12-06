@@ -1,0 +1,4 @@
+/* Game Hub theme for mahjong (Quảng Đông + Tứ Xuyên share this renderer; see docs/GAME-UI.md):
+   depth only. The table is drawn on one canvas, so it gets the board drop shadow (an inset rim
+   would paint under canvas content). Selectors start with .gn-embed to beat the renderer's injected <style>, which loads after this file. */
+.gn-embed #mjCanvas { border-radius: var(--gh-radius); box-shadow: var(--gh-shadow-board); }

@@ -1,0 +1,7 @@
+/* Game Hub theme for drawguess / Vẽ đoán (see docs/GAME-UI.md): depth only. The drawing paper gets
+   the board drop shadow, word choices get contact + soft drop, side cards read as trays.
+   Selectors start with .gn-embed to beat the renderer's injected <style>, which loads after this file. Hover lift (.dg-pick:hover) still wins by load order. */
+/* !important: the renderer sets its own box-shadow inline on the canvas. */
+.gn-embed canvas { box-shadow: var(--gh-shadow-board) !important; }
+.gn-embed .dg-pick { box-shadow: var(--gh-shadow-piece); }
+.gn-embed .dg-card { box-shadow: var(--gh-rim); }

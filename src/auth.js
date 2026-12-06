@@ -35,10 +35,12 @@ async function readPayload(req, env) {
   }
 }
 
-// → { r:'gm' } | { r:'player', player } | null. Locked or deleted players count as logged out.
+// → { r:'gm' } | { r:'assist' } (assistant GM, Game tab only) | { r:'player', player } | null. Locked or deleted players count as logged out.
 export async function getAuth(req, env) {
   const p = await readPayload(req, env);
   if (p?.r === 'gm') return { r: 'gm' };
+  // assistant: valid only while the password it logged in with is current (v = that password's updated_at, 0 = env secret)
+  if (p?.r === 'assist') return (p.v || 0) === ((await assistPassword(env))?.updated_at || 0) ? { r: 'assist' } : null;
   if (p?.r === 'player' && Number.isInteger(p.id)) {
     const player = await getPlayer(env, p.id);
     if (player && !player.locked) return { r: 'player', player };
@@ -46,8 +48,33 @@ export async function getAuth(req, env) {
   return null;
 }
 
+// ---------- assistant GM password (set from the GM page; falls back to the ASSIST_PASSWORD secret) ----------
+/** The stored assistant password row { value: hash, updated_at } or null (none set yet, or the settings table is missing). */
+export async function assistPassword(env) {
+  try { return await env.DB.prepare("SELECT value, updated_at FROM settings WHERE key = 'assist_password'").first(); }
+  catch { return null; }
+}
+
+const PBKDF2_ITER = 100000; // Workers caps PBKDF2 at 100k iterations
+async function pbkdf2(password, salt, iterations) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+  return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, key, 256);
+}
+/** "pbkdf2$<iterations>$<salt>$<hash>" (base64url). */
+export async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2$${PBKDF2_ITER}$${b64u(salt)}$${b64u(await pbkdf2(password, salt, PBKDF2_ITER))}`;
+}
+export async function verifyPassword(password, stored) {
+  const [kind, iter, salt, hash] = String(stored ?? '').split('$');
+  if (kind !== 'pbkdf2' || !+iter || !salt || !hash) return false;
+  try { return await sameSecret(b64u(await pbkdf2(password, unb64u(salt), +iter)), hash); } catch { return false; }
+}
+
 // Constant-time string compare (hash first so lengths don't leak).
 export async function sameSecret(a, b) {
-  const [x, y] = await Promise.all([a, b].map((s) => crypto.subtle.digest('SHA-256', enc.encode(String(s ?? '')))));
-  return crypto.subtle.timingSafeEqual(x, y);
+  const [x, y] = (await Promise.all([a, b].map((s) => crypto.subtle.digest('SHA-256', enc.encode(String(s ?? '')))))).map((d) => new Uint8Array(d));
+  let diff = 0; // XOR every byte of the two 32-byte digests: same time whatever matches (crypto.subtle.timingSafeEqual is Workers-only)
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
 }

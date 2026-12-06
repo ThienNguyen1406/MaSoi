@@ -1,0 +1,113 @@
+/* Game Hub theme for truthdare (see docs/GAME-UI.md): big flippable cards on a night-sky table,
+   orange for "Thật", purple for "Thách". Selectors start with body.gn-embed to beat the injected styles. */
+
+body.gn-embed .td-shell {
+  --td-amber: var(--gh-amber, #f2c14e);
+  --td-cream: var(--gh-cream, #fffaf0);
+  --td-ink: var(--gh-ink, #1b1b1b);
+  --td-orange: #f07c2a;
+  --td-orange-dk: #b4510f;
+  --td-purple: #7b4bd6;
+  --td-purple-dk: #4b2596;
+  max-width: 560px;
+  gap: 12px;
+  padding: 14px 12px 12px;
+  border-radius: 22px;
+  box-sizing: border-box;
+  perspective: 1200px;
+  color: var(--td-cream);
+  background:
+    radial-gradient(1px 1px at 10% 14%, rgb(255 255 255 / .8), transparent 60%),
+    radial-gradient(1px 1px at 86% 10%, rgb(255 255 255 / .6), transparent 60%),
+    radial-gradient(1.5px 1.5px at 62% 22%, rgb(255 255 255 / .5), transparent 60%),
+    radial-gradient(1px 1px at 38% 5%, rgb(255 255 255 / .6), transparent 60%),
+    radial-gradient(1px 1px at 93% 48%, rgb(255 255 255 / .4), transparent 60%),
+    radial-gradient(120% 70% at 20% 0%, #33307a 0%, transparent 60%),
+    linear-gradient(180deg, #1c1b4a 0%, #12112e 60%, #0c0b20 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 10px 28px rgb(0 0 0 / .3);
+}
+
+/* hero: quiet title on the sky */
+body.gn-embed .td-hero { background: transparent; border: 0; box-shadow: none; padding: 4px 8px 0; }
+body.gn-embed .td-kicker { background: rgb(242 193 78 / .16); color: var(--td-amber); letter-spacing: 0; font-weight: 700; }
+body.gn-embed .td-hero h2 { color: var(--td-cream); letter-spacing: 0; font-size: 22px; margin: 8px 0 4px; }
+body.gn-embed .td-hero p { color: #b8b6d8; font-size: 13px; }
+
+/* the card: cream face on a coloured frame; face down (no card yet) shows a diamond back */
+body.gn-embed .td-card {
+  width: min(100%, 380px); min-height: 280px;
+  padding: 22px 20px; border-radius: 18px;
+  color: var(--td-cream);
+  background:
+    repeating-linear-gradient(45deg, rgb(242 193 78 / .22) 0 2px, transparent 2px 12px),
+    repeating-linear-gradient(-45deg, rgb(242 193 78 / .22) 0 2px, transparent 2px 12px),
+    linear-gradient(160deg, #34307e, #201d55);
+  border: 6px solid var(--td-cream);
+  box-shadow: 0 1px 0 rgb(0 0 0 / .35), 0 6px 14px rgb(0 0 0 / .28), 0 18px 36px rgb(0 0 0 / .3);
+  transform-style: preserve-3d;
+}
+body.gn-embed .td-card::before {
+  inset: 0; width: auto; height: auto; border-radius: 0;
+  background: linear-gradient(135deg, rgb(255 255 255 / .18), transparent 40%);
+}
+body.gn-embed .td-card.truth,
+body.gn-embed .td-card.dare {
+  color: var(--td-ink);
+  background: linear-gradient(160deg, #fffdf7, var(--td-cream) 60%, #f3e8d0);
+}
+body.gn-embed .td-card.truth { border-color: var(--td-orange); box-shadow: inset 0 0 0 2px #fff3e6, 0 1px 0 rgb(0 0 0 / .35), 0 6px 14px rgb(0 0 0 / .28), 0 18px 36px rgb(240 124 42 / .25); }
+body.gn-embed .td-card.dare { border-color: var(--td-purple); box-shadow: inset 0 0 0 2px #f1e9ff, 0 1px 0 rgb(0 0 0 / .35), 0 6px 14px rgb(0 0 0 / .28), 0 18px 36px rgb(123 75 214 / .3); }
+body.gn-embed .td-card-type {
+  padding: 5px 14px; border-radius: 999px; letter-spacing: 0; font-size: 15px; font-weight: 800;
+  color: var(--td-amber); background: rgb(0 0 0 / .25);
+}
+body.gn-embed .td-card.truth .td-card-type { color: #fff; background: linear-gradient(180deg, #ff9a4f, var(--td-orange)); }
+body.gn-embed .td-card.dare .td-card-type { color: #fff; background: linear-gradient(180deg, #9a72ea, var(--td-purple)); }
+body.gn-embed .td-card.truth .td-card-type::before { content: "💬 "; }
+body.gn-embed .td-card.dare .td-card-type::before { content: "🔥 "; }
+body.gn-embed .td-card-text { font-family: Cambria, Georgia, "Times New Roman", serif; font-weight: 700; font-size: 24px; line-height: 1.35; }
+body.gn-embed .td-card-deck { color: inherit; opacity: .65; font-size: 13px; }
+body.gn-embed .td-card.flip { animation: td-flip 460ms cubic-bezier(.2, .8, .2, 1); }
+
+/* draw buttons: Thật orange, Thách purple, random amber */
+body.gn-embed .td-actions { grid-template-columns: 1fr 1fr; gap: 10px; }
+body.gn-embed .td-btn {
+  min-height: 56px; border-radius: 16px; font-size: 18px; font-weight: 800; letter-spacing: 0;
+  border-top: 1px solid rgb(255 255 255 / .3);
+}
+body.gn-embed .td-btn.truth { background: linear-gradient(180deg, #ff9a4f, var(--td-orange)); box-shadow: 0 3px 0 var(--td-orange-dk), 0 8px 16px rgb(0 0 0 / .3); }
+body.gn-embed .td-btn.dare { order: 2; background: linear-gradient(180deg, #9a72ea, var(--td-purple)); box-shadow: 0 3px 0 var(--td-purple-dk), 0 8px 16px rgb(0 0 0 / .3); }
+body.gn-embed .td-btn.random {
+  order: 3; grid-column: 1 / -1; min-height: 48px; font-size: 16px; color: var(--td-ink);
+  background: linear-gradient(180deg, #ffd36e, #e8a73a); box-shadow: 0 3px 0 #9c6a12, 0 8px 16px rgb(0 0 0 / .3);
+}
+body.gn-embed .td-btn.truth::before { content: "💬 "; }
+body.gn-embed .td-btn.dare::before { content: "🔥 "; }
+body.gn-embed .td-btn.random::before { content: "🎲 "; }
+body.gn-embed .td-btn:active { transform: translateY(3px); box-shadow: 0 0 0 transparent, 0 3px 8px rgb(0 0 0 / .3); filter: none; }
+body.gn-embed .td-btn:focus-visible { outline: 2px solid var(--td-amber); outline-offset: 3px; }
+
+body.gn-embed .td-hint { color: #b8b6d8; }
+
+/* history: a short stack of drawn cards */
+body.gn-embed .td-history-wrap { background: rgb(0 0 0 / .22); border-color: rgb(255 255 255 / .08); box-shadow: inset 0 2px 8px rgb(0 0 0 / .35); }
+body.gn-embed .td-history-title { color: #b8b6d8; font-weight: 700; }
+body.gn-embed .td-history-row { background: var(--td-cream); color: var(--td-ink); box-shadow: 0 1px 0 rgb(0 0 0 / .3); }
+body.gn-embed .td-history-meta { color: #7a6f5c; }
+body.gn-embed .td-history-badge.truth { background: var(--td-orange); }
+body.gn-embed .td-history-badge.dare { background: var(--td-purple); }
+body.gn-embed .td-history-empty { color: #b8b6d8; }
+
+@keyframes td-flip {
+  0% { transform: rotateY(-100deg) scale(.94); }
+  60% { transform: rotateY(8deg) scale(1.01); }
+  100% { transform: none; }
+}
+@media (max-width: 520px) {
+  body.gn-embed .td-actions { grid-template-columns: 1fr 1fr; }
+  body.gn-embed .td-card { min-height: 240px; }
+  body.gn-embed .td-card-text { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.gn-embed .td-card.flip { animation: none; }
+}

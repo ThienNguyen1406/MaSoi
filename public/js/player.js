@@ -1,8 +1,8 @@
 import { api, connectWs, coalesce, onUnauthorized, setPin } from './api.js';
 import {
   h, toast, openModal, roleCard, roleArt, cardBack, factionChip, play, soundToggle, musicToggle,
-  historyList, reducedMotion, podium, poster, hallOfFame, rankList, rankedPlayers, FACTIONS, FACTION_KEYS,
-  lsGet, lsSet, loadingBox, setBtnLoading, birthdayPopup, rulesModal,
+  historyList, reducedMotion, podium, poster, hallOfFame, isHowToHeading, rankList, rankedPlayers, FACTIONS, FACTION_KEYS,
+  lsGet, lsSet, loadingBox, setBtnLoading, birthdayPopup, rulesModal, openHandbook,
 } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -45,8 +45,14 @@ function onMsg(m) {
 soundToggle($('btn-sound'));
 musicToggle($('btn-music'));
 $('btn-rules').addEventListener('click', rulesModal);
+$('btn-howto').addEventListener('click', showHowTo);
 $('btn-history').addEventListener('click', showHistory);
 $('btn-board').addEventListener('click', showBoard);
+// Floating chat button: opens the "Tham gia nhà chung" panel to its left; Escape or a second click closes it.
+const fab = $('btn-fab'), fabPanel = $('fab-panel');
+const setFab = (open) => { fabPanel.hidden = !open; fab.setAttribute('aria-expanded', String(open)); };
+fab.addEventListener('click', () => setFab(fabPanel.hidden));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !fabPanel.hidden) setFab(false); });
 $('btn-hall').addEventListener('click', showHall);
 $('btn-logout').addEventListener('click', async () => {
   await api('/logout', { method: 'POST' }).catch(() => {});
@@ -111,14 +117,15 @@ function renderLogin() {
   } },
   h('div', { class: 'field' }, h('label', { class: 'field-title', for: 'login-name' }, 'Tên của bạn'), q, results, nameErr),
   h('div', { class: 'field' },
-    h('div', { class: 'field-head' }, h('span', { class: 'field-title' }, '3 số bí mật (chỉ mình bạn biết)'), pins.toggleBtn),
+    h('div', { class: 'field-head' }, h('span', { class: 'field-title' }, 'Tự nghĩ ra 3 số bất kỳ'), pins.toggleBtn),
+    h('p', { class: 'muted small' }, 'Không ai cấp số này: bạn tự chọn, ví dụ 527. Nếu ván này bạn đã chọn rồi thì nhập lại đúng 3 số đó để xem lại role mình đã bốc trong trận. Mã chỉ có giá trị 1 trận.'),
     pins.el, pinErr),
   loginBtn,
-  h('p', { class: 'muted small center' }, 'Muốn xem lại role trong trận, chỉ cần chọn tên và nhập đúng 3 số này.'));
+  h('p', { class: 'muted small center' }, 'Nhớ 3 số này: muốn xem lại role trong trận, chỉ cần chọn tên và nhập lại đúng 3 số.'));
   login = (id) => {
     const p = pins.value();
     if (!p) {
-      pinErr.textContent = 'Nhập đủ 3 số bí mật.';
+      pinErr.textContent = 'Nhập đủ 3 số bạn tự chọn.';
       pins.setInvalid(true);
       return pins.focus();
     }
@@ -175,12 +182,68 @@ function renderLogin() {
   tabRet.addEventListener('click', () => switchTab(true));
   tabNew.addEventListener('click', () => switchTab(false));
 
-  app.replaceChildren(h('div', { class: 'login' },
-    h('p', { class: 'lead' }, 'Đêm nay ai là Sói?'),
+  const joinBox = h('div', { class: 'land-join', id: 'vao-choi' },
+    h('h2', { class: 'land-h display' }, 'Tham gia game cùng mọi người'),
     h('div', { class: 'auth-tabs', role: 'tablist', 'aria-label': 'Chọn cách vào game' }, tabRet, tabNew),
     returningSec,
-    newSec));
-  q.focus();
+    newSec);
+  // No autofocus: on a phone it would jump past the intro and open the keyboard.
+  app.replaceChildren(h('div', { class: 'login landing' }, ...landing(joinBox, switchTab)));
+}
+
+// ---------- landing (logged-out visitors): hero, 4 tiles (roles, top players, how to play, join), then the join form ----------
+const HB_FACTION = { dan: 'villager', soi: 'wolf', solo: 'solo', dac: 'neutral', khac: 'unknown' };
+function landing(joinBox, switchTab) {
+  const go = (isNew) => { switchTab(!isNew); joinBox.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }); };
+  const msgr = $('fab-panel').querySelector('a').href;
+  // Each tile: icon, title, a teaser that live data fills in, and one action on click.
+  const tile = (cls, icon, title, text, onclick, teaser = null) => h('button', { class: `land-tile ${cls}`, type: 'button', onclick },
+    h('span', { class: 'land-tile-icon', 'aria-hidden': 'true' }, icon),
+    h('b', { class: 'land-tile-title display' }, title),
+    h('span', { class: 'land-tile-text' }, text),
+    teaser);
+  const fan = h('span', { class: 'land-fan', 'aria-hidden': 'true' });
+  const tops = h('span', { class: 'land-pod' });
+  const tRoles = tile('t-roles', '🎴', 'Vai trò', 'Dân làng, Sói, Solo và phe Đặc biệt.', () => openHandbook(), fan);
+  const tTop = tile('t-top', '🏆', 'Cao thủ', 'Bảng xếp hạng và sảnh danh vọng từng mùa.', showBoard, tops);
+  const tHow = tile('t-how', '📜', 'Cách chơi', 'Tạo hồ sơ → tự nghĩ 3 số làm mã riêng → bốc role trên điện thoại.', showHowTo);
+  const tJoin = tile('t-join', '🚪', 'Tham gia game cùng mọi người', 'Đã có hồ sơ? Chọn tên, tự nghĩ 3 số và nhận role.', () => go(false));
+
+  const fillTop = (board) => {
+    const list = rankedPlayers(board);
+    if (!list.length) return;
+    tTop.querySelector('.land-tile-text').textContent = `${list.length} người trên bảng xếp hạng mùa này.`;
+    // Mini podium like the board's: columns 2 · 1 · 3, each with emoji, name and a pedestal.
+    const [a, b, c] = list;
+    tops.replaceChildren(...[[b, 2], [a, 1], [c, 3]].filter(([p]) => p).map(([p, slot]) => h('span', { class: `land-pod-col s${slot} m${Math.min(p.rank || slot, 3)}` },
+      h('span', { class: 'land-pod-ava' }, p.emoji),
+      h('span', { class: 'land-pod-name' }, p.name),
+      h('span', { class: 'land-pod-block' }, p.rank || slot))));
+  };
+  const fillRoles = ({ roles: all = [] }) => {
+    if (!all.length) return;
+    tRoles.querySelector('.land-tile-title').textContent = `${all.length} vai trò`;
+    // One illustrated role per faction, fanned like a hand of cards (--i / --n place each card).
+    const pick = ['soi', 'dan', 'solo', 'dac'].map((f) => all.find((r) => r.f === f && r.img)).filter(Boolean);
+    fan.style.setProperty('--n', pick.length);
+    fan.replaceChildren(...pick.map((r, i) => h('span', { class: `land-card f-${HB_FACTION[r.f]}`, style: `--i:${i}`, title: r.name },
+      roleArt({ faction: HB_FACTION[r.f], image_url: r.img }))));
+  };
+  try { const b = JSON.parse(lsGet('ms_board')); if (b) fillTop(b); } catch { /* corrupt copy: ignore */ }
+  api('/board', { quiet: true }).then((b) => { lsSet('ms_board', JSON.stringify(b)); fillTop(b); }).catch(() => {});
+  api('/handbook', { quiet: true }).then(fillRoles).catch(() => {});
+
+  return [
+    h('header', { class: 'land-hero' },
+      h('h1', {}, 'Ma Sói Làng Béo'),
+      h('p', { class: 'lead' }, 'Đêm nay ai là Sói?'),
+      h('p', { class: 'land-pitch' }, 'Sói thì gian, nhưng người Làng Béo thì thật lòng. Vào chơi một ván là thành người quen.'),
+      h('div', { class: 'land-cta' },
+        h('button', { class: 'btn btn-primary btn-xl', type: 'button', onclick: () => go(true) }, 'Tham gia ngay'),
+        h('a', { class: 'btn btn-secondary', href: msgr, target: '_blank', rel: 'noopener noreferrer' }, '💬 Vào nhóm Messenger'))),
+    h('nav', { class: 'land-tiles', 'aria-label': 'Khám phá Làng Béo' }, tRoles, tTop, tHow, tJoin),
+    joinBox,
+  ];
 }
 
 let login; // set by renderLogin: reads the code boxes, then doLogin
@@ -330,7 +393,7 @@ function pinView(sess, isNew) {
     e.preventDefault();
     const v = pins.value();
     if (!v) {
-      pinErr.textContent = 'Nhập đủ 3 số bí mật.';
+      pinErr.textContent = 'Nhập đủ 3 số bạn tự chọn.';
       pins.setInvalid(true);
       return pins.focus();
     }
@@ -340,12 +403,12 @@ function pinView(sess, isNew) {
       setPin(v);
       await refresh();
     } catch { setBtnLoading(b, false); }
-  } }, h('div', { class: 'field-head' }, h('span', { class: 'field-title' }, '3 số bí mật'), pins.toggleBtn), pins.el, pinErr, b);
+  } }, h('div', { class: 'field-head' }, h('span', { class: 'field-title' }, isNew ? 'Tự nghĩ ra 3 số bất kỳ' : '3 số bạn đã chọn'), pins.toggleBtn), pins.el, pinErr, b);
   form.classList.add('pin-form');
   setTimeout(() => pins.focus());
   return notice(sess.name, isNew
-    ? 'Chọn 3 số bí mật cho trận này và nhớ nó. Mỗi lần muốn xem lại role bạn phải nhập đúng 3 số này.'
-    : 'Nhập 3 số bí mật bạn đã chọn cho trận này để xem role.', form);
+    ? 'Tự nghĩ ra 3 số bất kỳ (ví dụ 527) làm mã riêng cho trận này, không ai cấp cho bạn. Nhớ nó: mỗi lần xem lại role phải nhập đúng 3 số này.'
+    : 'Nhập lại 3 số bạn đã tự chọn cho trận này để xem role.', form);
 }
 
 function drawView(s) {
@@ -503,6 +566,22 @@ async function showHall() {
   if (!hall) return saved || body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được Sảnh danh vọng.'));
   lsSet('ms_hall', JSON.stringify(hall));
   body.replaceChildren(hallOfFame(hall, { meName: me?.name }));
+}
+
+// "How to play" tab of the Sheet (players only): intro lines, then each glossary as a two-column table.
+async function showHowTo() {
+  const body = h('div', { class: 'howto' }, loadingBox());
+  openModal({ title: '❓ Hướng dẫn chơi', body, wide: true });
+  const how = await api('/howto').catch(() => null);
+  if (!how) return body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được hướng dẫn chơi.'));
+  body.replaceChildren(
+    ...how.intro.map(({ text: t }) => (isHowToHeading(t)
+      ? h('h3', { class: 'rules-group-title display howto-h' }, t) : h('p', { class: 'howto-p' }, t))),
+    ...how.sections.map((s) => h('section', {},
+      s.title ? h('h3', { class: 'rules-group-title display' }, `📖 ${s.title}`) : null,
+      h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
+        s.head ? h('thead', {}, h('tr', {}, h('th', {}, s.head.k), h('th', {}, s.head.v))) : null,
+        h('tbody', {}, s.terms.map((t) => h('tr', {}, h('td', {}, h('b', {}, t.k)), h('td', {}, t.v)))))))));
 }
 
 // ---------- reveal animation (cosmetic; result already decided by the server) ----------

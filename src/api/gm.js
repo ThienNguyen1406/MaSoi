@@ -3,8 +3,9 @@ import {
   getRole, gmGive, history, intId, now, one, playerOut, q, releaseStmt, roleByKey, roleList, roleOut, sessionOut, sessionRoles, soiConRole, takeStock, text, TRANSFORMS,
   withCouple,
 } from '../game.js';
-import { importPlayers, importRoles, normName, cachedBoard, sessionTime, syncPlayerChange, syncSession, unsyncSession } from '../sheets.js';
+import { importPlayers, importRoles, normName, cachedBoard, readHowTo, writeHowTo, sessionTime, syncPlayerChange, syncSession, unsyncSession } from '../sheets.js';
 import { exportCsv } from '../export.js';
+import { hashPassword } from '../auth.js';
 
 const syncInfo = (env, sid) => one(env, 'SELECT status, error, attempts FROM sync_jobs WHERE key = ?', `session:${sid}`);
 
@@ -194,6 +195,33 @@ export const routes = [
   // Leaderboard from the Sheet's Profile tab (GM only; private columns are never returned).
   ['GET', '/api/gm/dashboard', async (c) => {
     try { return await cachedBoard(c.env, c.bg); } catch (e) { fail(502, `Không đọc được tab Profile: ${String(e?.message || e).slice(0, 200)}`); }
+  }],
+
+  // "How to play" tab editor: always a fresh read, since edits address Sheet rows.
+  ['GET', '/api/gm/howto', async (c) => {
+    try { return await readHowTo(c.env); } catch (e) { fail(502, `Không đọc được tab How to play: ${String(e?.message || e).slice(0, 200)}`); }
+  }],
+
+  // Edit one row (PUT) or add a row below `row` (POST) of "How to play"; written to the Sheet, see writeHowTo.
+  ...['PUT', 'POST'].map((method) => [method, '/api/gm/howto', async (c) => {
+    const { row, old, next } = c.body || {};
+    const cells = (x) => Array.isArray(x) && x.length === 3 && x.every((v) => typeof v === 'string' && v.length <= 2000);
+    if (!Number.isInteger(row) || row < (method === 'POST' ? 0 : 1) || row > 300 || !cells(next) || (row > 0 && !cells(old))) fail(400, 'Dữ liệu không hợp lệ');
+    if (method === 'POST' && !next.some((v) => v.trim())) fail(400, 'Nội dung trống');
+    let data;
+    try { data = await writeHowTo(c.env, { row, old, next, insert: method === 'POST' }); }
+    catch (e) { fail(502, `Không ghi được vào Sheet: ${String(e?.message || e).slice(0, 200)}`); }
+    if (!data) fail(409, 'Tab How to play trên Sheet vừa bị sửa. Đã tải lại, hãy thử lại.');
+    return data;
+  }]),
+
+  // Main GM sets the assistant GM's password (not in ASSIST_ROUTES, so the assistant can't). Logs every assistant out.
+  ['PUT', '/api/gm/assist-password', async (c) => {
+    const pw = c.body.password;
+    if (typeof pw !== 'string' || pw.length < 6 || pw.length > 100) fail(400, 'Mật khẩu cần từ 6 đến 100 ký tự');
+    await c.env.DB.prepare(`INSERT INTO settings (key, value, updated_at) VALUES ('assist_password', ?, ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`).bind(await hashPassword(pw), now()).run();
+    return { ok: true };
   }],
 
   ['POST', '/api/gm/roles/import', async (c) => {
@@ -605,3 +633,20 @@ export const routes = [
     return exportCsv(c.env, type);
   }],
 ];
+
+// Assistant GM (quản trò phụ): exactly the routes the GM page's Game tab calls. Everything else under /api/gm/
+// (players, role catalog, history: delete game / fix result, board, hall, how-to) stays main-GM only.
+export const ASSIST_ROUTES = [
+  ['GET', '/api/gm/roles'],
+  ['GET', '/api/gm/players'], ['POST', '/api/gm/players'], // add a player mid-game
+  ['GET', '/api/gm/presets'], ['POST', '/api/gm/presets'], ['DELETE', '/api/gm/presets/:id'],
+  ['GET', '/api/gm/sessions'], ['POST', '/api/gm/sessions'],
+  ['GET', '/api/gm/sessions/next-name'], ['GET', '/api/gm/sessions/last-config'], ['GET', '/api/gm/sessions/current'],
+  ['GET', '/api/gm/sessions/:id'], ['PUT', '/api/gm/sessions/:id/roles'],
+  ...['open', 'start', 'pause', 'resume', 'end', 'sync', 'assign', 'members/approve-all'].map((a) => ['POST', `/api/gm/sessions/:id/${a}`]),
+  ['PUT', '/api/gm/sessions/:id/couple'],
+  ['POST', '/api/gm/sessions/:id/members/:playerId/approve'], ['DELETE', '/api/gm/sessions/:id/members/:playerId'],
+  ...['life', 'remove-role', 'reset-pin', 'transform', 'replace'].map((a) => ['POST', `/api/gm/sessions/:id/members/:playerId/${a}`]),
+  ['POST', '/api/gm/requests/:id/approve'], ['POST', '/api/gm/requests/:id/reject'],
+].map(([m, p]) => [m, new RegExp('^' + p.replace(/:\w+/g, '\\d+') + '$')]);
+export const assistAllowed = (method, path) => ASSIST_ROUTES.some(([m, re]) => m === method && re.test(path));

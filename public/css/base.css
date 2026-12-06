@@ -341,6 +341,76 @@ select.input { appearance: auto; }
 @media (min-width: 640px) { .login section { padding: var(--sp-5); } }
 .login section + section { margin-top: var(--sp-4); }
 .login h2 { font: var(--fw-semibold) var(--fs-md) var(--font-serif); letter-spacing: var(--ls-serif); margin-bottom: var(--sp-3); }
+
+/* landing (logged-out player page): hero, 4 tiles, join form */
+.landing { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
+.land-hero { text-align: center; padding: var(--sp-6) 0 0; }
+.land-hero h1 { margin-top: 0; font-size: clamp(var(--fs-2xl), 11vw, var(--fs-3xl)); }
+.land-hero .lead { font: var(--fw-semibold) var(--fs-lg) var(--font-serif); color: var(--c-text-hi); margin-bottom: var(--sp-3); }
+.land-pitch { color: var(--c-text-2); max-width: 46ch; margin: 0 auto var(--sp-5); }
+.land-cta { display: grid; gap: var(--sp-2); }
+.land-cta .btn:not(.btn-xl) { width: 100%; }
+.login .land-h { text-align: center; font-size: var(--fs-lg); color: var(--c-gold); }
+.land-join { scroll-margin-top: var(--sp-4); }
+
+.land-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.land-tile {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1);
+  min-height: 176px; padding: var(--sp-4); text-align: left; cursor: pointer; font: inherit; color: var(--c-text);
+  border: 1px solid var(--c-border); border-top: 3px solid var(--tc); border-radius: var(--r-lg);
+  background: radial-gradient(120% 90% at 100% 100%, color-mix(in srgb, var(--tc) 22%, transparent), transparent 60%), var(--c-surface);
+  box-shadow: var(--sh-1); transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.land-tile:hover, .land-tile:focus-visible { transform: translateY(-3px); border-color: var(--tc); box-shadow: var(--sh-2); }
+.land-tile.t-roles { --tc: var(--f-neutral); }
+.land-tile.t-top { --tc: var(--c-gold); }
+.land-tile.t-how { --tc: var(--f-villager); }
+.land-tile.t-join { --tc: var(--c-primary-hover); }
+.land-tile-icon { font-size: var(--fs-xl); line-height: 1; }
+.login .land-tile-title { font: var(--fw-bold) var(--fs-lg)/1.15 var(--font-serif); letter-spacing: var(--ls-serif); color: var(--c-text-hi); }
+.land-tile-text { font-size: var(--fs-sm); color: var(--c-text-2); max-width: 24ch; }
+/* Vai trò: three role cards fanned in the bottom-right corner */
+.land-fan { position: relative; align-self: stretch; margin: auto calc(-1 * var(--sp-2)) calc(-1 * var(--sp-4) - 14px); height: 118px; flex: none; pointer-events: none; }
+.land-fan:empty { display: none; }
+/* Cards spread across the tile width, tilted from -12° to +12° around a point below the tile */
+.land-card {
+  --t: calc(var(--i) / max(var(--n) - 1, 1));
+  position: absolute; bottom: 0; left: calc(var(--t) * (100% - 64px)); width: 64px; aspect-ratio: 2 / 3; overflow: hidden;
+  border: 2px solid var(--fc, var(--c-gold)); border-radius: var(--r-md); background: var(--c-bg-deep); box-shadow: var(--sh-2);
+  transform-origin: 50% 140%; transform: rotate(calc(-12deg + var(--t) * 24deg));
+}
+.land-card.f-villager { --fc: var(--f-villager); } .land-card.f-wolf { --fc: var(--f-wolf); } .land-card.f-neutral { --fc: var(--f-neutral); } .land-card.f-solo { --fc: var(--f-solo); }
+.land-card img, .land-card .ph-art { width: 100%; height: 115%; object-fit: cover; object-position: 0 0; } /* left, illustrated half of the card image */
+/* Cao thủ: mini podium (2 · 1 · 3), same metals as the board's (--m1..3 in board.css) */
+.land-pod { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 4px; align-self: stretch; margin: auto 0 calc(-1 * var(--sp-4)); padding-top: var(--sp-2); }
+.land-pod:empty { display: none; }
+.land-pod-col { --mc: var(--m3); --mc-lo: var(--m3-lo); display: grid; justify-items: center; gap: 2px; min-width: 0; }
+.land-pod-col.m1 { --mc: var(--m1); --mc-lo: var(--m1-lo); } .land-pod-col.m2 { --mc: var(--m2); --mc-lo: var(--m2-lo); }
+.land-pod-ava { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: var(--fs-base); background: var(--c-bg-deep); border: 2px solid var(--mc); }
+.land-pod-col.s1 .land-pod-ava { width: 40px; height: 40px; font-size: var(--fs-md); box-shadow: 0 0 12px color-mix(in srgb, var(--mc) 45%, transparent); }
+.land-pod-name { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; text-align: center; font-size: 11px; line-height: 1.15; font-weight: var(--fw-semibold); color: var(--c-text-hi); }
+.land-pod-block {
+  width: 100%; display: grid; place-items: center; border-radius: var(--r-sm) var(--r-sm) 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--mc) 82%, var(--c-text-hi)), var(--mc-lo));
+  color: var(--m-ink); font: var(--fw-bold) var(--fs-md) var(--font-serif);
+}
+.land-pod-col.s1 .land-pod-block { height: 44px; } .land-pod-col.s2 .land-pod-block { height: 32px; } .land-pod-col.s3 .land-pod-block { height: 24px; font-size: var(--fs-sm); }
+@media (min-width: 640px) { .land-tile { min-height: 200px; padding: var(--sp-5); } }
+/* Laptop and up: the page widens; hero left, join form right, the 4 tiles in one row below */
+@media (min-width: 960px) {
+  .wrap:has(> .landing) { max-width: 1160px; padding-inline: var(--sp-7); }
+  .landing { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-areas: "hero join" "tiles tiles"; column-gap: var(--sp-8); row-gap: var(--sp-7); align-items: center; }
+  .land-hero { grid-area: hero; text-align: left; padding: 0; }
+  .login .land-hero .lead { text-align: left; }
+  .land-hero h1 { text-align: left; font-size: clamp(var(--fs-3xl), 5.4vw, 4.5rem); }
+  .land-pitch { margin-inline: 0; font-size: var(--fs-md); }
+  .land-cta { grid-template-columns: 1fr 1fr; max-width: 520px; }
+  .land-cta .btn { min-height: 60px; }
+  .land-join { grid-area: join; align-self: start; }
+  .land-tiles { grid-area: tiles; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); }
+  .land-tile { min-height: 260px; }
+}
+@media (prefers-reduced-motion: reduce) { .land-tile { transition: none; } }
 .pick-list { display: grid; gap: 6px; }
 .pick-list:empty { display: none; }
 .pick { justify-content: flex-start; font-size: var(--fs-md); }
@@ -426,6 +496,9 @@ dialog.modal {
 }
 dialog.modal.wide { width: min(96vw, 980px); }
 dialog.modal::backdrop { background: var(--c-scrim); }
+/* browsers without <dialog> (iOS < 15.4, old in-app browsers): openModal adds .no-dialog; place it like a modal over a scrim */
+dialog.modal.no-dialog { display: block; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; z-index: var(--z-modal);
+  box-shadow: 0 0 0 100vmax var(--c-scrim), var(--sh-3); }
 .modal-inner { display: flex; flex-direction: column; max-height: 90vh; max-height: 90dvh; } /* dvh: on iOS 90vh runs under the browser toolbar */
 .modal-head { padding: 14px 18px; border-bottom: 1px solid var(--c-border-subtle); display: flex; align-items: center; gap: var(--sp-2); background: var(--c-surface-2); }
 .modal-head h2 { font: var(--fw-bold) var(--fs-xl) var(--font-serif); color: var(--c-text-hi); flex: 1; }
@@ -475,3 +548,28 @@ dialog.modal::backdrop { background: var(--c-scrim); }
   border-radius: 0 var(--r-sm) var(--r-sm) 0; background: var(--c-gold-soft); color: var(--c-text-2); font-size: var(--fs-sm); line-height: var(--lh-base); }
 .rule-note-tag { display: block; margin-bottom: 2px; color: var(--c-gold); font-weight: var(--fw-semibold); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; }
 @media (max-width: 420px) { .rule { grid-template-columns: 1.6rem 1fr; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); } .rule-no { width: 1.6rem; height: 1.6rem; font-size: var(--fs-xs); } }
+
+/* ---------- floating chat button (player page): opens "Tham gia nhà chung" to its left ----------
+   The Messenger badge sits in a dark disc with a bronze ring, so the brand blue stays inside the game's palette. */
+.fab-wrap { position: fixed; right: max(var(--sp-4), env(safe-area-inset-right, 0px)); bottom: max(var(--sp-4), env(safe-area-inset-bottom, 0px)); z-index: var(--z-sticky); }
+.fab-chat { display: block; width: 52px; height: 52px; border-radius: 50%; padding: 4px; box-sizing: border-box; cursor: pointer;
+  background: var(--c-surface-2); border: 1px solid var(--c-bronze); box-shadow: var(--sh-2);
+  transition: transform var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
+.fab-chat img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.fab-chat:hover { transform: scale(1.06); border-color: var(--c-gold); }
+.fab-chat[aria-expanded="true"] { border-color: var(--c-gold); }
+.fab-chat:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 3px; }
+.fab-panel { position: absolute; right: 62px; bottom: 0; /* 52px button + 10px gap */ width: min(280px, 78vw); box-sizing: border-box;
+  display: grid; gap: var(--sp-2); padding: var(--sp-4); border: 1px solid var(--c-bronze); border-radius: var(--r-lg);
+  background: var(--c-surface); box-shadow: var(--sh-3); animation: fab-in var(--dur-base) var(--ease); }
+.fab-title { margin: 0; font-size: var(--fs-lg); color: var(--c-gold); }
+.fab-text { margin: 0 0 var(--sp-1); font-size: var(--fs-sm); color: var(--c-text-2); }
+@keyframes fab-in { from { opacity: 0; transform: translateX(12px); } }
+@media (prefers-reduced-motion: reduce) { .fab-chat { transition: none; } .fab-chat:hover { transform: none; } .fab-panel { animation: none; } }
+
+/* ---------- player page footer: author line + AdSense slot (empty until ads.js has ids) ---------- */
+.site-foot { max-width: 760px; margin: var(--sp-6) auto 0; padding: var(--sp-4) var(--sp-4) calc(var(--sp-4) + 72px); /* 72px: room for the chat button */
+  text-align: center; font-size: var(--fs-sm); color: var(--c-text-2); }
+.site-foot p { margin: 0; }
+.site-foot b { color: var(--c-gold); font-weight: var(--fw-semibold); }
+.ad-slot { margin-bottom: var(--sp-3); min-height: 90px; }

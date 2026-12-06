@@ -1,0 +1,19 @@
+/* Tiến lên: green baize under the lamp, red-backed cards. Shared kit in ../_cards. */
+.theme {
+  --felt: #1f6b43;
+  --felt-deep: #14502f;
+  --accent: #d8352a;
+  --trim: rgb(255 250 240 / 0.12);
+}
+.caption { margin: 0; font-size: 13px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; }
+.empty {
+  margin: 0; padding: 18px 14px; border-radius: 14px; font-size: 14px; opacity: 0.85;
+  border: 2px dashed rgb(255 250 240 / 0.25);
+}
+.result { display: grid; gap: 8px; width: 100%; justify-items: center; }
+.ranking {
+  list-style: none; margin: 0; padding: 8px 14px; border-radius: 12px; display: grid; gap: 4px; min-width: 60%;
+  background: rgb(0 0 0 / 0.28); box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.4);
+}
+.ranking li { display: flex; gap: 10px; align-items: center; }
+.ranking b { min-width: 2em; color: #f2c14e; font-family: Cambria, Georgia, serif; font-variant-numeric: tabular-nums; }

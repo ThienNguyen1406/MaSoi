@@ -1,0 +1,50 @@
+/* Landing page langbeo.click/ — tokens only (DESIGN-SYSTEM.md). The one decorative moment: a large bronze-drum face behind the title. */
+
+.lp { max-width: 880px; margin: 0 auto; padding: var(--sp-6) var(--sp-4) var(--sp-5); }
+
+.lp-hero { position: relative; isolation: isolate; padding: var(--sp-8) 0 var(--sp-7); }
+.lp-hero::before {
+  content: ''; position: absolute; z-index: -1;
+  width: min(560px, 120vw); aspect-ratio: 1; top: 50%; left: 0; translate: -22% -50%;
+  background: var(--pattern-drum) center / contain no-repeat; opacity: .35;
+  animation: lp-drum 1.4s var(--ease) both;
+}
+@keyframes lp-drum { from { opacity: 0; rotate: -12deg; } to { opacity: .35; rotate: 0deg; } }
+
+.lp-title {
+  margin: 0; color: var(--c-gold);
+  font: var(--fw-bold) clamp(56px, 13vw, 112px) / .95 var(--font-serif); letter-spacing: var(--ls-serif);
+}
+.lp-lede { max-width: 34ch; margin: var(--sp-4) 0 0; color: var(--c-text); font-size: var(--fs-md); line-height: var(--lh-base); }
+
+.lp-doors { display: grid; grid-template-columns: 1.15fr 1fr; gap: var(--sp-4); align-items: stretch; }
+@media (max-width: 680px) { .lp-doors { grid-template-columns: 1fr; } }
+
+.lp-door {
+  display: flex; flex-direction: column; gap: var(--sp-3);
+  padding: var(--sp-6) var(--sp-5); border-radius: var(--r-lg); border: 1px solid var(--c-border);
+  color: var(--c-text); text-decoration: none; box-shadow: var(--sh-1);
+  transition: border-color var(--dur-base) var(--ease), translate var(--dur-base) var(--ease);
+}
+.lp-door:hover { border-color: var(--c-gold); translate: 0 -2px; }
+.lp-door:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 3px; }
+
+/* Main door: lacquer red, the in-person game most visitors come for. */
+.lp-door-main { background: linear-gradient(160deg, var(--c-primary-deep), var(--c-surface) 70%); border-color: var(--c-border-strong); }
+.lp-door-main .lp-door-cta { background: var(--c-primary); color: var(--c-text-hi); border-color: var(--c-primary); }
+.lp-door-main:hover .lp-door-cta { background: var(--c-primary-hover); }
+.lp-door-online { background: var(--c-surface); }
+
+.lp-door-icon { font-size: 36px; line-height: 1; }
+.lp-door-title { margin: 0; font: var(--fw-bold) var(--fs-xl) / var(--lh-tight) var(--font-serif); letter-spacing: var(--ls-serif); color: var(--c-text-hi); }
+.lp-door-text { margin: 0; color: var(--c-text-2); line-height: var(--lh-base); }
+.lp-door-cta { margin-top: auto; align-self: flex-start; pointer-events: none; }
+
+.lp-games { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-1) var(--sp-4); color: var(--c-text-2); font-size: var(--fs-sm); }
+.lp-games b { color: var(--c-text); font-weight: var(--fw-semibold); margin-right: var(--sp-1); }
+
+.lp .divider { margin: var(--sp-7) 0 var(--sp-5); }
+.lp-group { margin: 0; color: var(--c-text-2); text-align: center; }
+.lp-group a { color: var(--c-gold); }
+
+@media (prefers-reduced-motion: reduce) { .lp-hero::before { animation: none; } .lp-door { transition: none; } }

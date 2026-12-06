@@ -24,14 +24,15 @@ new_sqlite_classes = ["Room"]
 
 # Sheets retry every 5 minutes.
 [triggers]
-crons = ["0 * * * *"]
+crons = ["*/5 * * * *"]
 
 [vars]
 GM_USERNAME = "admin"
+ASSIST_USERNAME = "admin2"   # quản trò phụ (Game tab only); password = secret ASSIST_PASSWORD
 PLAYERS_TAB = "Profile"
 RESULTS_TAB = "Winter Season - 2026"
 ROLES_TAB = "Main"
-ROLE_IMAGES_FOLDER = "1gi2c-BKwdsmiUotpU4B6rUNoE2lWN2Iv"
+ROLE_IMAGES_FOLDER = "1pva500Wb0D2O0k5M-SGDy_1lNdHaSl0b"
 SHEET_ID = "1j4qlGdfN_KpGozXMlBDTRvfpQcuXTnqMD4CylQoIYMg"
-# Role card images live in Drive folder 1gi2c-BKwdsmiUotpU4B6rUNoE2lWN2Iv (files must be "Anyone with the link").
+# Role card images live in Drive folder 1pva500Wb0D2O0k5M-SGDy_1lNdHaSl0b (files must be "Anyone with the link").
 # Secrets (wrangler secret put / .dev.vars): GM_PASSWORD, AUTH_SECRET, GOOGLE_SA_EMAIL, GOOGLE_SA_KEY

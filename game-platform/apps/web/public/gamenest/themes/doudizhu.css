@@ -1,0 +1,9 @@
+/* Game Hub theme for doudizhu / Đấu địa chủ (see docs/GAME-UI.md): depth only for the embedded
+   (non-fullscreen) layout. Cards get contact + soft drop, play area and opponents read as trays.
+   Selectors start with .gn-embed to beat the renderer's injected <style>, which loads after this file. */
+.gn-embed #ddzPlayArea, .gn-embed #ddzOpponents > div { box-shadow: var(--gh-rim); }
+.gn-embed #ddzWrap .pc-card { box-shadow: var(--gh-shadow-piece); }
+.gn-embed #ddzWrap .pc-back { box-shadow: inset 0 0 0 3px var(--ge-paper), var(--gh-shadow-piece); }
+/* Re-state style.css lift so selected / hovered cards still rise above the rest. */
+.gn-embed #ddzWrap .pc-card.is-selected { box-shadow: var(--ge-shadow-lift); }
+@media (hover: hover) { .gn-embed #ddzWrap .pc-selectable:not(.is-selected):hover { box-shadow: var(--ge-shadow-lift); } }

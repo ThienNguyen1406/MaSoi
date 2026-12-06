@@ -4,7 +4,7 @@ import { broadcast } from './realtime.js';
 import { autoImport, retryFailed } from './sheets.js';
 import { routes as publicRoutes } from './api/public.js';
 import { routes as playerRoutes } from './api/player.js';
-import { routes as gmRoutes } from './api/gm.js';
+import { assistAllowed, routes as gmRoutes } from './api/gm.js';
 
 export { Room } from './room.js';
 
@@ -17,7 +17,7 @@ async function handleWs(req, env) {
   const auth = await getAuth(req, env);
   if (!auth) return json({ error: 'Chưa đăng nhập' }, 401);
   const headers = new Headers(req.headers);
-  headers.set('X-Who', auth.r === 'gm' ? 'gm' : `player:${auth.player.id}`);
+  headers.set('X-Who', auth.r === 'player' ? `player:${auth.player.id}` : 'gm'); // the assistant GM gets the GM's notices too
   return env.ROOM.get(env.ROOM.idFromName('room')).fetch(new Request(req, { headers }));
 }
 
@@ -34,7 +34,8 @@ async function handle(req, env, ctx) {
 
     const auth = await getAuth(req, env);
     if (url.pathname.startsWith('/api/gm/') && url.pathname !== '/api/gm/login' && auth?.r !== 'gm') {
-      return json({ error: 'Cần đăng nhập quản trò' }, 401);
+      if (auth?.r !== 'assist') return json({ error: 'Cần đăng nhập quản trò' }, 401);
+      if (!assistAllowed(req.method, url.pathname)) return json({ error: 'Quản trò phụ chỉ dùng được các chức năng của tab Game' }, 403);
     }
     if (url.pathname.startsWith('/api/player/') && auth?.r !== 'player') {
       return json({ error: 'Cần đăng nhập người chơi' }, 401);

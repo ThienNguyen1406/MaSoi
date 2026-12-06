@@ -1,0 +1,5 @@
+/* Game Hub depth for rummikub, see docs/GAME-UI.md: felt table and wooden rack read as trays, tiles sit on them. */
+.gn-embed .rk-table-area { box-shadow: var(--gh-rim), inset 0 6px 24px rgb(0 0 0 / .35), var(--gh-shadow-board); }
+.gn-embed .rk-hand-wrap { box-shadow: var(--gh-rim), var(--gh-shadow-board); }
+/* :not(.selected) keeps the lifted gold selection shadow */
+.gn-embed .rk-tile:not(.selected) { box-shadow: 0 3px 0 #cdbf9f, var(--gh-shadow-piece); }

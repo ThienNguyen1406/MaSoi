@@ -1,0 +1,67 @@
+/* Game Hub theme for sudoku (see docs/GAME-UI.md): a printed puzzle on paper lying on a desk.
+   The grid itself is drawn on the canvas by the renderer. Selectors start with body.gn-embed. */
+
+body.gn-embed .su {
+  --su-amber: var(--gh-amber, #f2c14e);
+  --su-cream: var(--gh-cream, #fffaf0);
+  --su-ink: var(--gh-ink, #1b1b1b);
+  --su-red: #d8352a;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the sheet of paper: slight lift, contact + drop shadow */
+body.gn-embed .su-board-wrap canvas {
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgb(27 27 27 / .12), 0 1px 0 rgb(0 0 0 / .2), 0 6px 14px rgb(0 0 0 / .18), 0 18px 30px -12px rgb(0 0 0 / .25);
+}
+
+body.gn-embed .su-status { letter-spacing: 0; }
+body.gn-embed .su-timer { font-size: 15px; color: var(--text-muted, #777); }
+
+/* lives as hearts, drawn in CSS so they look the same on every system */
+body.gn-embed .su-lives { gap: 8px; min-height: 24px; }
+body.gn-embed .su-lives .hp {
+  position: relative; display: inline-block; width: 20px; height: 18px;
+  transition: opacity 200ms ease-out, transform 200ms ease-out;
+}
+body.gn-embed .su-lives .hp::before,
+body.gn-embed .su-lives .hp::after {
+  content: ""; position: absolute; top: 0; width: 10px; height: 16px;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, #ff6b5e, var(--su-red));
+}
+body.gn-embed .su-lives .hp::before { left: 10px; transform: rotate(-45deg); transform-origin: 0 100%; }
+body.gn-embed .su-lives .hp::after { left: 0; transform: rotate(45deg); transform-origin: 100% 100%; }
+body.gn-embed .su-lives .hp.lost { opacity: 1; transform: none; }
+body.gn-embed .su-lives .hp.lost::before,
+body.gn-embed .su-lives .hp.lost::after { background: none; box-shadow: inset 0 0 0 2px rgb(27 27 27 / .25); }
+body.gn-embed .su-lives .hp.break { animation: su-break 420ms ease-out; }
+
+/* controls: digit keys as little paper tiles */
+body.gn-embed .su-pad { gap: 8px; }
+body.gn-embed .su-num,
+body.gn-embed .su-hint {
+  min-height: 48px; border: 1px solid rgb(27 27 27 / .12); border-radius: 10px;
+  background: linear-gradient(180deg, #fffdf6, #f3ead6); color: var(--su-ink);
+  box-shadow: 0 1px 0 rgb(0 0 0 / .2), 0 3px 6px rgb(0 0 0 / .1);
+}
+body.gn-embed .su-num { font-family: Cambria, Georgia, "Times New Roman", serif; font-size: 22px; color: #1f5fbf; }
+body.gn-embed .su-num:active, body.gn-embed .su-hint:active { transform: translateY(1px); box-shadow: 0 0 0 rgb(0 0 0 / .2); }
+body.gn-embed .su-num.selected { background: var(--su-amber); border-color: #d9a830; color: var(--su-ink); }
+body.gn-embed .su-num-clear { font-family: inherit; font-size: 16px; color: #6b6151; }
+body.gn-embed .su-hint-badge { color: #a87a10; }
+body.gn-embed .su-num:focus-visible, body.gn-embed .su-hint:focus-visible { outline: 2px solid var(--su-amber); outline-offset: 2px; }
+
+/* side cards */
+body.gn-embed .su-bar i { background: #2f7de1; }
+body.gn-embed .su-dg { background: var(--su-cream); box-shadow: 0 1px 0 rgb(0 0 0 / .12); }
+body.gn-embed .su-dg b { font-family: Cambria, Georgia, "Times New Roman", serif; color: var(--su-ink); }
+
+@keyframes su-break {
+  0% { transform: scale(1.3); }
+  40% { transform: scale(.8) rotate(-12deg); }
+  100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.gn-embed .su-lives .hp.break { animation: none; }
+}

@@ -77,18 +77,13 @@ test('name normalization', () => {
   assert.equal(factionFromLabel('???'), null);
 });
 
-test('autoImport: skips when catalog is filled and not at the top of the hour', async () => {
-  const env = (roles, players) => ({ SHEET_ID: 'x', GOOGLE_SA_EMAIL: 'a', GOOGLE_SA_KEY: 'k',
-    DB: { prepare: () => ({ first: async () => ({ roles, players }), bind: () => ({ run: async () => {} }) }) } });
-  const at = (min) => Date.UTC(2026, 0, 1, 10, min);
-  assert.deepEqual(await autoImport(env(77, 150), at(30)), { skipped: 'not due' });
-  assert.deepEqual(await autoImport({ DB: {} }, at(0)), { skipped: 'not configured' });
-  // Empty catalog, no players, or top of the hour → it imports (the fake key fails before any network call).
-  for (const [e, t] of [[env(1, 0), at(30)], [env(77, 0), at(30)], [env(77, 150), at(2)]]) {
-    const r = await autoImport(e, t);
-    assert.equal(r.skipped, undefined);
-    assert.ok(r.roles.error && r.players.error);
-  }
+test('autoImport: imports on every cron run once configured', async () => {
+  const env = { SHEET_ID: 'x', GOOGLE_SA_EMAIL: 'a', GOOGLE_SA_KEY: 'k',
+    DB: { prepare: () => ({ first: async () => ({}), bind: () => ({ run: async () => {} }) }) } };
+  assert.deepEqual(await autoImport({ DB: {} }), { skipped: 'not configured' });
+  const r = await autoImport(env); // the fake key fails before any network call
+  assert.equal(r.skipped, undefined);
+  assert.ok(r.roles.error && r.players.error);
 });
 
 test('Drive-only cards: faction from file prefix, display title', () => {
@@ -239,7 +234,7 @@ test('parseAllStars: header-mapped columns, tiers, numbers, no-emoji marks', asy
   const hall = parseAllStars([
     ['GIẢI ĐẤU MA SÓI LÀNG BÉO\nALL-STARS\n(Tháng 3.2026 - Tháng 10.2026)'],
     ['30/11/2026'],
-    ['Honorary ', 'Rank', 'Level', 'Emoji', 'Nickname', ' Game ', 'Win', 'Win rate', ' MVP ', ' Bonus ', ' Points ', 'Top rank', 'Achievement'],
+    ['Honorary ', 'Rank', 'Level', 'Emoji', 'Nickname', ' Game ', 'Win', 'Win rate', ' MVP ', ' Bonus ', ' Points ', 'Best rank', 'Achievement'],
     ['HUYỀN THOẠI', '1', 'HUYỀN THOẠI', '🥥', 'Dazieo', '  144 ', '  29 ', '49,10%', '  13 ', '  8 ', '  150 ', ' Á quân Mùa Hạ 2026 '],
     ['', '69', '', '#', 'Cá Luộc', '  20 ', '  6 ', '19,33%', '  1 ', '  - ', '  21 ', '#VALUE!', 'Chúa tể ngôn từ'],
     ['', '70', '', '', '', '1'],
@@ -248,6 +243,8 @@ test('parseAllStars: header-mapped columns, tiers, numbers, no-emoji marks', asy
   assert.equal(hall.players.length, 2);
   assert.deepEqual(hall.players[0], { tier: 'HUYỀN THOẠI', rank: 1, emoji: '🥥', name: 'Dazieo', game: 144, win: 29, winRate: '49,10%', mvp: 13, bonus: 8, points: 150, topRank: 'Á quân Mùa Hạ 2026', achievement: '' });
   assert.deepEqual([hall.players[1].tier, hall.players[1].emoji, hall.players[1].bonus, hall.players[1].achievement, hall.players[1].topRank], ['', '❔', 0, 'Chúa tể ngôn từ', '']);
+  // the column used to be called "Top rank"
+  assert.equal(parseAllStars([[''], [''], ['Nickname', 'Top rank'], ['Dazieo', 'Á quân']]).players[0].topRank, 'Á quân');
   // older layout: private full name / Born / ID Lit columns, nickname in the last "Name" column; private cells never leak
   const old = parseAllStars([[''], [''], ['Honorary ', '', 'Rank', 'Name', 'Born', 'ID Lit', 'Emoji', 'Name', ' Game '],
     ['HUYỀN THOẠI', 'HUYỀN THOẠI', '1', 'Phạm Văn A', '02/10/1990', '6379953767', '🤡', 'Ông Chú', '  179 ']]);
@@ -268,4 +265,40 @@ test('formulaColumnGroups: contiguous formula columns of a Profile row', async (
   const row = ['=A151+1', '🥥', 'Dazieo', 'x', '', '', '=countif()', '=countifs()', '=IF()', '=c()', '=c()', '', '=G*0,5', '=x', 'text'];
   assert.deepEqual(formulaColumnGroups(row), [[0, 0], [6, 10], [12, 13]]);
   assert.deepEqual(formulaColumnGroups([]), []);
+});
+
+test('parseHowTo: intro lines, section title, glossary header and terms, with Sheet rows', async () => {
+  const { parseHowTo } = await import('../src/sheets.js');
+  const how = parseHowTo([
+    ['Có 2 buổi chính:'],
+    ['Ban đêm 🌚: …'],
+    [],
+    ['', 'GIẢI THÍCH TỪ NGỮ MA SÓI'],
+    ['', 'Từ khóa', 'Giải nghĩa ngắn gọn'],
+    ['', 'Vote', 'Bỏ phiếu'],
+    ['', 'AFK', 'Rời phòng'],
+  ]);
+  // rows are the Sheet's 1-based rows, so the GM editor can write back to the right one
+  assert.deepEqual(how.intro, [{ row: 1, text: 'Có 2 buổi chính:' }, { row: 2, text: 'Ban đêm 🌚: …' }]);
+  assert.deepEqual(how.sections, [{ row: 4, title: 'GIẢI THÍCH TỪ NGỮ MA SÓI', head: { row: 5, k: 'Từ khóa', v: 'Giải nghĩa ngắn gọn' },
+    terms: [{ row: 6, k: 'Vote', v: 'Bỏ phiếu' }, { row: 7, k: 'AFK', v: 'Rời phòng' }] }]);
+});
+
+test('parseHandbook: Main tab → handbook records, by header title, with catalog images', async () => {
+  const { parseHandbook } = await import('../src/sheets.js');
+  const head = ['STT', 'Role', 'Namnoxe', 'Faction', 'Cách chơi', 'Chức năng', 'Nội tại', 'Lưu ý', 'Difficult', 'Top MVP', 'Best Winrate',
+    'Achievement', 'Độ khó', 'Tần suất xuất hiện', 'Loại hoạt động', 'Bản chất', 'Title (most MVP)'];
+  const roles = parseHandbook([head,
+    ['', 'BẢO VỆ 🛡️', 'x', 'Phe Dân Làng', 'Mỗi đêm chọn 1 người.', 'Bảo vệ 1 người.', '', 'Được bảo vệ bản thân.', '1',
+      '🥇 Lowkey — 1 MVP', 'Sói Péo (1 MVP / 8 trận)', ' ', 'Rất dễ', 'Cao', 'Linh hoạt (đêm + ngày)', 'Hỗ trợ', 'Thần Hộ Vệ🛡️'],
+    ['', 'HẮC TINH ⚫', '', 'Phe Không rõ', '#N/A'],
+    ['', '', '', 'Phe Sói'],
+  ], new Map([['BẢO VỆ', 'https://drive.google.com/thumbnail?id=abc&sz=w800']]));
+  assert.equal(roles.length, 2);
+  assert.deepEqual(roles[0], {
+    name: 'BẢO VỆ 🛡️', faction: 'Phe Dân Làng', f: 'dan', img: 'https://drive.google.com/thumbnail?id=abc&sz=w800',
+    how: 'Mỗi đêm chọn 1 người.', func: 'Bảo vệ 1 người.', passive: '', note: 'Được bảo vệ bản thân.',
+    mvp: '🥇 Lowkey — 1 MVP', winrate: 'Sói Péo (1 MVP / 8 trận)', achv: '', diff: 'Rất dễ', freq: 'Cao', act: 'Linh hoạt', title: 'Thần Hộ Vệ🛡️',
+  });
+  assert.deepEqual([roles[1].f, roles[1].faction, roles[1].how, roles[1].img], ['khac', 'Phe Không rõ', '', '']);
 });

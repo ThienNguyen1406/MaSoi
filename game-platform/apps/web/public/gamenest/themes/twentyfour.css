@@ -1,0 +1,88 @@
+/* Game Hub theme for twentyfour (see docs/GAME-UI.md): four big number cards on paper,
+   a calculator display and calculator keys. Selectors start with body.gn-embed to beat the injected styles. */
+
+body.gn-embed .tf-lay {
+  --tf-amber: var(--gh-amber, #f2c14e);
+  --tf-cream: var(--gh-cream, #fffaf0);
+  --tf-ink: var(--gh-ink, #1b1b1b);
+  font-variant-numeric: tabular-nums;
+}
+
+/* the play area is a sheet of squared paper */
+body.gn-embed .tf-lay > .tf-wrap {
+  max-width: 460px; box-sizing: border-box; padding: 14px 12px; border-radius: 6px;
+  background:
+    linear-gradient(rgb(47 125 225 / .08) 1px, transparent 1px) 0 0 / 100% 22px,
+    linear-gradient(90deg, rgb(47 125 225 / .08) 1px, transparent 1px) 0 0 / 22px 100%,
+    var(--tf-cream);
+  color: var(--tf-ink);
+  box-shadow: 0 0 0 1px rgb(27 27 27 / .08), 0 1px 0 rgb(0 0 0 / .2), 0 8px 20px rgb(0 0 0 / .16);
+}
+body.gn-embed .tf-round { color: #8a6a1f; font-size: 15px; }
+
+/* four big cards */
+body.gn-embed .tf-nums { width: 100%; gap: 10px; }
+body.gn-embed .tf-num {
+  flex: 1 1 0; max-width: 96px; width: auto; height: auto; aspect-ratio: 3 / 4; min-height: 84px;
+  padding: 0; border-radius: 8px; border: 1px solid rgb(27 27 27 / .14);
+  font-family: Cambria, Georgia, "Times New Roman", serif; font-size: 40px; font-weight: 700;
+  color: var(--tf-ink);
+  background: linear-gradient(160deg, #ffffff, var(--tf-cream) 60%, #f2e8d2);
+  box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 5px rgb(242 193 78 / .55), 0 1px 0 rgb(0 0 0 / .35), 0 6px 14px rgb(0 0 0 / .2);
+  transition: transform 200ms ease-out, opacity 220ms ease-out, box-shadow 200ms ease-out;
+}
+body.gn-embed .tf-num.tf-n0, body.gn-embed .tf-num.tf-n2 { color: #c62828; }
+@media (hover: hover) {
+  body.gn-embed .tf-num:hover { transform: translateY(-4px); box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 5px rgb(242 193 78 / .55), 0 1px 0 rgb(0 0 0 / .35), 0 12px 20px rgb(0 0 0 / .22); }
+}
+body.gn-embed .tf-num:active { transform: translateY(1px) scale(.97); }
+body.gn-embed .tf-num.used { opacity: .28; transform: translateY(6px) scale(.94); box-shadow: 0 1px 0 rgb(0 0 0 / .2); }
+
+/* calculator display */
+body.gn-embed .tf-expr {
+  box-sizing: border-box; min-height: 54px; display: flex; align-items: center; justify-content: flex-end;
+  padding: 8px 14px; border-radius: 10px;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 24px; font-weight: 700;
+  color: #d9f2c4; background: linear-gradient(180deg, #23302a, #1a241f);
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / .55), 0 1px 0 rgb(255 255 255 / .6);
+  text-shadow: 0 0 8px rgb(150 230 120 / .35);
+}
+
+/* operator keys: a calculator keypad */
+body.gn-embed .tf-ops {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; width: 100%;
+  padding: 10px; border-radius: 14px; box-sizing: border-box;
+  background: linear-gradient(180deg, #3a3d44, #2a2c31);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 1px 0 rgb(0 0 0 / .35), 0 6px 14px rgb(0 0 0 / .2);
+}
+body.gn-embed .tf-op {
+  width: auto; height: 50px; border: 0; border-radius: 10px;
+  font-size: 24px; font-weight: 700; color: var(--tf-ink);
+  background: linear-gradient(180deg, #ffd36e, #e8a73a);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 3px 0 #9c6a12;
+}
+body.gn-embed .tf-op:nth-child(n+5) { color: var(--tf-cream); background: linear-gradient(180deg, #5a5e68, #464a52); box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 3px 0 #1e2024; }
+body.gn-embed .tf-op:active { transform: translateY(3px); box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 0 0 transparent; }
+
+/* action row */
+body.gn-embed .tf-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+body.gn-embed .tf-actions .btn { min-height: 44px; padding: 0 6px; font-size: 14px; border-radius: 10px; }
+body.gn-embed .tf-num:focus-visible, body.gn-embed .tf-op:focus-visible, body.gn-embed .tf-actions .btn:focus-visible { outline: 2px solid var(--tf-amber); outline-offset: 2px; }
+
+body.gn-embed .tf-hint, body.gn-embed .tf-round-winner { color: #2f9e55; }
+body.gn-embed .tf-info { color: #6b6151; }
+body.gn-embed .tf-leaderboard { background: rgb(255 255 255 / .7); box-shadow: inset 0 0 0 1px rgb(27 27 27 / .08); }
+body.gn-embed .tf-lb-wins, body.gn-embed .tf-srow b, body.gn-embed .tf-side-round { color: #8a6a1f; }
+body.gn-embed .tf-mini b { font-family: Cambria, Georgia, "Times New Roman", serif; background: var(--tf-cream); box-shadow: 0 1px 0 rgb(0 0 0 / .2); }
+
+/* sideways phones: keep the injected compact sizes */
+body.gn-embed .tf-lay.sideways > .tf-wrap { padding: 6px; }
+body.gn-embed .tf-lay.sideways .tf-num { flex: none; width: 40px; height: 38px; min-height: 0; aspect-ratio: auto; font-size: 20px; }
+body.gn-embed .tf-lay.sideways .tf-ops { padding: 5px; gap: 5px; }
+body.gn-embed .tf-lay.sideways .tf-op { height: 36px; font-size: 18px; }
+body.gn-embed .tf-lay.sideways .tf-expr { font-size: 15px; min-height: 38px; justify-content: center; }
+body.gn-embed .tf-lay.sideways .tf-actions { display: flex; }
+
+@media (prefers-reduced-motion: reduce) {
+  body.gn-embed .tf-num { transition: none; }
+}

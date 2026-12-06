@@ -84,7 +84,7 @@ export function toast(msg, kind = 'info', ms) {
  */
 export function openModal({ title, body, actions = [{ label: 'Đóng' }], wide = false }) {
   const dlg = h('dialog', { class: `modal${wide ? ' wide' : ''}` });
-  const close = () => { dlg.close(); dlg.remove(); };
+  const close = () => { if (dlg.close) dlg.close(); dlg.remove(); };
   const btns = actions.map((a) => {
     const b = h('button', { type: 'button', class: `btn ${a.kind ? 'btn-' + a.kind : 'btn-ghost'}` }, a.label);
     b.addEventListener('click', async () => {
@@ -103,7 +103,8 @@ export function openModal({ title, body, actions = [{ label: 'Đóng' }], wide =
     h('div', { class: 'modal-actions' }, btns)));
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   document.body.append(dlg);
-  dlg.showModal();
+  if (dlg.showModal) dlg.showModal();
+  else { dlg.setAttribute('open', ''); dlg.classList.add('no-dialog'); } // no <dialog> support (iOS < 15.4, old in-app browsers)
   return { dlg, close };
 }
 
@@ -359,12 +360,17 @@ export function musicToggle(btn) {
   }
 }
 
-// Keep the handbook inside the game on both desktop and mobile.
-document.getElementById('btn-sotay')?.addEventListener('click', () => {
-  const { dlg } = openModal({ title: 'Sổ tay', wide: true, actions: [],
-    body: h('iframe', { src: 'so-tay/', class: 'sotay-frame', title: 'Sổ tay vai trò' }) });
+/** "How to play" intro: a line in capitals or ending with ":" heads the boxes below it ("CÁCH CHƠI MA SÓI", "Có 4 phe chính:"). */
+export const isHowToHeading = (t) => t === t.toUpperCase() || t.endsWith(':');
+
+/** The handbook in a popup, kept inside the game. With a role name it opens on that role (its "#vai-<slug>" link). */
+export function openHandbook(roleName = '') {
+  const hash = roleName ? `#vai-${norm(roleName).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : '';
+  const { dlg } = openModal({ title: roleName || 'Sổ tay', wide: true, actions: [],
+    body: h('iframe', { src: `so-tay/${hash}`, class: 'sotay-frame', title: 'Sổ tay vai trò' }) });
   dlg.classList.add('sotay');
-});
+}
+document.getElementById('btn-sotay')?.addEventListener('click', () => openHandbook());
 
 // ---------- leaderboard (GM "Xếp hạng" tab + players' "BXH") ----------
 const fmtPts = (v) => Number(v || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
@@ -453,7 +459,7 @@ export function hallOfFame(hall, { meName = '' } = {}) {
   const [league = 'GIẢI ĐẤU MA SÓI LÀNG BÉO', season = 'ALL-STARS', months = ''] = String(hall.title || '').split('\n').map((s) => s.trim()).filter(Boolean);
   const me = String(meName).trim().toLowerCase();
   const num = (v) => (v ? fmtPts(v) : '–');
-  const honours = (p) => [p.topRank ? h('span', { class: 'badge badge-gold' }, `🏆 ${p.topRank}`) : null,
+  const honours = (p) => [p.topRank ? h('span', { class: 'badge badge-gold' }, /^\p{Extended_Pictographic}/u.test(p.topRank) ? p.topRank : `🏆 ${p.topRank}`) : null,
     p.achievement ? h('span', { class: 'badge' }, `🎖️ ${p.achievement}`) : null].filter(Boolean);
   const COLS = [['rank', 'Hạng'], ['emoji', ''], ['name', 'Người chơi'], ['game', 'Trận'], ['win', 'Thắng'], ['winRate', 'Tỷ lệ thắng', 'opt'], ['mvp', 'MVP'], ['bonus', 'Thưởng', 'opt'], ['points', 'Điểm']];
   const table = (rows) => h('table', { class: 'pst-tbl' },

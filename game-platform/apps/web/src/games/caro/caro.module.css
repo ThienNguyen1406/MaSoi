@@ -1,0 +1,128 @@
+/* Caro: squared notebook paper under the lamp, X in red ink, O in blue ink. */
+.wrap {
+  --x: #d8352a;
+  --o: #2f7de1;
+  --amber: #f2c14e;
+  --paper: #fffaf0;
+  --line: rgb(47 125 225 / 0.22);
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  display: grid;
+  gap: 8px;
+}
+
+/* Seats */
+.seat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 12px 4px 6px;
+  border-radius: 999px;
+  background: rgb(127 127 127 / 0.1);
+  box-shadow: 0 0 0 2px transparent;
+  min-width: 0;
+}
+.seatMark { width: 32px; height: 32px; flex: none; background: var(--paper); border-radius: 50%; box-shadow: 0 1px 0 rgb(0 0 0 / 0.25), 0 3px 8px rgb(0 0 0 / 0.18); padding: 4px; box-sizing: border-box; }
+.name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.you { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: rgb(127 127 127 / 0.18); }
+.timer { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; }
+.low { color: var(--x); }
+.turn { box-shadow: 0 0 0 2px var(--amber), 0 0 14px rgb(242 193 78 / 0.45); }
+@media (prefers-reduced-motion: no-preference) {
+  .turn { animation: pulse 1.6s ease-in-out infinite; }
+}
+@keyframes pulse {
+  50% { box-shadow: 0 0 0 3px var(--amber), 0 0 22px rgb(242 193 78 / 0.7); }
+}
+
+.status { text-align: center; font-size: 15px; min-height: 22px; }
+.status b { font-weight: 700; }
+
+/* Paper */
+.scroller {
+  overflow: auto;
+  touch-action: pan-x pan-y pinch-zoom;
+  border-radius: 6px;
+  padding: 6px;
+  margin: -6px;
+}
+.board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  width: 100%;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  border-radius: 3px;
+  background:
+    radial-gradient(120% 90% at 20% 10%, rgb(255 255 255 / 0.7), transparent 60%),
+    radial-gradient(80% 80% at 90% 100%, rgb(160 120 60 / 0.07), transparent 70%),
+    var(--paper);
+  box-shadow: inset 0 0 0 1px rgb(120 90 40 / 0.12), 0 1px 0 rgb(0 0 0 / 0.25), 0 8px 18px rgb(0 0 0 / 0.22);
+  user-select: none;
+}
+.zoomed .board { width: calc(var(--n) * 44px); }
+@media (min-width: 700px) {
+  .zoomed .board { width: 100%; }
+  .zoomBtn { display: none; }
+}
+
+.cell {
+  all: unset;
+  position: relative;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  min-width: 0;
+  box-shadow: inset -1px -1px 0 var(--line);
+  display: grid;
+  place-items: center;
+}
+.cell:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; z-index: 1; }
+.open { cursor: pointer; }
+@media (hover: hover) {
+  .open:hover .ghost { opacity: 0.28; }
+}
+.ghost { opacity: 0; }
+
+.last::before {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border-radius: 30%;
+  background: rgb(242 193 78 / 0.45);
+  transform: rotate(-6deg);
+}
+
+.mark { position: relative; width: 82%; height: 82%; overflow: visible; }
+.mark path { fill: none; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+.mx path { stroke: var(--x); }
+.mo path { stroke: var(--o); }
+.mark { filter: drop-shadow(0 0.5px 0 rgb(0 0 0 / 0.15)); }
+@media (prefers-reduced-motion: no-preference) {
+  .fresh path { stroke-dasharray: 1; animation: ink 0.2s ease-out both; }
+  .fresh path + path { animation-delay: 0.14s; }
+  .strike line { stroke-dasharray: 1; animation: ink 0.45s 0.2s ease-out both; }
+}
+@keyframes ink { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+.strike { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.strike line { stroke-width: 0.22; stroke-linecap: round; opacity: 0.85; }
+
+.tools { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgb(127 127 127 / 0.4);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.danger { border-color: var(--x); color: var(--x); }
+.note { margin: 0; text-align: center; font-size: 13px; opacity: 0.7; }

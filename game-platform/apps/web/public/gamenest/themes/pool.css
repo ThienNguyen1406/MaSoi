@@ -1,0 +1,3 @@
+/* Game Hub depth for pool, see docs/GAME-UI.md. The table is a canvas redrawn every frame: static box-shadow only, never filter. */
+.gn-embed .pool-canvas { box-shadow: var(--gh-shadow-board); }
+.gn-embed .pool-seat:not(.pool-seat--active), .gn-embed .pool-panel { box-shadow: var(--gh-shadow-piece); }

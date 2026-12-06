@@ -212,4 +212,15 @@ dialog.modal.board-modal { width: min(98vw, 1120px); }
 .hof-tier > summary { cursor: pointer; padding: var(--sp-2) 0; font: var(--fw-bold) var(--fs-lg) var(--font-display); letter-spacing: .03em; color: var(--c-gold); }
 .hof-list { margin: 0; padding: var(--sp-2); }
 .hof-list::before, .hof-list::after { display: none; }
-.hof .pst-tbl .c-name .badge { margin-left: var(--sp-1); font-size: .7rem; white-space: normal; }
+/* hall: the name cell may grow so Best rank / Achievement badges show in full, next to the name (wrapping when narrow) */
+.hof .pst-tbl .c-name { max-width: none; min-width: 9em; white-space: normal; overflow: visible; }
+.hof .pst-tbl .c-name .badge { display: inline-block; margin: 2px 0 2px var(--sp-1); vertical-align: middle; font-size: .7rem; white-space: normal; }
+
+/* ---------- player "How to play" dialog ---------- */
+.howto { display: grid; gap: var(--sp-3); }
+.howto > * { min-width: 0; } /* the glossary table scrolls inside its box instead of widening the dialog */
+.howto-p { margin: 0; padding: var(--sp-3) var(--sp-4); white-space: pre-line; line-height: var(--lh-base);
+  border: 1px solid var(--c-border-subtle); border-left: 3px solid var(--c-gold); border-radius: var(--r-lg); background: var(--c-surface-2); }
+.howto-h { margin: var(--sp-2) 0 0; }
+.howto .tbl td:first-child { width: 32%; vertical-align: top; }
+.howto-item { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-2); align-items: start; }

@@ -17,13 +17,13 @@
 <body>
   <header class="topbar">
     <a class="brand" href="gm.html">Ma Sói <small>Quản trò</small></a>
-    <button class="icon-btn" id="btn-sotay" type="button" title="Sổ tay vai trò" aria-label="Sổ tay" aria-haspopup="dialog">📖<span class="lbl"> Sổ tay</span></button>
     <button class="icon-btn" id="btn-rules" type="button" title="Luật chơi" aria-label="Luật chơi">📜<span class="lbl"> Luật</span></button>
     <button class="icon-btn" id="btn-theme" type="button"></button>
     <button class="icon-btn" id="btn-music" type="button" title="Bật nhạc theo mùa" aria-label="Bật nhạc theo mùa" aria-pressed="false" hidden>🎵</button>
     <div class="topbar-right" id="gmbar" hidden>
       <span class="conn" id="conn" title="Kết nối realtime"></span>
       <button class="icon-btn" id="btn-sound" type="button"></button>
+      <button class="icon-btn" id="btn-assist-pw" type="button" title="Đổi mật khẩu quản trò phụ" aria-label="Đổi mật khẩu quản trò phụ" hidden>🔑<span class="lbl"> MK phụ</span></button>
       <button class="icon-btn" id="btn-logout" type="button" title="Thoát" aria-label="Thoát">🚪<span class="lbl"> Thoát</span></button>
     </div>
   </header>
@@ -31,10 +31,11 @@
     <nav class="tabs" id="tabs" role="tablist" aria-orientation="vertical" hidden>
       <button class="tab" role="tab" data-tab="session" type="button"><span class="tab-ico" aria-hidden="true">🎲</span>Game</button>
       <button class="tab" role="tab" data-tab="players" type="button"><span class="tab-ico" aria-hidden="true">👥</span>Người chơi</button>
-      <button class="tab" role="tab" data-tab="roles" type="button"><span class="tab-ico" aria-hidden="true">🃏</span>Roles</button>
+      <button class="tab" role="tab" data-tab="roles" type="button"><span class="tab-ico" aria-hidden="true">📖</span>Sổ tay role</button>
       <button class="tab" role="tab" data-tab="history" type="button"><span class="tab-ico" aria-hidden="true">📜</span>Lịch sử</button>
       <button class="tab" role="tab" data-tab="board" type="button"><span class="tab-ico" aria-hidden="true">🏆</span>Xếp hạng</button>
       <button class="tab" role="tab" data-tab="hall" type="button"><span class="tab-ico" aria-hidden="true">🏛️</span>Sảnh danh vọng</button>
+      <button class="tab" role="tab" data-tab="howto" type="button"><span class="tab-ico" aria-hidden="true">❓</span>Cách chơi</button>
     </nav>
     <main id="main" class="wrap-wide"><div class="boot-load" role="status"><span class="spinner" aria-hidden="true"></span><span>Đang tải…</span></div></main>
   </div>

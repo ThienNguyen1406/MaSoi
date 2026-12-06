@@ -1,0 +1,5 @@
+/* Game Hub theme for exploding-kittens / Mèo nổ (see docs/GAME-UI.md): depth only. Cards and the
+   draw pile get contact + soft drop, opponent boxes read as trays.
+   Selectors start with .gn-embed to beat the renderer's injected <style>, which loads after this file. Hover lift (.ek-card:hover) still wins by load order. */
+.gn-embed .ek-card, .gn-embed .ek-fcard, .gn-embed .ek-draw-pile { box-shadow: var(--gh-shadow-piece); }
+.gn-embed .ek-opp { box-shadow: var(--gh-rim); }

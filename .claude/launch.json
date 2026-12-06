@@ -4,8 +4,32 @@
     {
       "name": "ma-soi",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["wrangler", "dev", "--port", "8787", "--var", "SHEET_ID:1zGlIL7fqZu1TcrzkXpNKg2FJOGGxvFpoJLCKMmfYdYk"],
+      "runtimeArgs": [
+        "wrangler",
+        "dev",
+        "--port",
+        "8787",
+        "--var",
+        "SHEET_ID:1zGlIL7fqZu1TcrzkXpNKg2FJOGGxvFpoJLCKMmfYdYk"
+      ],
       "port": 8787
+    },
+    {
+      "name": "game-hub",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "wrangler",
+        "dev",
+        "-c",
+        "game-platform/apps/server/wrangler.jsonc",
+        "--port",
+        "8790",
+        "--local-upstream",
+        "localhost:8790",
+        "--var",
+        "ALLOWED_ORIGINS:http://localhost:8790,http://127.0.0.1:8790"
+      ],
+      "port": 8790
     }
   ]
 }

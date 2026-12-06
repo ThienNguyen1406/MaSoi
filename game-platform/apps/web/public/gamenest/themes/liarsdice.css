@@ -1,0 +1,84 @@
+/* Game Hub theme for liarsdice / Xúc xắc nói dối (see docs/GAME-UI.md): green felt dice tray on a
+   wooden rail, ivory dice with real pips, leather cups for hidden dice, bids as round tokens.
+   Selectors start with .gn-embed to beat the renderer's injected <style>, which loads after this file. */
+.gn-embed .ld-board { max-width: 640px; color: #fffaf0; font-variant-numeric: tabular-nums; }
+
+/* Status line */
+.gn-embed .ld-topbar { background: linear-gradient(180deg, #3e2614, #2a190d); border: 1px solid rgb(0 0 0/.4); border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255/.08), 0 2px 8px rgb(0 0 0/.25); color: #fffaf0; }
+.gn-embed .ld-pill { background: rgb(255 250 240/.1); color: #fffaf0; }
+.gn-embed .ld-pill--wild { background: rgb(242 193 78/.2); border-color: rgb(242 193 78/.5); color: var(--gh-amber, #f2c14e); }
+.gn-embed .ld-pill--used { background: rgb(216 53 42/.25); color: #ffb3a8; }
+.gn-embed .ld-turn { color: #fffaf0; font-size: 14px; }
+.gn-embed .ld-turn--mine { padding: 2px 10px; border-radius: 999px; background: var(--gh-amber, #f2c14e); color: #1b1b1b; }
+.gn-embed .ld-timer-wrap { background: rgb(0 0 0/.35); }
+.gn-embed .ld-timer-fill { background: var(--gh-amber, #f2c14e); }
+.gn-embed .ld-timer-fill--low { background: #d8352a; }
+
+/* Opponents: a leather cup hides each player's dice */
+.gn-embed .ld-seats { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
+.gn-embed .ld-seat { align-items: center; text-align: center; border-radius: 16px; color: #fffaf0;
+  background: linear-gradient(180deg, #3e2614, #2a190d); border: 1.5px solid rgb(0 0 0/.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255/.08), 0 1px 0 rgb(0 0 0/.35), 2px 5px 12px rgb(0 0 0/.22); }
+.gn-embed .ld-seat--active { border-color: var(--gh-amber, #f2c14e); animation: pcTurn 1.6s ease-in-out infinite; }
+.gn-embed .ld-seat-head { justify-content: center; width: 100%; }
+.gn-embed .ld-cup-row { flex-direction: column; gap: 3px; color: rgb(255 250 240/.75); }
+.gn-embed .ld-cup-icon { position: relative; width: 38px; height: 34px; border-radius: 6px 6px 14px 14px / 6px 6px 8px 8px; font-size: 0;
+  background: repeating-linear-gradient(90deg, rgb(255 255 255/.05) 0 2px, transparent 2px 6px), linear-gradient(90deg, #4a2412, #8a4a26 35%, #5c2c15 70%, #331708);
+  clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); box-shadow: inset 0 -4px 0 rgb(0 0 0/.3); }
+.gn-embed .ld-cup-icon::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: #2a1408; }
+.gn-embed .ld-seat-tag { color: var(--gh-amber, #f2c14e); }
+
+/* Arena: felt tray */
+.gn-embed .ld-arena { position: relative; border: 10px solid transparent; border-radius: 28px; color: #fffaf0;
+  background: radial-gradient(ellipse 75% 60% at 38% 28%, rgb(255 255 255/.13), transparent 70%) padding-box,
+    linear-gradient(160deg, #1f6b43, #14502f) padding-box,
+    repeating-linear-gradient(100deg, rgb(255 255 255/.06) 0 2px, transparent 2px 9px) border-box,
+    linear-gradient(145deg, #9a673b, #6b4426 45%, #3e2614) border-box;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255/.08), inset 0 10px 28px rgb(0 0 0/.45), 2px 12px 26px rgb(0 0 0/.35); }
+.gn-embed .ld-bid-qty { font: 700 36px/1 Cambria, Georgia, serif; color: var(--gh-amber, #f2c14e); text-shadow: 0 2px 0 rgb(0 0 0/.35); }
+.gn-embed .ld-bid-x, .gn-embed .ld-bid-by, .gn-embed .ld-reveal-sub { color: rgb(255 250 240/.75); }
+/* Bid history as round tokens */
+.gn-embed .ld-hist-chip { padding: 4px 10px 4px 6px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #1b1b1b;
+  background: radial-gradient(circle at 35% 30%, #fffaf0, #e7c78f); border: 2px dashed rgb(107 68 38/.55);
+  box-shadow: 0 1px 0 rgb(0 0 0/.35), 0 3px 6px rgb(0 0 0/.3); }
+.gn-embed .ld-hist-chip:last-child { background: radial-gradient(circle at 35% 30%, #ffe9a8, var(--gh-amber, #f2c14e)); }
+.gn-embed .ld-reveal-row { background: rgb(0 0 0/.25); border-color: rgb(255 250 240/.15); }
+.gn-embed .ld-reveal-row--loser { border-color: #d8352a; background: rgb(216 53 42/.2); }
+
+/* Dice: ivory cubes, top-left light */
+.gn-embed .ld-die { border: 0; border-radius: 22%; background: radial-gradient(120% 120% at 25% 20%, #ffffff, #fffaf0 45%, #e6dcc7);
+  box-shadow: inset -2px -3px 0 rgb(0 0 0/.12), inset 2px 2px 0 rgb(255 255 255/.9), 0 1px 0 rgb(0 0 0/.35), 2px 6px 12px rgb(0 0 0/.3); }
+.gn-embed .ld-pip--on { background: radial-gradient(circle at 40% 35%, #444, #111); }
+.gn-embed .ld-die--one .ld-pip--on { background: radial-gradient(circle at 40% 35%, #ef5a4f, #a31d14); }
+.gn-embed .ld-die--match { box-shadow: 0 0 0 3px #2f9e55, 2px 6px 12px rgb(0 0 0/.3); }
+.gn-embed .ld-die--wild { box-shadow: 0 0 0 3px var(--gh-amber, #f2c14e), 2px 6px 12px rgb(0 0 0/.3); }
+.gn-embed .ld-die--dim { opacity: .4; }
+@keyframes ldTumble {
+  0% { opacity: 0; transform: translate(-30px, -40px) rotate(-200deg) scale(.7); }
+  60% { opacity: 1; transform: translate(4px, 4px) rotate(18deg); }
+  80% { transform: translate(-2px, 0) rotate(-6deg); }
+  100% { transform: none; }
+}
+.gn-embed .ld-roll .ld-die { animation: ldTumble 600ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 50ms); }
+
+/* Your dice + controls on a dark wood panel */
+.gn-embed .ld-mine { color: #fffaf0; background: linear-gradient(180deg, #3e2614, #2a190d); border: 1.5px solid rgb(0 0 0/.4); border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255/.08), 2px 8px 18px rgb(0 0 0/.3); }
+.gn-embed .ld-mine--turn { border-color: var(--gh-amber, #f2c14e); animation: pcTurn 1.6s ease-in-out infinite; }
+.gn-embed .ld-my-dice { padding: 10px; border-radius: 14px; background: linear-gradient(160deg, #1f6b43, #14502f); box-shadow: inset 0 4px 12px rgb(0 0 0/.45); }
+.gn-embed .ld-qty-box { background: rgb(0 0 0/.3); border-color: rgb(255 250 240/.15); }
+.gn-embed .ld-step-btn { background: rgb(255 250 240/.1); border-color: rgb(255 250 240/.2); color: #fffaf0; }
+.gn-embed .ld-qty-val { font-family: Cambria, Georgia, serif; }
+.gn-embed .ld-face-btn { background: rgb(0 0 0/.25); }
+.gn-embed .ld-face-btn--sel { border-color: var(--gh-amber, #f2c14e); background: rgb(242 193 78/.2); }
+.gn-embed .ld-act-btn { min-height: 52px; border-radius: 14px; font-size: 16px; font-weight: 800; box-shadow: 0 1px 0 rgb(0 0 0/.35), 0 4px 10px rgb(0 0 0/.25); }
+.gn-embed .ld-act-btn.btn-primary { background: var(--gh-amber, #f2c14e); color: #1b1b1b; }
+.gn-embed .ld-btn-challenge { background: #d8352a; }
+.gn-embed .ld-btn-next { background: var(--gh-amber, #f2c14e); color: #1b1b1b; border-radius: 14px; }
+.gn-embed .ld-step-btn:focus-visible, .gn-embed .ld-face-btn:focus-visible, .gn-embed .ld-act-btn:focus-visible { outline: 3px solid var(--gh-amber, #f2c14e); outline-offset: 2px; }
+@media (max-width: 400px) { .gn-embed .ld-arena { border-width: 8px; border-radius: 22px; } }
+@media (prefers-reduced-motion: reduce) {
+  .gn-embed .ld-seat--active, .gn-embed .ld-mine--turn { animation: none; }
+  .gn-embed .ld-roll .ld-die { animation: none; }
+}

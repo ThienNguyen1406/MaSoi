@@ -1,0 +1,2 @@
+/* Game Hub theme for connect4 (Nối 4), see docs/GAME-UI.md. The plastic frame is drawn on the canvas. */
+.gn-embed .c4-board { filter: drop-shadow(0 2px 1px rgb(0 0 0 / .45)) drop-shadow(0 16px 24px rgb(0 0 0 / .5)); }

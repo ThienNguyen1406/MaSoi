@@ -1,0 +1,6 @@
+/* Game Hub theme for monopoly / Cờ tỷ phú (see docs/GAME-UI.md): depth only. The canvas board gets
+   the board drop shadow, player money chips get contact + soft drop.
+   Selectors start with .gn-embed to beat the renderer's injected <style>, which loads after this file. */
+/* !important: the renderer sets its own box-shadow inline on the canvas. */
+.gn-embed canvas { box-shadow: var(--gh-shadow-board) !important; }
+.gn-embed #mono-legend > div { box-shadow: var(--gh-shadow-piece); }

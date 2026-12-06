@@ -1,0 +1,3 @@
+/* Game Hub depth for snakebattle, see docs/GAME-UI.md. The board is a canvas redrawn every frame: static box-shadow only, never filter. */
+.gn-embed .sb-canvas { box-shadow: var(--gh-shadow-board); }
+.gn-embed .sb-pad button:not(:active) { box-shadow: var(--gh-shadow-piece); }

@@ -1,0 +1,3 @@
+/* Game Hub depth for quizrace, see docs/GAME-UI.md. Option buttons keep their own 3D lip and state shadows. */
+.gn-embed .qr-question-card, .gn-embed .qr-over-card { box-shadow: var(--gh-shadow-piece); }
+.gn-embed .qr-leaderboard { box-shadow: var(--gh-rim), var(--gh-shadow-piece); }

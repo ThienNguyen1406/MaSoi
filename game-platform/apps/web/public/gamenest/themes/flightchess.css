@@ -1,0 +1,42 @@
+/* Game Hub theme for flightchess (Cờ cá ngựa), see docs/GAME-UI.md. Board and tokens are drawn on the canvas;
+   the die is a DOM cube so it can tumble with CSS. */
+.gn-embed .fc-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.gn-embed .fc-board { border-radius: 9px; }
+.gn-embed .fc-panel { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px 16px; max-width: 640px; }
+.gn-embed .fc-roll { width: auto; min-width: 150px; border-radius: 999px; font-weight: 700; }
+.gn-embed .fc-info { flex-basis: 100%; text-align: center; font-size: 13px; color: var(--gh-text-muted, #b7aa96); min-height: 18px; }
+.gn-embed .fc-info.is-special { color: var(--gh-amber, #f2c14e); font-weight: 700; font-size: 14px; }
+
+.gn-embed .fc-die-well { perspective: 420px; width: 56px; height: 56px; }
+.gn-embed .fc-die {
+  position: relative; width: 52px; height: 52px; border-radius: 12px;
+  display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 8px; gap: 2px;
+  background: radial-gradient(circle at 30% 25%, #ffffff, var(--gh-cream, #fffaf0) 45%, #e6dccb);
+  box-shadow:
+    inset -3px -4px 6px rgb(0 0 0 / .18), inset 2px 2px 3px rgb(255 255 255 / .9),
+    3px 4px 0 #cbbfa9, 0 1px 0 rgb(0 0 0 / .35), 0 8px 16px rgb(0 0 0 / .35),
+    0 0 0 3px var(--die-ring, var(--gh-amber, #f2c14e));
+  transform-style: preserve-3d;
+}
+.gn-embed .fc-pip { width: 10px; height: 10px; margin: auto; border-radius: 50%; visibility: hidden;
+  background: radial-gradient(circle at 35% 35%, #555, var(--gh-ink, #1b1b1b) 70%); box-shadow: inset 0 1px 1px rgb(0 0 0 / .6); }
+.gn-embed .fc-die[data-v="1"] .p5,
+.gn-embed .fc-die[data-v="2"] :is(.p1, .p9),
+.gn-embed .fc-die[data-v="3"] :is(.p1, .p5, .p9),
+.gn-embed .fc-die[data-v="4"] :is(.p1, .p3, .p7, .p9),
+.gn-embed .fc-die[data-v="5"] :is(.p1, .p3, .p5, .p7, .p9),
+.gn-embed .fc-die[data-v="6"] :is(.p1, .p3, .p4, .p6, .p7, .p9) { visibility: visible; }
+.gn-embed .fc-die[data-v="1"] .p5 { width: 13px; height: 13px; background: radial-gradient(circle at 35% 35%, #ff7b6b, var(--gh-red, #d8352a) 70%); }
+
+/* tumble ~600 ms, then settle */
+@keyframes fc-tumble {
+  0%   { transform: translateY(0) rotateX(0) rotateZ(0); }
+  25%  { transform: translateY(-22px) rotateX(200deg) rotateZ(60deg); }
+  55%  { transform: translateY(-6px) rotateX(380deg) rotateZ(150deg) rotateY(90deg); }
+  80%  { transform: translateY(-3px) rotateX(350deg) rotateZ(350deg) rotateY(10deg); }
+  100% { transform: translateY(0) rotateX(360deg) rotateZ(360deg); }
+}
+.gn-embed .fc-die.is-rolling { animation: fc-tumble 600ms cubic-bezier(.22, 1, .36, 1); }
+.gn-embed .fc-die.is-rolling .fc-pip { animation: fc-blur 600ms steps(1); }
+@keyframes fc-blur { 0%, 70% { opacity: .35; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .gn-embed .fc-die.is-rolling, .gn-embed .fc-die.is-rolling .fc-pip { animation: none; } }

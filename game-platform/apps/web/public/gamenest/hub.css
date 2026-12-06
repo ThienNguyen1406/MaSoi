@@ -1,0 +1,131 @@
+/* Game Hub frame for every embedded GameNest board (see docs/GAME-UI.md "bàn chơi dưới đèn").
+   The iframe page is transparent: the board lies on the room page. Per-game looks live in themes/<key>.css. */
+
+:root {
+  /* The room page is dark (globals.css). Same scheme here, or the browser paints an opaque backdrop behind the iframe. */
+  color-scheme: dark;
+
+  /* Shared tokens: palette anchors from GAME-UI.md */
+  --gh-amber: #f2c14e;
+  --gh-cream: #fffaf0;
+  --gh-ink: #1b1b1b;
+  --gh-red: #d8352a;
+  --gh-blue: #2f7de1;
+  --gh-green: #2f9e55;
+  --gh-yellow: #f4c430;
+  --gh-wood-light: #e7c78f;
+  --gh-wood: #c99a5b;
+  --gh-wood-dark: #6b4426;
+  --gh-wood-deep: #3e2614;
+  --gh-felt: #1f6b43;
+  --gh-felt-dark: #14502f;
+  --gh-text: #e8ddc5;
+  --gh-text-muted: #b7aa96;
+  --gh-surface: rgb(255 250 240 / .07);
+  --gh-line: rgb(255 250 240 / .14);
+
+  /* One lamp, top-left: contact shadow + soft drop */
+  --gh-shadow-piece: 0 1px 0 rgb(0 0 0 / .35), 0 6px 14px rgb(0 0 0 / .28);
+  --gh-shadow-board: 0 2px 0 rgb(0 0 0 / .4), 0 18px 40px rgb(0 0 0 / .45);
+  --gh-rim: inset 0 1px 0 rgb(255 255 255 / .25), inset 0 -3px 8px rgb(0 0 0 / .35);
+  --gh-radius: 14px;
+  --gh-radius-sm: 8px;
+  --gh-ease: cubic-bezier(.22, 1, .36, 1);
+  --gh-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Vendored base variables, re-pointed for the dark room page */
+  --bg: transparent;
+  --surface: #201a16;
+  --text: var(--gh-text);
+  --text-muted: var(--gh-text-muted);
+  --border: #51402e;
+  --accent: var(--gh-amber);
+  --accent-dim: rgb(242 193 78 / .14);
+  --accent-glow: rgb(242 193 78 / .3);
+}
+
+html, html[data-theme], body.gn-embed {
+  margin: 0;
+  min-height: 100%;
+  background: transparent !important;
+  color: var(--gh-text);
+  font-family: var(--gh-font);
+}
+body.gn-embed {
+  padding: 6px 6px 10px;
+  box-sizing: border-box;
+  gap: 8px;
+  justify-content: flex-start;
+  font-variant-numeric: tabular-nums;
+}
+.gn-embed .board-wrap.stage-board { padding-bottom: 0; }
+.gn-embed canvas { max-width: 100%; }
+.gn-embed [hidden] { display: none !important; }
+/* Canvas boards draw their own tray; the drop shadow follows its rounded shape */
+.gn-embed .gh-board { display: block; margin: 0 auto; filter: drop-shadow(0 2px 1px rgb(0 0 0 / .4)) drop-shadow(0 14px 22px rgb(0 0 0 / .45)); touch-action: manipulation; cursor: pointer; }
+
+/* Turn pulse: amber ring, 1.6 s, the only idle animation */
+@keyframes gh-turn-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px var(--gh-amber), 0 0 0 2px rgb(242 193 78 / .45); }
+  50% { box-shadow: 0 0 0 2px var(--gh-amber), 0 0 0 9px rgb(242 193 78 / 0); }
+}
+.gh-turn { box-shadow: 0 0 0 2px var(--gh-amber); animation: gh-turn-pulse 1.6s ease-in-out infinite; }
+
+/* Seat chips (#stageInfo) and status line (#status), filled by the board renderers */
+.gn-embed .gh-seats {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+  width: 100%; max-width: 640px;
+}
+.gh-seat {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 34px; padding: 4px 12px 4px 6px;
+  border-radius: 999px;
+  background: var(--gh-surface);
+  border: 1px solid var(--gh-line);
+  color: var(--gh-text);
+  font-size: 14px; font-weight: 600; line-height: 1.2;
+  max-width: 100%;
+}
+.gh-seat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14ch; }
+.gh-seat-me { color: var(--gh-amber); font-weight: 700; }
+.gh-seat.is-turn { border-color: transparent; background: rgb(242 193 78 / .12); box-shadow: 0 0 0 2px var(--gh-amber); animation: gh-turn-pulse 1.6s ease-in-out infinite; }
+.gh-seat.is-out { opacity: .5; }
+.gh-seat-extra { color: var(--gh-text-muted); font-weight: 700; }
+/* Colour swatch: a tiny piece, with a glyph so colour is never the only signal */
+.gh-swatch {
+  display: inline-grid; place-items: center;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / .55), transparent 45%), var(--sw, #888);
+  box-shadow: 0 1px 0 rgb(0 0 0 / .35), 0 2px 5px rgb(0 0 0 / .3), inset 0 -2px 3px rgb(0 0 0 / .25);
+  color: var(--sw-ink, #fff); font-size: 12px; font-weight: 800; font-style: normal; flex: none;
+}
+
+.gn-embed .game-status.gh-status {
+  margin: 0; min-height: 24px;
+  font-size: 15px; font-weight: 600; text-align: center;
+  color: var(--gh-text-muted);
+  animation: none;
+}
+.gn-embed .game-status.gh-status.is-mine { color: var(--gh-amber); font-weight: 700; }
+.gn-embed .game-status.gh-status.is-win { color: #8fd19e; font-weight: 700; }
+.gn-embed .game-status.gh-status.is-loss { color: #f0a49b; }
+
+/* Buttons inside boards: real buttons, >= 44 px, visible focus */
+.gn-embed .btn { min-height: 44px; letter-spacing: 0; font-family: var(--gh-font); }
+.gn-embed .btn-outline { color: var(--gh-text); border-color: var(--gh-line); background: var(--gh-surface); }
+.gn-embed .btn-outline:hover { border-color: var(--gh-amber); }
+.gn-embed .btn-primary, .gn-embed .btn-accent {
+  background: linear-gradient(180deg, #f7d47a, var(--gh-amber) 55%, #d9a531);
+  color: var(--gh-ink); box-shadow: var(--gh-shadow-piece), inset 0 1px 0 rgb(255 255 255 / .5);
+}
+.gn-embed :focus-visible { outline: 3px solid var(--gh-amber); outline-offset: 2px; }
+
+.gn-embed .toast {
+  background: rgb(27 27 27 / .92); color: var(--gh-cream);
+  border: 1px solid rgb(242 193 78 / .4); box-shadow: var(--gh-shadow-board);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gh-turn, .gh-seat.is-turn { animation: none; }
+  .gn-embed *, .gn-embed *::before, .gn-embed *::after { transition-duration: 0s !important; }
+}

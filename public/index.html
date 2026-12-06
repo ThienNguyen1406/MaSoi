@@ -4,35 +4,83 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#14110F">
-  <title>Ma Sói – Người chơi</title>
+  <title>Làng Béo – Ma Sói và game online</title>
+  <!-- Link preview (Messenger, Zalo, Facebook): absolute URLs; image 1200x630 -->
+  <meta name="description" content="Làng Béo: bốc vai Ma Sói cho ván chơi trực tiếp, và chơi Tiến lên, Phỏm, Cờ tướng, UNO và nhiều game online khác với bạn bè.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ma Sói Làng Béo">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:url" content="https://langbeo.click/">
+  <meta property="og:title" content="Làng Béo">
+  <meta property="og:description" content="Bốc vai Ma Sói, bảng xếp hạng, sổ tay vai trò, và game online cho cả làng.">
+  <meta property="og:image" content="https://langbeo.click/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Ma Sói Làng Béo">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/icon-32.png">
   <link rel="apple-touch-icon" href="/img/icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Serif+Display:wght@600;700&display=swap&subset=vietnamese">
-  <link rel="stylesheet" href="css/theme.css">
-  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/landing.css">
+  <script src="/js/theme.js"></script>
+  <!-- Google AdSense: site verification (Google checks the root page) -->
+  <meta name="google-adsense-account" content="ca-pub-7426265962201246">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7426265962201246" crossorigin="anonymous"></script>
+  <script type="module" src="/js/ads.js"></script>
 </head>
-<body>
+<body class="lp-page">
   <header class="topbar">
-    <a class="brand" href="./">Ma Sói</a>
-    <button class="icon-btn" id="btn-sotay" type="button" title="Sổ tay vai trò" aria-label="Sổ tay" aria-haspopup="dialog">📖<span class="lbl"> Sổ tay</span></button>
-    <button class="icon-btn" id="btn-rules" type="button" title="Luật chơi" aria-label="Luật chơi">📜<span class="lbl"> Luật</span></button>
-    <button class="icon-btn" id="btn-theme" type="button"></button>
-    <button class="icon-btn" id="btn-music" type="button" title="Bật nhạc theo mùa" aria-label="Bật nhạc theo mùa" aria-pressed="false" hidden>🎵</button>
-    <button class="icon-btn" id="btn-board" type="button" title="Bảng xếp hạng" aria-label="Bảng xếp hạng">🏆<span class="lbl"> BXH</span></button>
-    <button class="icon-btn" id="btn-hall" type="button" title="Sảnh danh vọng" aria-label="Sảnh danh vọng">🏛️<span class="lbl"> Danh vọng</span></button>
-    <div class="topbar-right" id="userbar" hidden>
-      <span class="conn" id="conn" title="Kết nối realtime"></span>
-      <span class="who" id="who"></span>
-      <button class="icon-btn" id="btn-sound" type="button"></button>
-      <button class="icon-btn" id="btn-history" type="button" title="Lịch sử" aria-label="Lịch sử">🕘<span class="lbl"> Lịch sử</span></button>
-      <button class="icon-btn" id="btn-logout" type="button" title="Thoát" aria-label="Thoát">🚪<span class="lbl"> Thoát</span></button>
+    <a class="brand" href="/">Làng Béo</a>
+    <div class="topbar-right">
+      <a class="icon-btn" href="/so-tay/" aria-label="Sổ tay">📖<span class="lbl"> Sổ tay</span></a>
+      <a class="icon-btn" href="/gm.html" aria-label="Quản trò">🎙️<span class="lbl"> Quản trò</span></a>
     </div>
   </header>
-  <main id="app" class="wrap"><div class="boot-load" role="status"><span class="spinner" aria-hidden="true"></span><span>Đang tải…</span></div></main>
-  <div id="toasts" class="toasts" aria-live="polite"></div>
-  <script type="module" src="js/player.js"></script>
+
+  <main class="lp">
+    <section class="lp-hero" aria-labelledby="lp-title">
+      <h1 class="lp-title" id="lp-title">Làng Béo</h1>
+      <p class="lp-lede">Tối nay cả làng chơi gì? Ngồi cùng bàn thì bốc vai Ma Sói. Ở xa nhau thì vào phòng chơi online.</p>
+    </section>
+
+    <div class="lp-doors">
+      <a class="lp-door lp-door-main" href="/ma-soi/">
+        <span class="lp-door-icon" aria-hidden="true">🐺</span>
+        <h2 class="lp-door-title">Ma Sói Làng Béo</h2>
+        <p class="lp-door-text">Cho ván chơi trực tiếp có quản trò. Mỗi người bốc vai trên điện thoại, xem bảng xếp hạng mùa và sảnh danh vọng.</p>
+        <span class="btn btn-xl lp-door-cta">Bốc vai</span>
+      </a>
+
+      <a class="lp-door lp-door-online" href="https://game.langbeo.click/">
+        <span class="lp-door-icon" aria-hidden="true">🎲</span>
+        <h2 class="lp-door-title">Game online</h2>
+        <p class="lp-door-text">Tạo phòng, gửi mã cho bạn bè, chơi ngay trên trình duyệt. Có thể vào bằng tài khoản khách.</p>
+        <ul class="lp-games">
+          <li><b>Caro</b> 2 người</li>
+          <li><b>UNO</b> 2–10 người</li>
+          <li><b>Cờ vua</b> 2 người</li>
+          <li><b>Tiến lên</b> 2–4 người</li>
+          <li><b>Phỏm</b> 2–4 người</li>
+          <li><b>Mậu binh</b> 2–4 người</li>
+          <li><b>Ô ăn quan</b> 2 người</li>
+          <li>Cờ tướng, Cờ vây, Poker, Xì dách và hơn 15 game khác</li>
+        </ul>
+        <span class="btn btn-secondary btn-xl lp-door-cta">Vào sảnh game</span>
+      </a>
+    </div>
+
+    <hr class="divider">
+
+    <p class="lp-group">Hẹn giờ chơi và tìm người cùng ván trong <a href="https://m.me/j/OowEhO9G6qRblcQW/?send_source=gc:copy_invite_link_c" target="_blank" rel="noopener noreferrer">nhóm Messenger của làng</a>.</p>
+  </main>
+
+  <footer class="site-foot">
+    <div id="ad-slot" class="ad-slot" hidden></div>
+    <p>Ma Sói Làng Béo · Tác giả: <b>Dominic</b></p>
+  </footer>
 </body>
 </html>

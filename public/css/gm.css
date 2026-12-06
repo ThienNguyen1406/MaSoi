@@ -290,8 +290,11 @@
 .board-pts { font-weight: var(--fw-bold); font-variant-numeric: var(--num); color: var(--c-gold-hi); }
 
 /* Handbook dialog: a popup on every screen size; the iframe fills what the header leaves, no footer. */
-dialog.modal.sotay { height: 90vh; height: 90dvh; }
-dialog.modal.sotay .modal-inner { height: 100%; }
+/* Pinned by top/bottom insets, not vh/dvh: on some phones (in-app browsers, older Chrome) 90vh is taller than the visible
+   screen, which pushed the popup's bottom (and the handbook's bottom sheet) out of view. */
+dialog.modal.sotay { position: fixed; top: max(12px, env(safe-area-inset-top, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  left: 0; right: 0; margin: 0 auto; height: auto; max-height: none; transform: none; }
+dialog.modal.sotay .modal-inner { height: 100%; max-height: none; }
 dialog.modal.sotay .modal-body { flex: 1; min-height: 0; padding: 0; overflow: hidden; }
 dialog.modal.sotay .modal-actions { display: none; }
 dialog.modal.sotay .modal-head { padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4); }
@@ -301,3 +304,6 @@ dialog.modal.sotay .modal-head { padding: var(--sp-2) var(--sp-3) var(--sp-2) va
   .tab, .seg button, .qty button, .codex-nav-item, .codex-tile, .podium-card { transition: none; }
   .codex-tile:hover, .podium-card:hover { transform: none; }
 }
+
+/* GM → Game: "📋 Bảng role" text to copy into the group chat */
+.role-list-text { width: 100%; font-family: var(--font-sans); line-height: var(--lh-base); resize: vertical; }

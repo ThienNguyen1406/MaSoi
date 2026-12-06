@@ -1,0 +1,25 @@
+-- Unique additions from permitted GameNest and GameHub24 sources.
+-- Existing games, the Ludo/flightchess family, pool/billiards, and other duplicates are kept once.
+INSERT INTO games (code, name, description, min_players, max_players, enabled, rules_version, sort_order, created_at, updated_at) VALUES
+  ('davinci', 'Mật mã Da Vinci', 'Suy luận con số bí mật qua những lá bài', 2, 4, 1, 'gamenest-2088a9d', 31, 0, 0),
+  ('doudizhu', 'Đấu địa chủ', 'Ba người chia phe địa chủ và nông dân, đánh hết bài để thắng', 3, 3, 1, 'gamenest-2088a9d', 32, 0, 0),
+  ('drawguess', 'Vẽ tranh đoán chữ', 'Luân phiên vẽ và đoán từ bí mật', 1, 8, 1, 'gamenest-2088a9d', 33, 0, 0),
+  ('exploding-kittens', 'Mèo nổ', 'Rút bài, dùng chiến thuật để tránh lá mèo nổ', 2, 6, 1, 'gamenest-2088a9d', 34, 0, 0),
+  ('mahjong-cantonese', 'Mạt chược Quảng Đông', 'Xếp bài thành bộ và ù theo luật Quảng Đông', 2, 4, 1, 'gamenest-2088a9d', 35, 0, 0),
+  ('mahjong-sichuan', 'Mạt chược Tứ Xuyên', 'Chọn chất bỏ, tạo bộ và ù theo luật Tứ Xuyên', 2, 4, 1, 'gamenest-2088a9d', 36, 0, 0),
+  ('monopoly', 'Cờ tỷ phú', 'Mua đất, xây nhà và quản lý tiền trong một ván cờ', 2, 6, 1, 'gamenest-2088a9d', 37, 0, 0),
+  ('oldmaid', 'Bài con mụ già', 'Ghép đôi và tránh giữ lại lá bài lẻ cuối cùng', 2, 6, 1, 'gamenest-2088a9d', 38, 0, 0),
+  ('paodekuai', 'Chặt nhanh', 'Đánh bài theo lượt, tìm cách ra hết bài trước', 2, 3, 1, 'gamenest-2088a9d', 39, 0, 0),
+  ('pool', 'Bi-a', 'Đánh bi theo lượt trong ván bi-a 8 bóng', 2, 2, 1, 'gamenest-2088a9d', 40, 0, 0),
+  ('quizrace', 'Đua đố vui', 'Trả lời câu hỏi để đưa quân về đích', 1, 8, 1, 'gamenest-2088a9d', 41, 0, 0),
+  ('rummikub', 'Rummikub', 'Xếp bộ số và đánh hết quân trên giá', 2, 4, 1, 'gamenest-2088a9d', 42, 0, 0),
+  ('sanguo', 'Tam Quốc Sát', 'Ẩn vai, dùng bài và phối hợp để hoàn thành mục tiêu phe', 4, 8, 1, 'gamenest-2088a9d', 43, 0, 0),
+  ('snakebattle', 'Rắn săn mồi đối kháng', 'Điều khiển rắn, ăn mồi và tránh va chạm', 2, 6, 1, 'gamenest-2088a9d', 44, 0, 0),
+  ('suikabattle', 'Dưa hấu đối kháng', 'Thả và ghép trái cây để ghi điểm', 1, 4, 1, 'gamenest-2088a9d', 45, 0, 0),
+  ('tictactoe', 'Cờ ca-rô 3×3', 'Nối ba dấu liên tiếp trên bàn 3×3', 2, 2, 1, 'gamenest-2088a9d', 46, 0, 0),
+  ('baucua', 'Bầu cua', 'Đặt điểm ảo vào linh vật rồi lắc ba xúc xắc', 2, 8, 1, '1.0.0', 47, 0, 0),
+  ('dotsandboxes', 'Nối điểm', 'Nối cạnh để khép ô và giành lượt ghi điểm', 2, 2, 1, '1.0.0', 48, 0, 0),
+  ('gunnywars', 'Gunny Wars', 'Canh góc và lực bắn để hạ đối thủ', 2, 4, 1, '1.0.0', 49, 0, 0),
+  ('irokaruta', 'Iro Karuta', 'Phối các lá màu để tìm đúng sắc độ mục tiêu', 2, 8, 1, '1.0.0', 50, 0, 0),
+  ('maze', 'Mê cung', 'Đua tìm đường qua mê cung nhiều ngã rẽ', 2, 8, 1, '1.0.0', 51, 0, 0),
+  ('parabox', 'Parabox', 'Giải câu đố đẩy hộp trong mê cung lồng nhau', 1, 1, 1, '1.0.0', 52, 0, 0);

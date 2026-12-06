@@ -1,0 +1,25 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "game-platform",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Next.js static export (apps/web/out) served as static assets; /api and /ws hit the Worker first.
+  "assets": {
+    "directory": "../web/out",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/ws/*"],
+    "not_found_handling": "404-page"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "game_platform", "database_id": "5655ee3e-8853-455a-b9dd-e6ceb26ce772", "migrations_dir": "migrations" }
+  ],
+  // Avatar uploads: off until R2 is enabled on the account. Then run `npx wrangler r2 bucket create game-platform-avatars` and uncomment:
+  // "r2_buckets": [{ "binding": "AVATARS", "bucket_name": "game-platform-avatars" }],
+  "durable_objects": { "bindings": [{ "name": "GAME_ROOM", "class_name": "GameRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
+  "routes": [{ "pattern": "game.langbeo.click", "custom_domain": true }],
+  // Production origin only; local dev overrides it in .dev.vars.
+  "vars": { "ALLOWED_ORIGINS": "https://game.langbeo.click", "MAIL_FROM": "Cổng Game Làng Béo <no-reply@langbeo.click>" }
+  // secrets: TICKET_SECRET, SESSION_SECRET (wrangler secret put / .dev.vars)
+}

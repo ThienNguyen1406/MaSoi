@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bàn chơi</title>
+  <!-- Board UI from GameNest (Apache-2.0, see LICENSE / NOTICE in this folder), run inside the Game Hub room page.
+       The room page owns the game: it posts state in and receives moves out (bridge.js). -->
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="hub.css">
+</head>
+<body class="gn-embed">
+  <div class="stage-info" id="stageInfo" style="display:none"></div>
+  <div class="game-status" id="status" style="display:none"></div>
+  <div class="board-wrap stage-board"><div id="boardArea"></div></div>
+  <div class="game-actions-fixed refresh" id="gameActions" style="display:none"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="lang/vi.js"></script>
+  <script src="bridge.js"></script>
+  <script>window.__gnBoot();</script>
+</body>
+</html>

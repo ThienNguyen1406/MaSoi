@@ -1,0 +1,2 @@
+/* Game Hub theme for battleship (Bắn tàu), see docs/GAME-UI.md. Sonar boards are drawn on the canvas. */
+.gn-embed #boardArea canvas { display: block; margin: 0 auto; }

@@ -1,7 +1,8 @@
 import { api, connectWs, coalesce, onUnauthorized } from './api.js';
+import { roleListText } from './rolelist.js';
 import {
   h, toast, openModal, confirmDialog, roleCard, factionChip, play, soundToggle, musicToggle, historyList,
-  norm, fmtDate, lsGet, lsSet, podium, poster, hallOfFame, rankedPlayers, rankTier, cup, loadingBox, FACTIONS, FACTION_KEYS, birthdayPopup, rulesModal,
+  norm, fmtDate, lsGet, lsSet, podium, poster, hallOfFame, openHandbook, isHowToHeading, rankedPlayers, rankTier, cup, loadingBox, FACTIONS, FACTION_KEYS, birthdayPopup, rulesModal,
 } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -36,7 +37,7 @@ onUnauthorized(() => { ws?.close(); ws = null; renderLogin(); });
 
 async function boot() {
   const r = await api('/me', { quiet: true }).catch(() => ({ who: null }));
-  if (r.who === 'gm') startGm(); else renderLogin();
+  if (r.who === 'gm' || r.who === 'assist') startGm(r.who); else renderLogin();
   birthdayPopup();
 }
 
@@ -48,12 +49,18 @@ function renderLogin() {
   const sb = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Đăng nhập');
   main.replaceChildren(h('form', { class: 'gm-login fields', onsubmit: (e) => {
     e.preventDefault();
-    run(sb, async () => { await api('/gm/login', { method: 'POST', body: { username: u.value.trim(), password: p.value } }); startGm(); });
+    run(sb, async () => { const r = await api('/gm/login', { method: 'POST', body: { username: u.value.trim(), password: p.value } }); startGm(r.who); });
   } }, h('h1', {}, 'Quản trò'), h('label', { class: 'field' }, h('span', {}, 'Tài khoản'), u), h('label', { class: 'field' }, h('span', {}, 'Mật khẩu'), p), sb));
   u.focus();
 }
 
-async function startGm() {
+// who: 'gm' | 'assist'. The assistant GM (quản trò phụ) only gets the Game tab; the server enforces the same limit.
+let role = 'gm';
+async function startGm(who = 'gm') {
+  role = who;
+  document.querySelector('.brand small').textContent = who === 'assist' ? 'Quản trò phụ' : 'Quản trò';
+  document.querySelectorAll('#tabs [data-tab]').forEach((b) => { b.hidden = who === 'assist' && b.dataset.tab !== 'session'; });
+  $('btn-assist-pw').hidden = who !== 'gm';
   $('gmbar').hidden = false; $('tabs').hidden = false;
   await loadRoles();
   switchTab(tab);
@@ -80,12 +87,31 @@ async function loadRoles() { roles = await api('/gm/roles').catch(() => roles); 
 soundToggle($('btn-sound'));
 musicToggle($('btn-music'));
 $('btn-rules').addEventListener('click', rulesModal);
+// Main GM only: set the assistant GM's password (stored hashed in D1; every assistant logged in now has to log in again).
+$('btn-assist-pw').addEventListener('click', () => {
+  const pw = h('input', { class: 'input', type: 'password', autocomplete: 'new-password', minlength: '6', maxlength: '100' });
+  const pw2 = h('input', { class: 'input', type: 'password', autocomplete: 'new-password', minlength: '6', maxlength: '100' });
+  openModal({
+    title: '🔑 Mật khẩu quản trò phụ',
+    body: h('div', { class: 'stack' },
+      h('p', { class: 'muted small' }, 'Quản trò phụ đang đăng nhập sẽ bị đăng xuất và phải đăng nhập lại bằng mật khẩu mới.'),
+      h('label', { class: 'field' }, h('span', {}, 'Mật khẩu mới (6–100 ký tự)'), pw),
+      h('label', { class: 'field' }, h('span', {}, 'Nhập lại mật khẩu mới'), pw2)),
+    actions: [{ label: 'Hủy' }, { label: 'Đổi mật khẩu', kind: 'primary', onClick: async () => {
+      if (pw.value.length < 6) { toast('Mật khẩu cần ít nhất 6 ký tự.', 'warn'); return false; }
+      if (pw.value !== pw2.value) { toast('Hai lần nhập mật khẩu không khớp.', 'warn'); return false; }
+      await api('/gm/assist-password', { method: 'PUT', body: { password: pw.value } });
+      toast('Đã đổi mật khẩu quản trò phụ.', 'ok');
+    } }],
+  });
+  pw.focus();
+});
 $('btn-logout').addEventListener('click', async () => { await api('/logout', { method: 'POST' }).catch(() => {}); location.reload(); });
 $('tabs').addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (t) switchTab(t.dataset.tab); });
 
-const TABS = { session: renderSessionTab, players: renderPlayersTab, roles: renderRolesTab, history: renderHistoryTab, board: renderBoardTab, hall: renderHallTab };
+const TABS = { session: renderSessionTab, players: renderPlayersTab, roles: renderRolesTab, history: renderHistoryTab, board: renderBoardTab, hall: renderHallTab, howto: renderHowToTab };
 function switchTab(name) {
-  if (!TABS[name]) name = 'session';
+  if (!TABS[name] || (role === 'assist' && name !== 'session')) name = 'session';
   tab = name; lsSet('ms_gm_tab', name);
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   const root = h('div');
@@ -174,6 +200,22 @@ function buildDash(root) {
     els.members);
 }
 
+// The game's role list as text in the group chat's format ("BẢNG ROLE"), shown in a box to check, then copied.
+function roleListDialog() {
+  const text = roleListText(dash.roles);
+  const box = h('textarea', { class: 'input role-list-text', rows: Math.min(14, text.split('\n').length + 1), readonly: true, 'aria-label': 'Bảng role' });
+  box.value = text;
+  openModal({
+    title: '📋 Bảng role',
+    body: box,
+    actions: [{ label: 'Đóng' }, { label: 'Copy', kind: 'primary', onClick: async () => {
+      try { await navigator.clipboard.writeText(text); }
+      catch { box.focus(); box.select(); document.execCommand('copy'); } // http / old browsers: no clipboard API
+      toast('Đã copy bảng role.', 'ok');
+    } }],
+  });
+}
+
 function paintDash() {
   const S = dash.session;
   // header + lifecycle
@@ -189,6 +231,7 @@ function paintDash() {
     ? btn('Tiếp tục', 'primary', (e) => run(e.currentTarget, () => act('/resume', undefined, 'Đã tiếp tục game.')))
     : btn('Tạm dừng', '', (e) => run(e.currentTarget, () => act('/pause', undefined, 'Đã tạm dừng game.'))));
   life.push(btn('Sửa Roles & số lượng', 'ghost', editConfigDialog));
+  if (dash.roles.length) life.push(btn('📋 Bảng role', '', roleListDialog));
   if (S.status !== 'draft') life.push(btn('💞 Couple', '', coupleDialog));
   if (S.status !== 'draft') life.push(btn('Kết thúc trận', 'danger', endDialog));
   els.head.replaceChildren(
@@ -847,6 +890,7 @@ function cardWithMeta(r, opts) {
   return card;
 }
 
+// Tab: Sổ tay role = the role catalog the GM manages; each role links to its handbook page (public/so-tay).
 async function renderRolesTab(root) {
   let filter = 'all', diff = '', timing = '';
   const q = h('input', { class: 'input', type: 'search', placeholder: 'Tìm role…', 'aria-label': 'Tìm role' });
@@ -874,6 +918,7 @@ async function renderRolesTab(root) {
         if (!(await confirmDialog(`Xóa role ${r.name} khỏi danh mục?\nGame mới sẽ không dùng được role này; lịch sử các trận cũ vẫn giữ nguyên.`, { ok: 'Xóa role', danger: true }))) return false;
         await api(`/gm/roles/${r.id}`, { method: 'DELETE' }); toast(`Đã xóa ${r.name}.`, 'ok'); reload();
       } }]),
+      { label: '📖 Sổ tay', onClick: () => { openHandbook(r.name); } },
       { label: 'Sửa', kind: 'primary', onClick: () => { roleForm(r, reload); } },
     ],
   });
@@ -902,9 +947,10 @@ async function renderRolesTab(root) {
   q.addEventListener('input', paint);
   const reload = async () => { await loadRoles(); paint(); };
   root.append(
-    h('h2', { class: 'display page-title' }, 'Danh mục Roles'),
+    h('h2', { class: 'display page-title' }, 'Sổ tay role'),
     h('div', { class: 'toolbar' },
       btn('Thêm role', 'primary', () => roleForm(null, reload)),
+      btn('📖 Mở Sổ tay', '', () => openHandbook()),
       btn('Nhập role từ Trang tính/Drive', '', (e) => run(e.currentTarget, async () => {
         const r = await api('/gm/roles/import', { method: 'POST' });
         if (r?.error) { toast(`Nhập role lỗi: ${r.error}`, 'error', 10000); return reload(); }
@@ -1091,6 +1137,65 @@ async function renderHallTab(root) {
   root.append(
     h('div', { class: 'row', style: 'justify-content: space-between' },
       h('h2', { class: 'display page-title' }, 'Sảnh danh vọng'), btn('Tải lại', '', (e) => run(e.currentTarget, load))),
+    body);
+  load();
+}
+
+// =====================================================================
+// Tab: Cách chơi (the Sheet's "How to play" tab; players read it from their ❓ button). Edits go straight to the Sheet.
+// =====================================================================
+async function renderHowToTab(root) {
+  let data = null;
+  const body = h('div', { class: 'howto' }, loadingBox('Đang tải tab How to play từ Google Sheet…'));
+  const load = async () => {
+    try { data = await api('/gm/howto'); paint(); } catch { body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được dữ liệu từ Sheet.')); }
+  };
+  // One dialog for every edit: `fields` = [[label, value, multiline]]; toCells maps the typed values to Sheet cells A:C.
+  const editor = (title, fields, toCells, send) => {
+    const inputs = fields.map(([, v, multi]) => h(multi ? 'textarea' : 'input', { class: 'input', rows: multi ? 5 : null, value: v || '' }));
+    openModal({
+      title,
+      body: h('div', { class: 'stack' }, fields.map(([l], i) => h('label', { class: 'field' }, h('span', {}, l), inputs[i]))),
+      actions: [{ label: 'Hủy' }, { label: 'Lưu vào Sheet', kind: 'primary', onClick: async () => {
+        try { data = await send(toCells(inputs.map((x) => x.value.trim()))); paint(); toast('Đã lưu vào Google Sheet.', 'ok'); }
+        catch (e) { if (e.status === 409) await load(); throw e; }
+      } }],
+    });
+  };
+  const put = (row, old) => (next) => api('/gm/howto', { method: 'PUT', body: { row, old, next } });
+  const add = (row, old) => (next) => api('/gm/howto', { method: 'POST', body: { row, old: row ? old : undefined, next } });
+  const editBtn = (onclick) => h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick }, '✏️ Sửa');
+
+  const paint = () => {
+    const lastIntro = data.intro.at(-1);
+    body.replaceChildren(
+      ...data.intro.map((x) => h('div', { class: 'howto-item' },
+        isHowToHeading(x.text) ? h('h3', { class: 'rules-group-title display howto-h' }, x.text) : h('p', { class: 'howto-p' }, x.text),
+        editBtn(() => editor('Sửa đoạn', [['Nội dung (để trống để xóa)', x.text, true]], ([t]) => [t, '', ''], put(x.row, [x.text, '', '']))))),
+      h('div', {}, h('button', { type: 'button', class: 'btn btn-sm', onclick: () => editor('Thêm đoạn', [['Nội dung', '', true]], ([t]) => [t, '', ''],
+        add(lastIntro?.row || 0, lastIntro && [lastIntro.text, '', ''])) }, '＋ Thêm đoạn')),
+      ...data.sections.map((s) => {
+        const last = s.terms.at(-1) || s.head || s;
+        const lastCells = ['', last.k ?? last.title, last.v ?? ''];
+        const term = (t, isHead) => h('tr', {},
+          h(isHead ? 'th' : 'td', {}, isHead ? t.k : h('b', {}, t.k)), h(isHead ? 'th' : 'td', {}, t.v),
+          h(isHead ? 'th' : 'td', { class: 'num' }, editBtn(() => editor(isHead ? 'Sửa tiêu đề cột' : 'Sửa từ',
+            [['Từ khóa (để trống cả hai để xóa)', t.k], ['Giải nghĩa', t.v, true]], ([k, v]) => ['', k, v], put(t.row, ['', t.k, t.v])))));
+        return h('section', {},
+          h('div', { class: 'row', style: 'justify-content: space-between' },
+            h('h3', { class: 'rules-group-title display' }, `📖 ${s.title}`),
+            s.title ? editBtn(() => editor('Sửa tiêu đề mục', [['Tiêu đề', s.title]], ([t]) => ['', t, ''], put(s.row, ['', s.title, '']))) : null),
+          h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
+            s.head ? h('thead', {}, term(s.head, true)) : null,
+            h('tbody', {}, s.terms.map((t) => term(t))))),
+          h('button', { type: 'button', class: 'btn btn-sm mt-3', onclick: () => editor('Thêm từ', [['Từ khóa', ''], ['Giải nghĩa', '', true]],
+            ([k, v]) => ['', k, v], add(last.row, lastCells)) }, '＋ Thêm từ'));
+      }));
+  };
+  root.append(
+    h('div', { class: 'row', style: 'justify-content: space-between' },
+      h('h2', { class: 'display page-title' }, 'Cách chơi'), btn('Tải lại', '', (e) => run(e.currentTarget, load))),
+    h('p', { class: 'muted small' }, 'Sửa hoặc thêm ở đây sẽ ghi thẳng vào tab How to play của Google Sheet; người chơi xem ở nút ❓.'),
     body);
   load();
 }
