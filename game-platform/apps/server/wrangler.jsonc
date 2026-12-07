@@ -8,7 +8,7 @@
   "assets": {
     "directory": "../web/out",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/ws/*"],
+    "run_worker_first": ["/api/*", "/ws/*", "/*.__PAGE__.txt"], // last one: see lib/rsc-path.ts
     "not_found_handling": "404-page"
   },
   "d1_databases": [

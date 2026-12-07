@@ -1,6 +1,7 @@
 import type { Env } from './env';
 import { handleApi } from './api/router';
 import { errorResponse, newId } from './lib/http';
+import { rscAssetPath } from './lib/rsc-path';
 
 export { GameRoom } from './room/GameRoom';
 
@@ -25,6 +26,11 @@ export default {
       if (url.pathname.startsWith('/api/v1/')) return await handleApi(req, env, ctx, requestId);
       const ws = url.pathname.match(/^\/ws\/rooms\/([A-Za-z0-9_-]{1,64})$/);
       if (ws) return env.GAME_ROOM.get(env.GAME_ROOM.idFromName(ws[1]!)).fetch(req);
+      const rsc = rscAssetPath(url.pathname);
+      if (rsc) {
+        url.pathname = rsc;
+        return await env.ASSETS.fetch(new Request(url, req));
+      }
       const res = await env.ASSETS.fetch(req);
       return cacheStaticAsset(req, res);
     } catch (err) {
