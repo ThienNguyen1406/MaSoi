@@ -2,7 +2,7 @@
 import { api } from './api.js';
 import { h } from './ui.js';
 import { statusOf } from './voicelist.js';
-import { seatLabel, seatCountsFor } from './roomlist.js';
+import { seatCountsFor } from './roomlist.js';
 
 const q = (path, body) => api(`/room/${path}`, { method: 'POST', body: body ?? {} });
 
@@ -36,11 +36,13 @@ export function initRoom() {
     grid.replaceChildren(...Array.from({ length: data.seatCount }, (_, i) => {
       const n = i + 1, s = by.get(n), vp = s && voice.get(s.pid);
       const cls = ['seat', n === 1 && 'gm', s?.pid === data.me && 'me', s && talking.has(s.pid) && 'talk', vp && !vp.selfMuted && vp.publishing ? '' : s && 'mute'].filter(Boolean).join(' ');
-      if (!s) return h('button', { class: 'seat empty', disabled: !isPlayer(), title: `Ngồi ghế ${n}`, 'aria-label': `Ghế ${n} trống`, onclick: () => sit(n) }, h('span', { class: 'n' }, n), '+');
+      if (!s) return h('button', { class: 'seat empty', disabled: !isPlayer(), title: `Ngồi ghế ${n}`, 'aria-label': `Ghế ${n} trống`, onclick: () => sit(n) },
+        h('span', { class: 'ring' }, h('span', { class: 'n' }, n), '+'));
       const [text] = vp ? statusOf(vp) : ['Chỉ chat'];
       return h('button', { class: cls, 'data-pid': s.pid, disabled: s.pid !== data.me, title: s.pid === data.me ? 'Bấm để đứng dậy' : s.name,
         'aria-label': `Ghế ${n}: ${s.name}, ${text}`, onclick: () => q('stand').catch(() => load()) },
-      h('span', { class: 'n' }, n), h('span', { class: 'em', 'aria-hidden': 'true' }, s.emoji), h('b', {}, seatLabel(s.nick)), h('span', { class: 'st' }, n === 1 && !vp ? '' : text));
+      h('span', { class: 'ring' }, h('span', { class: 'n' }, n), h('span', { class: 'em', 'aria-hidden': 'true' }, s.emoji)),
+      h('b', {}, s.nick), h('span', { class: 'st' }, n === 1 && !vp ? 'Ghế 1' : text));
     }));
     // people listening without a seat
     const seated = new Set(data.seats.map((s) => s.pid));

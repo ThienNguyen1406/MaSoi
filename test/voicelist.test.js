@@ -27,12 +27,7 @@ test('retryable: busy / provider trouble / network yes, rule refusals no', () =>
   assert.equal(retryable({ code: 'VOICE_FORBIDDEN', status: 403 }), false);
 });
 
-import { seatLabel, seatCountsFor } from '../public/js/roomlist.js';
-
-test('seatLabel cuts long names', () => {
-  assert.equal(seatLabel('Mei'), 'Mei');
-  assert.equal(seatLabel('Nguyễn Văn Thiên Ân', 9), 'Nguyễn V…');
-});
+import { seatCountsFor } from '../public/js/roomlist.js';
 
 test('seatCountsFor: cannot shrink below the highest taken seat', () => {
   assert.deepEqual(seatCountsFor([{ seat: 1 }, { seat: 27 }]), [[20, false], [30, true], [40, true], [50, true]]);

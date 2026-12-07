@@ -18,21 +18,28 @@
 .room-head { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--c-text-2); }
 .room-count { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); font-size: var(--fs-sm); }
 .room-count[hidden] { display: none; }
-.seat-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: var(--sp-2); }
-.seat { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  border-radius: 50%; border: 1px solid var(--c-border); background: var(--c-surface-2); color: var(--c-text); font: inherit; font-size: var(--fs-xs); cursor: default; overflow: hidden; }
-.seat b { font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--c-text-hi); max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-2); }
+/* A seat: the circle, then the name and the state under it */
+.seat { min-width: 0; padding: 0; border: 0; background: none; font: inherit; color: var(--c-text); display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: default; }
+.seat .ring { position: relative; width: min(100%, 64px); aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; border: 1px solid var(--c-border); background: var(--c-surface-2); font-size: var(--fs-md); }
 .seat .n { position: absolute; top: 3px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--c-text-3); }
-.seat .em { font-size: var(--fs-md); line-height: 1; margin-top: 8px; }
-.seat .st { font-size: 10px; color: var(--c-text-2); }
-.seat.gm { border-color: var(--c-gold); background: var(--c-gold-soft); }
-.seat.me { border-color: var(--c-gold-hi); border-width: 2px; cursor: pointer; }
-.seat.mute { opacity: .8; }
-.seat.talk { border-color: var(--c-success); background: var(--c-success-soft); box-shadow: 0 0 0 2px var(--c-success-soft); opacity: 1; }
-.seat.empty { border-style: dashed; background: transparent; color: var(--c-text-2); cursor: pointer; font-size: var(--fs-md); }
-.seat.empty:hover:not(:disabled) { border-color: var(--c-gold); color: var(--c-text-hi); }
+.seat .em { font-size: var(--fs-lg); line-height: 1; margin-top: 6px; }
+.seat b { max-width: 100%; font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--c-text-hi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat .st { max-width: 100%; font-size: 11px; color: var(--c-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat.gm .ring { border-color: var(--c-gold); background: var(--c-gold-soft); }
+.seat.gm b { color: var(--c-gold-hi); }
+.seat.me { cursor: pointer; }
+.seat.me .ring { border-color: var(--c-gold-hi); border-width: 2px; }
+.seat.mute .ring { opacity: .8; }
+.seat.talk .ring { border-color: var(--c-success); background: var(--c-success-soft); box-shadow: 0 0 0 3px var(--c-success-soft); opacity: 1; }
+.seat.talk .st { color: var(--c-success-text); }
+.seat.empty { cursor: pointer; }
+.seat.empty .ring { border-style: dashed; background: transparent; color: var(--c-text-2); }
+.seat.empty:hover:not(:disabled) .ring { border-color: var(--c-gold); color: var(--c-text-hi); }
 .seat.empty:disabled { cursor: default; opacity: .6; }
-.seat:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.seat:focus-visible { outline: none; }
+.seat:focus-visible .ring { outline: 3px solid var(--c-focus); outline-offset: 2px; }
 .standing { grid-column: 1 / -1; margin: var(--sp-1) 0 0; font-size: var(--fs-xs); color: var(--c-text-2); }
 .chat-log { max-height: 260px; min-height: 80px; overflow: auto; padding: var(--sp-2); border: 1px solid var(--c-border-subtle); border-radius: var(--r-md); }
 .chat-line { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); overflow-wrap: anywhere; }
@@ -44,10 +51,3 @@
 .ptabs { justify-content: center; }
 .ptabs[hidden], #room-tab[hidden] { display: none; }
 #room-tab { padding-top: var(--sp-4); padding-bottom: var(--sp-6); }
-@media (max-width: 640px) { /* 10 seats a row on a phone: number + emoji only, the name is in the seat's label */
-  .seat-grid { gap: 4px; }
-  .seat b, .seat .st { display: none; }
-  .seat .n { top: 1px; font-size: 9px; }
-  .seat .em { margin-top: 6px; font-size: var(--fs-sm); }
-  .seat.empty { font-size: var(--fs-sm); }
-}
