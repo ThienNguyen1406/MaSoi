@@ -77,3 +77,7 @@ html .home .rooms-section { border-color: #ffffff26; }
   html .home .hub-game-copy h3 { font-size: 1.1rem; }
   html .home .hub-game-description { display: none; }
 }
+
+/* narrow two-column cards: keep the button on one line, let "Tạo bàn" drop below */
+html .home .btn-quick-play { white-space: nowrap; }
+html .home :has(> .btn-quick-play) { flex-wrap: wrap; justify-content: center; row-gap: 8px; }
