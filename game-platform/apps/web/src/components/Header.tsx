@@ -28,6 +28,8 @@ export function Header() {
         <span className="brand-copy">Cổng Game Làng Béo<small>CHƠI CÙNG HỘI BẠN</small></span>
       </Link>
       <nav className="nav">
+        {me && <Link href="/wallet/" aria-current={here('/wallet')}>Ví xu</Link>}
+        {me && <Link href="/friends/" aria-current={here('/friends')}>Bạn bè</Link>}
         <Link href="/history/" aria-current={here('/history')}>Lịch sử</Link>
         <Link href="/leaderboard/" aria-current={here('/leaderboard')}>Xếp hạng</Link>
         {me?.role === 'ADMIN' && <Link href="/admin/" aria-current={here('/admin')}>Quản trị</Link>}

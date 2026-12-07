@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 export const GAMES = [
   'chinesechess', 'go9', 'checkers', 'reversi', 'connect4', 'battleship',
-  'blackjack', 'texas', 'liarsdice', 'liarsbar', 'bigtwo', 'hearts',
+  'texas', 'liarsdice', 'liarsbar', 'bigtwo', 'hearts',
   'undercover', 'numberbomb', 'truthdare', 'flightchess',
   '2048', 'minesweeper', 'sudoku', 'sheeptile', 'twentyfour',
   'davinci', 'doudizhu', 'drawguess', 'exploding-kittens',

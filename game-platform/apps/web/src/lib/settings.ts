@@ -7,7 +7,8 @@ export function defaultSettings(game: string): Settings {
   switch (game) {
     case 'caro': return { size: 15, turnSeconds: 0 };
     case 'uno': return { turnSeconds: 0 };
-    case 'tienlen': case 'phom': case 'oanquan': return { turnSeconds: 30 };
+    case 'tienlen': case 'phom': case 'oanquan': case 'domino': return { turnSeconds: 30 };
+    case 'blackjack': return { turnSeconds: 30, loops: 2 };
     case 'maubinh': return { rounds: 5 };
     case 'chess': return { minutes: 10, increment: 0 };
     case 'werewolf': return { roles: { wolf: 2, seer: 1, guard: 1, witch: 1 }, nightSeconds: 45, daySeconds: 120, voteSeconds: 45 };
@@ -26,7 +27,8 @@ const secs = (n: unknown) => (Number(n) ? `${n} giây` : 'Không giới hạn');
 export function describeSettings(game: string, s: Settings): [string, string][] {
   switch (game) {
     case 'caro': return [['Bàn cờ', `${s.size ?? 15}×${s.size ?? 15}`], ['Thời gian mỗi lượt', secs(s.turnSeconds)]];
-    case 'uno': case 'tienlen': case 'phom': case 'oanquan': return [['Thời gian mỗi lượt', secs(s.turnSeconds)]];
+    case 'blackjack': return [['Số lần làm cái mỗi người', String(s.loops ?? 2)], ['Thời gian mỗi lượt', secs(s.turnSeconds)]];
+    case 'uno': case 'tienlen': case 'phom': case 'oanquan': case 'domino': return [['Thời gian mỗi lượt', secs(s.turnSeconds)]];
     case 'maubinh': return [['Số ván', String(s.rounds ?? 5)]];
     case 'chess': return [['Thời gian', `${s.minutes ?? 10} phút + ${s.increment ?? 0} giây/nước`]];
     case 'baucua': return [['Số vòng', String(s.rounds ?? 10)], ['Vốn ban đầu', `${s.startingBalance ?? 1000} điểm ảo`]];
@@ -49,6 +51,6 @@ export function describeSettings(game: string, s: Settings): [string, string][] 
 const REASONS: Record<string, string> = {
   five_in_row: '5 quân liên tiếp', board_full: 'Hết chỗ trên bàn', resign: 'Đầu hàng', timeout: 'Hết giờ', left: 'Đối thủ rời ván', opponent_left: 'Đối thủ rời ván',
   forfeit: 'Đối thủ rời ván', checkmate: 'Chiếu hết', stalemate: 'Hết nước đi (pat)', insufficient_material: 'Không đủ quân chiếu hết',
-  threefold_repetition: 'Lặp lại 3 lần', fifty_move_rule: 'Luật 50 nước', agreed_draw: 'Hai bên đồng ý hòa', game_end: 'Hết ván', finished: 'Hết bài trước', instant_win: 'Tới trắng', quan_gone: 'Hết quan, thu dân', no_stones: 'Hết sỏi để rải', last_standing: 'Người cuối còn lại',
+  threefold_repetition: 'Lặp lại 3 lần', fifty_move_rule: 'Luật 50 nước', agreed_draw: 'Hai bên đồng ý hòa', game_end: 'Hết ván', finished: 'Hết bài trước', instant_win: 'Tới trắng', quan_gone: 'Hết quan, thu dân', no_stones: 'Hết sỏi để rải', last_standing: 'Người cuối còn lại', blocked: 'Bàn bị khóa, so điểm quân',
 };
 export const reasonText = (reason: string): string => REASONS[reason] ?? reason;

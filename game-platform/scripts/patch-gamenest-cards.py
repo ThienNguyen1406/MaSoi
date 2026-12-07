@@ -9,35 +9,6 @@ def rep(a, b):
     assert s.count(a) == 1, (a[:60], s.count(a))
     s = s.replace(a, b)
 
-# ---- blackjack
-load('blackjack.cjs')
-rep("""function copyCard(c) {""", """// Game Hub: a seat that left forfeits its stack and current bet; the others play on.
-// With one seat still holding chips (or none) the match ends.
-function onLeave(state, seat) {
-  if (!state || state.winner !== null || seat < 0 || seat >= state.playerCount) return;
-  state._left = state._left || [];
-  state._left[seat] = true;
-  const wasCurrent = state.phase === 'play' && state.currentPlayer === seat;
-  state.chips[seat] = 0;
-  state.bets[seat] = 0;
-  state.status[seat] = 'out';
-  const alive = [];
-  for (let i = 0; i < state.playerCount; i++) {
-    if (!state._left[i] && ((state.chips[i] || 0) > 0 || (state.bets[i] || 0) > 0)) alive.push(i);
-  }
-  if (alive.length <= 1) {
-    for (const i of alive) { state.chips[i] += state.bets[i]; state.bets[i] = 0; }
-    finishGame(state);
-    return;
-  }
-  if (state.phase === 'bet' && getPendingActors(state).length === 0) dealRound(state);
-  else if (wasCurrent) advancePlayTurn(state);
-}
-
-function copyCard(c) {""")
-rep("exports.botFallback = botFallback;", "exports.botFallback = botFallback;\nexports.onLeave = onLeave;")
-save('blackjack.cjs')
-
 # ---- texas
 load('texas.cjs')
 rep("""exports.name = 'texas';

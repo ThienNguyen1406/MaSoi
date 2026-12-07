@@ -30,6 +30,12 @@ export function requireAdmin(user: SessionUser | null): SessionUser {
   return u.role === 'ADMIN' ? u : fail(403, 'FORBIDDEN', 'Bạn không có quyền');
 }
 
+/** Platform features (wallet, friends) are for registered accounts only. */
+export function requireMember(user: SessionUser | null): SessionUser {
+  const u = requireUser(user);
+  return u.accountType === 'REGISTERED' ? u : fail(403, 'NOT_REGISTERED', 'Hãy nâng cấp tài khoản để dùng tính năng này');
+}
+
 export async function assertNotBanned(db: D1Database, userId: string, now: number): Promise<void> {
   const ban = await activeBan(db, userId, now);
   if (ban) fail(403, 'BANNED', 'Tài khoản đang bị khóa', { reason: ban.reason, endsAt: ban.endsAt });

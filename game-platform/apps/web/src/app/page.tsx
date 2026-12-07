@@ -23,7 +23,7 @@ const CATEGORIES: { id: Category; label: string }[] = [
 
 const CODES: Record<Exclude<Category, 'all'>, Set<string>> = {
   board: new Set(['caro', 'chess', 'chinesechess', 'checkers', 'connect4', 'reversi', 'go9', 'flightchess', 'ludo', 'oanquan', 'dotsandboxes', 'tictactoe', 'battleship', 'pool']),
-  cards: new Set(['uno', 'tienlen', 'phom', 'maubinh', 'blackjack', 'texas', 'bigtwo', 'hearts', 'doudizhu', 'davinci', 'oldmaid', 'paodekuai', 'rummikub', 'sanguo', 'mahjong-cantonese', 'mahjong-sichuan', 'exploding-kittens', 'irokaruta']),
+  cards: new Set(['uno', 'tienlen', 'phom', 'maubinh', 'blackjack', 'domino', 'texas', 'bigtwo', 'hearts', 'doudizhu', 'davinci', 'oldmaid', 'paodekuai', 'rummikub', 'sanguo', 'mahjong-cantonese', 'mahjong-sichuan', 'exploding-kittens', 'irokaruta']),
   party: new Set(['werewolf', 'undercover', 'liarsdice', 'liarsbar', 'truthdare', 'numberbomb', 'quizrace', 'baucua', 'gunnywars', 'drawguess']),
   puzzle: new Set(['game2048', 'minesweeper', 'sudoku', 'sheeptile', 'twentyfour', 'monopoly', 'maze', 'parabox', 'snakebattle', 'suikabattle']),
 };

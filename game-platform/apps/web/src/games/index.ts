@@ -20,6 +20,8 @@ type PreloadableView = ComponentType<GameViewProps> & { preload?: () => void };
 
 /** gameCode -> board component. Each file is owned by that game's agent. */
 export const GAME_VIEWS: Record<string, ComponentType<GameViewProps>> = {
+  blackjack: dyn(() => import('./blackjack/View')),
+  domino: dyn(() => import('./domino/View')),
   caro: dyn(() => import('./caro/View')),
   uno: dyn(() => import('./uno/View')),
   chess: dyn(() => import('./chess/View')),

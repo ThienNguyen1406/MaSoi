@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { seededRng } from '../../rng';
 import type { GameEngine } from '../../engine';
 import type { GnState } from './adapter';
-import { gn_blackjack } from './games/blackjack';
 import { gn_texas } from './games/texas';
 import { gn_liarsdice } from './games/liarsdice';
 import { gn_liarsbar } from './games/liarsbar';
@@ -37,12 +36,12 @@ function expectHandsHidden(e: GameEngine<GnState>, s: GnState, hands: { id: stri
   });
 }
 
-const ENGINES = { blackjack: gn_blackjack, texas: gn_texas, liarsdice: gn_liarsdice, liarsbar: gn_liarsbar, bigtwo: gn_bigtwo, hearts: gn_hearts };
+const ENGINES = { texas: gn_texas, liarsdice: gn_liarsdice, liarsbar: gn_liarsbar, bigtwo: gn_bigtwo, hearts: gn_hearts };
 
 describe('GameNest card / dice games', () => {
   it('start at min and max players with an onLeave hook', () => {
     expect(Object.fromEntries(Object.entries(ENGINES).map(([k, e]) => [k, [e.meta.minPlayers, e.meta.maxPlayers]]))).toEqual({
-      blackjack: [1, 6], texas: [2, 8], liarsdice: [2, 6], liarsbar: [2, 6], bigtwo: [3, 4], hearts: [4, 4],
+      texas: [2, 8], liarsdice: [2, 6], liarsbar: [2, 6], bigtwo: [3, 4], hearts: [4, 4],
     });
     for (const e of Object.values(ENGINES)) {
       expect(e.onPlayerLeave).toBeTypeOf('function');
@@ -52,47 +51,6 @@ describe('GameNest card / dice games', () => {
         expect(e.getPrivateState(s, 'p0')).not.toBeNull();
       }
     }
-  });
-
-  describe('blackjack', () => {
-    it('bets, rejects a bad bet, hides the hole card', () => {
-      let s = start(gn_blackjack, 2);
-      rejects(gn_blackjack, s, 0, { type: 'bet', amount: 7 }, 'bj_invalid_bet');
-      s = apply(gn_blackjack, s, 0, { type: 'bet', amount: 10 });
-      rejects(gn_blackjack, s, 0, { type: 'bet', amount: 10 }, 'bj_already_bet');
-      s = apply(gn_blackjack, s, 1, { type: 'bet', amount: 25 });
-      if (s.gn.phase === 'play') {
-        expect((gn_blackjack.getPublicState(s) as any).view.dealerHand[1]).toBeNull();
-        expect(JSON.stringify(gn_blackjack.getPublicState(s))).not.toContain('"shoe":[');
-        expect((gn_blackjack.getPrivateState(s, 'p1') as any).view.dealerHand[1]).toBeNull();
-      }
-    });
-
-    it('a leaver forfeits: 2 players -> the other wins; 3 players -> the round goes on', () => {
-      const s2 = leave(gn_blackjack, start(gn_blackjack, 2), 0);
-      expect(gn_blackjack.checkOutcome(s2)).toMatchObject({ status: 'WIN', winnerIds: ['p1'] });
-
-      let s = apply(gn_blackjack, start(gn_blackjack, 3), 0, { type: 'bet', amount: 10 });
-      s = leave(gn_blackjack, s, 1);
-      expect(gn_blackjack.checkOutcome(s)).toBeNull();
-      s = apply(gn_blackjack, s, 2, { type: 'bet', amount: 10 }); // last pending bet deals
-      expect(['play', 'settle']).toContain(s.gn.phase);
-      if (s.gn.phase === 'play') {
-        expect([0, 2]).toContain(s.gn.currentPlayer);
-        s = leave(gn_blackjack, s, s.gn.currentPlayer);
-        expect(gn_blackjack.checkOutcome(s)).toMatchObject({ status: 'WIN' });
-      }
-    });
-
-    it('a mid-round leave keeps the turn clock moving', () => {
-      let s = apply(gn_blackjack, start(gn_blackjack, 3), 0, { type: 'bet', amount: 10 });
-      s = leave(gn_blackjack, s, 2);
-      const d = gn_blackjack.nextDeadline!(s);
-      expect(d).toBeGreaterThan(0);
-      s = gn_blackjack.onTimeout!(s, ctx(d!)); // p1 auto-bets, cards are dealt
-      expect(s.gn.phase).not.toBe('bet');
-      expect(gn_blackjack.nextDeadline!(s) ?? 1).toBeGreaterThan(0);
-    });
   });
 
   describe('texas', () => {

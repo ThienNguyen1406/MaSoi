@@ -5,7 +5,6 @@ import { gn_checkers } from './games/checkers';
 import { gn_reversi } from './games/reversi';
 import { gn_connect4 } from './games/connect4';
 import { gn_battleship } from './games/battleship';
-import { gn_blackjack } from './games/blackjack';
 import { gn_texas } from './games/texas';
 import { gn_liarsdice } from './games/liarsdice';
 import { gn_liarsbar } from './games/liarsbar';
@@ -44,7 +43,6 @@ export const GAMENEST_GAMES: Record<string, GameEngine> = {
   reversi: gn_reversi,
   connect4: gn_connect4,
   battleship: gn_battleship,
-  blackjack: gn_blackjack,
   texas: gn_texas,
   liarsdice: gn_liarsdice,
   liarsbar: gn_liarsbar,

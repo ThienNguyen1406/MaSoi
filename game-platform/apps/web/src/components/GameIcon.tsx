@@ -44,6 +44,7 @@ const SPECS: Record<string, Spec> = {
   snakebattle: { bg: '#355b35', fg: '#d7edb7', kind: 'text', glyph: '〰' },
   suikabattle: { bg: '#5b3e69', fg: '#ffe2a4', kind: 'text', glyph: '●' },
   blackjack: { bg: '#0f4d3a', fg: '#fff', kind: 'card', glyph: '21' },
+  domino: { bg: '#2b2b2b', fg: '#f6f1e6', kind: 'text', glyph: '⠿' },
   texas: { bg: '#3b1f4f', fg: '#fff', kind: 'card', glyph: 'A♠' },
   bigtwo: { bg: '#a33a2b', fg: '#fff', kind: 'card', glyph: '2♦', red: true },
   hearts: { bg: '#5c1a2e', fg: '#fff', kind: 'card', glyph: 'Q♠' },

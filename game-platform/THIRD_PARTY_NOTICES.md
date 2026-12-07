@@ -30,7 +30,7 @@ POSSIBILITY OF SUCH DAMAGE.
 ```
 
 ## GameNest @ 2088a9d (Apache-2.0)
-https://github.com/absswds/GameNest. 37 games (server modules and browser renderers) are vendored in
+https://github.com/absswds/GameNest. 36 games (server modules and browser renderers) are vendored in
 `packages/shared/src/games/gamenest/vendor/` and `apps/web/public/gamenest/`. The full license text and
 the upstream NOTICE are kept next to the code in both folders (`LICENSE`, `NOTICE`).
 
@@ -44,7 +44,7 @@ Modifications made for Game Hub: module paths changed to `.cjs`, a Vietnamese la
 and an iframe bridge (`apps/web/public/gamenest/bridge.js`, `play.html`) replacing the upstream room client.
 Changed spots in vendored files are marked `// Game Hub:`.
 
-## Tiến lên, Phỏm, Mậu binh, Ô ăn quan
+## Tiến lên, Phỏm, Mậu binh, Ô ăn quan, Xì dách, Domino
 Written for Game Hub from the traditional public rules. No third-party code or assets.
 
 ## uno-game-js (MIT)

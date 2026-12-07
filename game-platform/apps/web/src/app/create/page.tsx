@@ -95,7 +95,7 @@ function CreateInner() {
             <TurnSeconds value={settings.turnSeconds} onChange={(v) => set('turnSeconds', v)} />
           </>
         )}
-        {(code === 'tienlen' || code === 'phom' || code === 'oanquan') && <TurnSeconds value={settings.turnSeconds} onChange={(v) => set('turnSeconds', v)} />}
+        {(code === 'tienlen' || code === 'domino' || code === 'blackjack' || code === 'phom' || code === 'oanquan') && <TurnSeconds value={settings.turnSeconds} onChange={(v) => set('turnSeconds', v)} />}
         {code === 'maubinh' && (
           <Field label="Số ván">
             <Choice value={settings.rounds} onChange={(v) => set('rounds', v)} options={[3, 5, 10].map((n) => [n, `${n} ván`])} />
