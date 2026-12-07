@@ -12,7 +12,7 @@ import { HttpError, errorResponse, fail, json, newId } from '../lib/http';
 import { verifyTicket } from '../lib/ticket';
 import { activeSeats, canStart, chatAccess, decideJoin, nextHost, pruneJtis, rateCheck, remember, type RateWindow, type Seat } from './logic';
 import { cleanChat, parseClientMessage } from './messages';
-import { commitResult, recordMatchStart, syncRoom, type MatchRecord } from './d1';
+import { abortMatch, commitResult, recordMatchStart, syncRoom, type MatchRecord } from './d1';
 
 interface RoomData {
   roomId: string;
@@ -107,6 +107,7 @@ export class GameRoom extends DurableObject<Env> {
       if (route === 'POST /settings') return json(await this.updateSettings(settingsSchema.parse(await req.json())));
       if (route === 'GET /view') return json({ room: this.view(this.mustRoom()) });
       if (route === 'POST /close') return json(await this.close());
+      if (route === 'POST /stop') return json(await this.stop());
       fail(404, 'NOT_FOUND', 'Không tìm thấy');
     } catch (err) {
       if (err instanceof z.ZodError) return errorResponse(new HttpError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ'), requestId);
@@ -593,6 +594,20 @@ export class GameRoom extends DurableObject<Env> {
     log({ roomId: r.roomId, event: 'admin_close' });
     await this.persist({}, { room: true });
     this.closeAll('closed');
+    return { ok: true };
+  }
+
+  /** Admin stop: drop the match in progress (no result, no stats) and send everyone back to the waiting room. */
+  private async stop(): Promise<{ ok: true }> {
+    const r = this.mustRoom();
+    if (r.status !== 'PLAYING') fail(409, 'ROOM_NOT_PLAYING', 'Phòng không có ván đang chơi');
+    const matchId = r.matchId;
+    r.seats = activeSeats(r.seats).map((s) => ({ ...s, ready: false }));
+    Object.assign(r, { status: 'WAITING', game: null, matchId: null, deadline: null, outcome: null, match: null, pending: null });
+    log({ roomId: r.roomId, matchId, event: 'admin_stop' });
+    await this.persist({}, { room: true });
+    this.broadcast({ type: 'game.error', payload: { code: 'ADMIN_STOPPED', message: 'Quản trị viên đã dừng ván này' } });
+    if (matchId) this.ctx.waitUntil(abortMatch(this.env.DB, matchId, Date.now()).catch((e) => logErr({ roomId: r.roomId, matchId, op: 'abortMatch' }, e)));
     return { ok: true };
   }
 

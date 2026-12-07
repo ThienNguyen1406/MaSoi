@@ -1,11 +1,11 @@
 .wrapper {
   position: relative;
   width: 100%;
-  border-radius: 16px;
-  border: 1px solid rgba(197, 161, 91, 0.22);
-  background: radial-gradient(ellipse at 50% -15%, rgba(143, 41, 41, 0.16), transparent 60%),
-    linear-gradient(160deg, rgba(32, 26, 22, 0.92), rgba(16, 13, 11, 0.96));
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 235, 193, 0.06);
+  border-radius: 20px;
+  border: 2px solid rgb(255 255 255 / 0.16);
+  background: radial-gradient(ellipse at 50% -10%, rgb(124 92 255 / 0.35), transparent 60%),
+    linear-gradient(160deg, #2a1f8c, #160f5c);
+  box-shadow: 0 6px 0 #0f0a45, 0 16px 32px rgb(0 0 0 / 0.35);
   overflow: hidden;
 }
 
@@ -31,19 +31,19 @@
   place-items: center;
   gap: 10px;
   align-content: center;
-  color: #b7aa96;
+  color: #cfc8ff;
   font-size: 0.88rem;
   letter-spacing: 0.03em;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 45%, rgba(197, 161, 91, 0.06), transparent 55%);
+  background: radial-gradient(circle at 50% 45%, rgb(255 201 60 / 0.08), transparent 55%);
 }
 
 .spinner {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  border: 2.5px solid rgba(197, 161, 91, 0.2);
-  border-top-color: #e0c07e;
+  border: 2.5px solid rgb(255 201 60 / 0.25);
+  border-top-color: #ffc93c;
   animation: gnSpin 0.85s linear infinite;
 }
 

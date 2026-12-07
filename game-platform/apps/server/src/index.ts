@@ -11,7 +11,11 @@ const LONG_CACHE = 'public, max-age=31536000, immutable';
 function cacheStaticAsset(req: Request, res: Response): Response {
   if (req.method !== 'GET' || res.status !== 200) return res;
   const p = new URL(req.url).pathname;
-  if (!p.startsWith('/gamenest/') && !p.startsWith('/_next/static/')) return res;
+  const longCache =
+    p.startsWith('/gamenest/') ||
+    p.startsWith('/_next/static/') ||
+    /\.(?:avif|gif|ico|jpe?g|png|svg|webp|woff2?)$/i.test(p);
+  if (!longCache) return res;
   const h = new Headers(res.headers);
   if (!h.has('cache-control')) h.set('cache-control', LONG_CACHE);
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });

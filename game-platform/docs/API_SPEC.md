@@ -183,7 +183,7 @@ Own profile (UI `/profile/`):
 - `GET /users/me/profile` → `{ profile: { id, username, email, accountType, role, displayName, avatarKey, bio } }`
 - `PATCH /users/me/profile { displayName?, bio?, email?, currentPassword? }`. A changed email needs `currentPassword` (403 `WRONG_PASSWORD`) and only works for REGISTERED accounts. `email: ''` removes the email and `bio: ''` clears the bio. A taken email gives 409 `EMAIL_TAKEN`.
 - `POST /users/me/password { currentPassword, newPassword }`: signs out every other session and cancels pending reset links.
-- `POST /users/me/avatar`: the body is raw image bytes, at most 512 KB, at most 10 uploads per hour. PNG, JPEG and WebP are recognised by their magic bytes; anything else gives 415 `BAD_IMAGE`. Files go to R2 binding `AVATARS` under key `<userId>/<random>`, and the previous file is deleted. The web client crops to 256 px WebP first.
+- `POST /users/me/avatar`: the body is raw image bytes, at most 512 KB, at most 10 uploads per hour. PNG, JPEG and WebP are recognised by their magic bytes; anything else gives 415 `BAD_IMAGE`. Files go to D1 table `avatar_images` under key `<userId>/<random>` (R2 is not enabled on the account), and the previous file is deleted in the same batch. The web client crops to 256 px WebP first.
 - `DELETE /users/me/avatar`
 - `GET /avatars/:userId/:file`: public, `immutable` cache (a new upload gets a new key), `content-security-policy: default-src 'none'; sandbox`.
 - `/users/me` and the session user now include `avatarKey`.

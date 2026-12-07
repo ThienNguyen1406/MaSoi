@@ -2,8 +2,30 @@
    the board drop shadow, player money chips get contact + soft drop.
    Selectors start with .gn-embed to beat the renderer's injected <style>, which loads after this file. */
 /* !important: the renderer sets its own box-shadow inline on the canvas. */
-.gn-embed canvas { box-shadow: var(--gh-shadow-board) !important; }
+.gn-embed canvas { box-shadow: 0 14px 0 #b8860b, 0 30px 34px rgb(0 0 0 / .4) !important; }
 /* Player legend = hub seat chips (renderer builds .gh-seat, see hub.css). Cash line: the renderer's inline
    dark brown is unreadable on the dark room page. */
 .gn-embed #mono-legend { gap: 8px !important; }
 .gn-embed #mono-panel > div:first-child { color: var(--gh-amber) !important; }
+.gn-embed #mono-legend .gh-swatch { width: 28px; height: 28px; font-size: 16px; }
+
+/* Game Hub: auction card */
+.gn-embed .mono-auction { width:100%; padding:10px 12px; border-radius:14px; background:#fff8dc; border:2px solid #ffc93c; color:#2a1a00; box-shadow:0 4px 0 #b8860b; }
+.gn-embed .mono-auction-title { font-weight:900; font-size:14px; }
+.gn-embed .mono-auction-title small { font-weight:600; opacity:.7; }
+.gn-embed .mono-auction-bid { font-size:13px; margin:4px 0 8px; }
+.gn-embed .mono-auction-bid b { font-size:18px; color:#c42a4c; }
+.gn-embed .mono-auction-btns { display:flex; flex-wrap:wrap; gap:6px; }
+.gn-embed .mono-auction .btn:not(.btn-primary) { background:#fff; color:#2a1a00; border:2px solid #e0b84a; box-shadow:0 3px 0 #e0b84a; opacity:1; }
+
+/* Game Hub: property card popup */
+.gn-embed .mono-prop-back { position:fixed; inset:0; z-index:400; background:rgb(15 10 69 / .55); display:flex; align-items:center; justify-content:center; padding:16px; }
+.gn-embed .mono-prop { width:min(280px,100%); background:#fff; color:#1e1650; border-radius:16px; overflow:hidden; box-shadow:0 6px 0 #0f0a45, 0 18px 40px rgb(0 0 0/.35); }
+.gn-embed .mono-prop-head { color:#fff; font-weight:900; font-size:18px; padding:14px 16px; text-shadow:0 1px 2px rgb(0 0 0/.45); }
+.gn-embed .mono-prop-body { padding:12px 16px 16px; font-size:14px; }
+.gn-embed .mono-prop-row { display:flex; justify-content:space-between; padding:3px 0; }
+.gn-embed .mono-prop table { width:100%; border-collapse:collapse; margin:8px 0 12px; font-size:13px; }
+.gn-embed .mono-prop td { padding:4px 6px; border-top:1px solid #ece9ff; }
+.gn-embed .mono-prop td:last-child { text-align:right; font-weight:800; }
+.gn-embed .mono-prop tr.on { background:#fff3c4; }
+.gn-embed .mono-prop-close { width:100%; }

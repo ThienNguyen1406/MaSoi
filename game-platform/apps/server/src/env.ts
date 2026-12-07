@@ -1,7 +1,5 @@
 export interface Env {
   DB: D1Database;
-  /** User avatars: key `<userId>/<random hex>`, image bytes checked on upload. Unbound = avatar uploads off (R2 not enabled on the account). */
-  AVATARS?: R2Bucket;
   GAME_ROOM: DurableObjectNamespace;
   ASSETS: Fetcher;
   /** Comma-separated origins allowed for CORS and WebSocket Origin checks. */

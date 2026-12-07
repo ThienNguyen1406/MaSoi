@@ -1,19 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { Env } from '../env';
+import * as dbq from '../lib/db';
 import { AVATAR_MAX_BYTES, newAvatarKey, sniffImage } from '../lib/image';
+import { testDb } from '../lib/test-db';
 import { matchRoute } from './core';
 import { handleApi, routes } from './router';
 import { changePasswordBody, profilePatchBody } from './schemas';
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
-const store = new Map<string, { bytes: Uint8Array; type: string }>([['u_1/abc', { bytes: PNG, type: 'image/png' }], ['u_1/html', { bytes: PNG, type: 'text/html' }]]);
-const AVATARS = {
-  async get(key: string) {
-    const o = store.get(key);
-    return o ? { body: o.bytes, httpMetadata: { contentType: o.type } } : null;
-  },
-} as unknown as R2Bucket;
-const env = { ALLOWED_ORIGINS: 'http://localhost:8790', AVATARS } as Env;
+const { db: DB } = testDb("CREATE TABLE users (id TEXT PRIMARY KEY); INSERT INTO users VALUES ('u_1');", '0014_avatar_images.sql');
+await dbq.putAvatarImage(DB, 'u_1/abc', 'u_1', 'image/png', PNG, 1).run();
+await dbq.putAvatarImage(DB, 'u_1/html', 'u_1', 'text/html', PNG, 1).run();
+const env = { ALLOWED_ORIGINS: 'http://localhost:8790', DB } as Env;
 const ctx = { waitUntil() {} } as unknown as ExecutionContext;
 const call = (path: string, init: RequestInit = {}) => handleApi(new Request('http://localhost:8790/api/v1' + path, init), env, ctx, 'req_t');
 
@@ -40,12 +38,14 @@ describe('avatar images', () => {
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
     expect(res.headers.get('content-security-policy')).toContain('sandbox');
     expect(res.headers.get('cache-control')).toContain('immutable');
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(PNG);
     expect((await call('/avatars/u_1/html')).status).toBe(404);
     expect((await call('/avatars/u_1/none')).status).toBe(404);
   });
-  it('no R2 binding -> avatars are simply not found', async () => {
-    const res = await handleApi(new Request('http://localhost:8790/api/v1/avatars/u_1/abc'), { ALLOWED_ORIGINS: '' } as Env, ctx, 'req_t');
-    expect(res.status).toBe(404);
+  it('a deleted image is gone', async () => {
+    await dbq.putAvatarImage(DB, 'u_1/old', 'u_1', 'image/png', PNG, 1).run();
+    await dbq.deleteAvatarImage(DB, 'u_1/old').run();
+    expect((await call('/avatars/u_1/old')).status).toBe(404);
   });
 });
 

@@ -5,6 +5,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type Component
 import { MAX_CHAT_LENGTH, type RoomView } from '@gp/shared/protocol';
 import type { GameViewProps } from '@/games/types';
 import { Avatar } from '@/components/Avatar';
+import { BackButton } from '@/components/BackButton';
 import { GAME_VIEWS, prefetchGameView } from '@/games';
 import { prefetchGameNestAssets } from '@/lib/gamenest-prefetch';
 import { Modal } from '@/components/Modal';
@@ -152,6 +153,14 @@ function RoomInner() {
         </div>
       )}
       <div className="room-bar">
+        {!inGame && (
+          <BackButton
+            label="Quay lại"
+            className="back-link back-link-bar"
+            fallbackHref="/"
+            onNavigate={() => s.leave()}
+          />
+        )}
         <div className="room-bar-info">
           <h1 className="room-title">{title}</h1>
           <span className="muted small">Mã <span className="mono">{room.roomCode}</span></span>
@@ -248,6 +257,7 @@ function GuestJoinCard() {
 
   return (
     <section className="card narrow guest-card">
+      <BackButton label="Quay lại sảnh" className="back-link back-link-sticky" fallbackHref="/" />
       <h2>Vào bàn chơi ngay</h2>
       <p className="muted small">Nhập tên hiển thị để tham gia phòng ngay lập tức mà không cần đăng ký.</p>
       <form className="form" onSubmit={joinAsGuest}>

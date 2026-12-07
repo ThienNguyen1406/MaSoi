@@ -122,15 +122,44 @@ export async function fetchGames(): Promise<GameInfo[]> {
   }
 }
 
+const GAMES_CACHE_KEY = 'gp:games:v1';
+const GAMES_CACHE_MS = 5 * 60 * 1000;
+
 let gamesCached: GameInfo[] | null = null;
 let gamesInflight: Promise<GameInfo[]> | null = null;
 
-/** One shared /games fetch per session; falls back like fetchGames. */
+function readGamesStorage(): GameInfo[] | null {
+  try {
+    const raw = sessionStorage.getItem(GAMES_CACHE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray((parsed as { games?: unknown }).games)) return null;
+    const { at, games } = parsed as { at: number; games: GameInfo[] };
+    if (typeof at !== 'number' || Date.now() - at > GAMES_CACHE_MS) return null;
+    return games;
+  } catch {
+    return null;
+  }
+}
+
+function writeGamesStorage(games: GameInfo[]) {
+  try {
+    sessionStorage.setItem(GAMES_CACHE_KEY, JSON.stringify({ at: Date.now(), games }));
+  } catch { /* quota / private mode */ }
+}
+
+/** One shared /games fetch per session (memory + sessionStorage); falls back like fetchGames. */
 export function fetchGamesCached(): Promise<GameInfo[]> {
   if (gamesCached) return Promise.resolve(gamesCached);
+  const stored = readGamesStorage();
+  if (stored?.length) {
+    gamesCached = stored;
+    return Promise.resolve(stored);
+  }
   gamesInflight ??= fetchGames()
     .then((g) => {
       gamesCached = g;
+      writeGamesStorage(g);
       return g;
     })
     .finally(() => {

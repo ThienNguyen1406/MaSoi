@@ -94,11 +94,11 @@ export function buildResultRows({ session, members, assignments, winners, revive
     const val = {
       PLAYER: safeText(m.name), ROLE: safeText(a ? a.role_name : ''), TEAM: a ? FACTION_LABEL[a.role_faction] || '' : '',
       DAY: vnDateTime(sessionTime(session)), 'MATCH ID': matchId, WIN: B(won.has(m.player_id)),
-      MVP: B(session.mvp_player_id === m.player_id), BONUS: B(session.bonus_player_id === m.player_id), 'HỒI SINH': B(m.life === 'revived' || wasRevived.has(m.player_id)),
-      COUPLE: B(!!m.couple),
+      MVP: B(session.mvp_player_id === m.player_id), BONUS: B(!!m.bonus), 'THẨM PHÁN': B(!!m.judge),
+      'HỒI SINH': B(m.life === 'revived' || wasRevived.has(m.player_id)), COUPLE: B(!!m.couple),
     };
     const row = Array(COLS).fill('');
-    // Other named columns are the GM's checkboxes (Xác sống, Thẩm phán, Couple…): start unchecked.
+    // Other named columns are the GM's checkboxes (Xác sống…): start unchecked.
     header.slice(0, COLS).forEach((h, i) => { const k = headKey(h); if (k) row[i] = k in val ? val[k] : 'FALSE'; });
     return row;
   });
@@ -357,7 +357,7 @@ async function writeSessionResults(env, sessionId) {
   if (!session) return; // deleted: nothing to sync
   if (session.status !== 'ended') throw new Error('Game chưa kết thúc');
   const [m, a, w, rv] = await db.batch([
-    db.prepare(`SELECT sp.player_id, sp.status, sp.life, sp.couple, p.name FROM session_players sp JOIN players p ON p.id=sp.player_id
+    db.prepare(`SELECT sp.player_id, sp.status, sp.life, sp.couple, sp.bonus, sp.judge, p.name FROM session_players sp JOIN players p ON p.id=sp.player_id
       WHERE sp.session_id=? ORDER BY sp.joined_at, sp.player_id`).bind(sessionId),
     db.prepare('SELECT player_id, role_name, role_faction, active FROM assignments WHERE session_id=? ORDER BY id').bind(sessionId),
     db.prepare('SELECT player_id FROM session_winners WHERE session_id=?').bind(sessionId),
@@ -641,6 +641,52 @@ export const cachedHandbook = (env, bg) => cachedSheet(env, bg, 'handbook', asyn
   ]);
   return { roles: parseHandbook(values, new Map(imgs.map((r) => [normName(r.name), r.image_url]))) };
 });
+
+// History A2:C (Player, Role, Team), all seasons → who plays what most.
+// players: lower-case name → { role, games } (their most played role; first one seen wins a tie)
+// roles: normName(role) → { names: [...], games } (everyone tied at the top for that role)
+export function parseRoleTops(history) {
+  const byPlayer = new Map(), byRole = new Map();
+  for (const r of history || []) {
+    const name = String(r[0] ?? '').trim(), role = String(r[1] ?? '').trim();
+    if (!name || !role) continue;
+    const pk = name.toLowerCase(), rk = normName(role);
+    const pr = byPlayer.get(pk) || byPlayer.set(pk, new Map()).get(pk);
+    pr.set(role, (pr.get(role) || 0) + 1);
+    const rp = byRole.get(rk) || byRole.set(rk, new Map()).get(rk);
+    const cur = rp.get(pk) || { name, games: 0 };
+    cur.games++; rp.set(pk, cur);
+  }
+  const top = (m) => Math.max(...m.values());
+  const players = {}, roles = {};
+  for (const [pk, m] of byPlayer) { const g = top(m); players[pk] = { role: [...m].find(([, n]) => n === g)[0], games: g }; }
+  for (const [rk, m] of byRole) {
+    const g = Math.max(...[...m.values()].map((x) => x.games));
+    roles[rk] = { names: [...m.values()].filter((x) => x.games === g).map((x) => x.name), games: g };
+  }
+  return { players, roles };
+}
+
+export const cachedRoleTops = (env, bg) => cachedSheet(env, bg, 'roletops', async () => {
+  if (!configured(env)) throw new Error(NOT_CONFIGURED);
+  return parseRoleTops(await getValues(env, rng(tabs(env).history, 'A2:C')));
+});
+
+/** "SÓI TRI 👁️‍🗨️ (12 trận)": fills a board player's Most Role from History while the Sheet's column is empty. */
+export const withMostRoles = (board, tops) => (!tops ? board : {
+  ...board,
+  players: board.players.map((p) => {
+    const t = !p.mostRole && tops.players[String(p.name).trim().toLowerCase()];
+    return t ? { ...p, mostRole: `${t.role} (${t.games} trận)` } : p;
+  }),
+});
+
+/** "Dazieo, Mao (5 trận)": who played this role most; long ties are cut after 3 names. */
+export function roleMostText(tops, roleName) {
+  const t = tops?.roles[normName(roleName)];
+  if (!t) return '';
+  return `${t.names.slice(0, 3).join(', ')}${t.names.length > 3 ? ` +${t.names.length - 3}` : ''} (${t.games} trận)`;
+}
 
 /** All-stars tab (the hall of fame across seasons). */
 export const cachedAllStars = (env, bg) => cachedSheet(env, bg, 'allstars', async () => {

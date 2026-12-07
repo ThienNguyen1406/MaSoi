@@ -1,6 +1,6 @@
 import { assistPassword, authCookie, clearCookie, sameSecret, verifyPassword } from '../auth.js';
 import { all, birthdayKeysToday, createPlayer, fail, getPlayer, intId, json, playerOut } from '../game.js';
-import { cachedAllStars, cachedBoard, cachedHandbook, cachedHowTo, cachedRules, syncPlayerChange } from '../sheets.js';
+import { cachedAllStars, cachedBoard, cachedHandbook, cachedHowTo, cachedRoleTops, cachedRules, roleMostText, withMostRoles, syncPlayerChange } from '../sheets.js';
 
 // Leading emoji run (+ optional "#n" suffix), then the name. "🧛‍♂️#2 Minh" → {emoji:'🧛‍♂️', suffix:2, name:'Minh'}.
 export function parseLookup(q) {
@@ -44,7 +44,10 @@ export const routes = [
   // "How to play" tab (intro + glossary), public like the rules. Only the player page shows it.
   // Handbook roles from the Sheet's Main tab, for the handbook's 🔄 button (public/so-tay). Public, cached 5 min.
   ['GET', '/api/handbook', async (c) => {
-    try { return await cachedHandbook(c.env, c.bg); } catch { fail(502, 'Không đọc được dữ liệu role, thử lại sau.'); }
+    let hb;
+    try { hb = await cachedHandbook(c.env, c.bg); } catch { fail(502, 'Không đọc được dữ liệu role, thử lại sau.'); }
+    const tops = await cachedRoleTops(c.env, c.bg).catch(() => null); // History unreadable: the handbook still works without it
+    return { roles: hb.roles.map((r) => ({ ...r, most: roleMostText(tops, r.name) })) };
   }],
 
   ['GET', '/api/howto', async (c) => {
@@ -88,7 +91,9 @@ export const routes = [
 
   // Season leaderboard, open without login like the name lookup (names, emojis and stats only; no private columns).
   ['GET', '/api/board', async (c) => {
-    try { return await cachedBoard(c.env, c.bg); } catch { fail(502, 'Không đọc được bảng xếp hạng, thử lại sau.'); }
+    let board;
+    try { board = await cachedBoard(c.env, c.bg); } catch { fail(502, 'Không đọc được bảng xếp hạng, thử lại sau.'); }
+    return withMostRoles(board, await cachedRoleTops(c.env, c.bg).catch(() => null));
   }],
 
   // Hall of fame from the Sheet's All-stars tab (all seasons), open like the board. Read by the GM tab too.

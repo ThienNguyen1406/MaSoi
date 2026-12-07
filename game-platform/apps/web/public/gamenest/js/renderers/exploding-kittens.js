@@ -92,8 +92,8 @@ window.__LANG.vi = Object.assign(window.__LANG.vi || {}, {
     '.ek-card::after,.ek-fcard::after{content:"";position:absolute;inset:3px;border:1px solid color-mix(in srgb,var(--ek) 30%,transparent);border-radius:7px;pointer-events:none;}' +
     '.ek-band{background:var(--ek);color:#fff;font-size:10px;font-weight:800;text-align:center;padding:4px 2px 3px;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
     '.ek-ico{flex:1;display:flex;align-items:center;justify-content:center;}' +
-    '.ek-ico svg{width:56%;height:auto;}' +
-    '.ek-card.ek-t-explode{background:#1f1d1b !important;color:#ff6b4a;}' +
+    '.ek-ico{background:color-mix(in srgb,var(--ek) 14%,#fff);}.ek-ico svg{width:92%;height:auto;max-height:100%;}' +
+    '.ek-card.ek-t-explode{background:#1f1d1b !important;color:#ff6b4a;}.ek-t-explode .ek-ico{background:radial-gradient(circle at 50% 60%,#4a2a40,#1f1d1b);}' +
     '.ek-fcard .ek-band{font-size:8px;padding:3px 1px 2px;}' +
     '@media (hover:hover){.ek-card:hover{transform:translateY(-6px);box-shadow:0 10px 20px rgba(0,0,0,.16);}}' +
     '.ek-pile-back{position:relative;background:linear-gradient(150deg,#2b2926,#161514) !important;color:#fff;overflow:hidden;}' +
@@ -125,21 +125,43 @@ window.__LANG.vi = Object.assign(window.__LANG.vi || {}, {
     '.ek-opp.boom{animation:ekShake .5s ease;border-color:#e74c3c!important;}' +
     '@media(max-width:400px){.ek-card{width:54px;height:78px;}.ek-card .ekv{font-size:18px;}.ek-card .ekl{font-size:9px;}.ek-fcard{width:44px;height:60px;}.ek-fcard .ekv{font-size:16px;}}';
 
-  // Line icons (24x24, stroke = currentColor) — replaces the old emoji faces
-  var SVG_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
-  var CARD_SVG = {
-    explode: '<circle cx="10.5" cy="14" r="6.5"/><path d="M15 9.5l2-2M17 7.5l1.2-1.2"/><path d="M19.5 3.5v1.6M21.5 5.5h-1.6M20.9 3.1l-1 1"/><path d="M7.6 12.2a3 3 0 0 1 2.4-1.6"/>',
-    defuse: '<path d="M7 17 17 7"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M9 9l-3-3M15 15l3 3"/>',
-    attack: '<path d="M13 2 5 13.5h6L10 22l9-12h-6z"/>',
-    skip: '<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/><path d="M20 6v12"/>',
-    future: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>',
-    shuffle: '<path d="M3 7h4c4 0 6 10 10 10h4M3 17h4c1.6 0 2.8-1.6 3.8-3.5M13.2 9.5C14.2 8 15.4 7 17 7h4"/><path d="M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/>',
-    favor: '<rect x="4" y="3.5" width="9" height="13" rx="1.5"/><path d="M13 12h7M17 9l3 3-3 3"/>',
-    steal: '<rect x="4" y="3.5" width="9" height="13" rx="1.5"/><path d="M13 12h7M17 9l3 3-3 3"/>',
-    nope: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>'
+  // Game Hub: our own drawn cat for each card (original art, no third-party images)
+  var INK = '#1e1650';
+  var EYES = {
+    happy: '<circle cx="18.5" cy="26" r="2.2" fill="' + INK + '"/><circle cx="29.5" cy="26" r="2.2" fill="' + INK + '"/><circle cx="19.2" cy="25.3" r=".7" fill="#fff" stroke="none"/><circle cx="30.2" cy="25.3" r=".7" fill="#fff" stroke="none"/>',
+    angry: '<circle cx="18.5" cy="26.5" r="2" fill="' + INK + '"/><circle cx="29.5" cy="26.5" r="2" fill="' + INK + '"/><path d="M15 21.5l6 2.6M33 21.5l-6 2.6"/>',
+    sleep: '<path d="M16.3 26q2.2 2 4.4 0M27.3 26q2.2 2 4.4 0"/>',
+    wide: '<circle cx="18.5" cy="26" r="3.2" fill="#fff"/><circle cx="29.5" cy="26" r="3.2" fill="#fff"/><circle cx="18.5" cy="26.4" r="1.1" fill="' + INK + '"/><circle cx="29.5" cy="26.4" r="1.1" fill="' + INK + '"/>',
+    swirl: '<circle cx="18.5" cy="26" r="2.8" fill="#fff"/><circle cx="29.5" cy="26" r="2.8" fill="#fff"/><path d="M18.5 26a1 1 0 1 1 1 1.2M29.5 26a1 1 0 1 1 1 1.2" stroke-width="1.1"/>',
+    sly: '<path d="M16 25.5h5M27 25.5h5"/><circle cx="19.5" cy="26.8" r="1.3" fill="' + INK + '"/><circle cx="30.5" cy="26.8" r="1.3" fill="' + INK + '"/>',
+    flat: '<path d="M16 26h5M27 26h5" stroke-width="2.2"/>'
+  };
+  var MOUTH = {
+    smile: '<path d="M21 33q3 2.6 6 0"/>',
+    open: '<ellipse cx="24" cy="34.6" rx="2" ry="2.4" fill="#7a2040"/>',
+    flat: '<path d="M21.5 34h5"/>'
+  };
+  // [fur, eyes, mouth, prop]
+  var CATS = {
+    explode: ['#7a73a8', 'wide', 'open', '<circle cx="38" cy="38" r="7.5" fill="#15102f" stroke="#ff8fa3"/><path d="M42.5 32.5l2.5-3" stroke="#15102f" stroke-width="2.2"/><path d="M45.5 24.5l.9 2.6 2.6.4-2 1.6.6 2.6-2.1-1.4-2.1 1.4.6-2.6-2-1.6 2.6-.4z" fill="#ffc93c" stroke="#ff6b4a" stroke-width="1"/>'],
+    defuse: ['#ffb347', 'happy', 'smile', '<g transform="translate(37 37) rotate(-35)"><path d="M0 0l11-3.5M0 0l11 3.5" stroke-width="2.4"/><circle cx="-3.2" cy="-2.8" r="2.8" fill="#fff"/><circle cx="-3.2" cy="2.8" r="2.8" fill="#fff"/></g>'],
+    attack: ['#ff8a3d', 'angry', 'open', '<path d="M40 2l-7 10h4.5l-3 9 9-11.5h-4.5l3.5-7.5z" fill="#ffc93c"/>'],
+    skip: ['#b9b6cc', 'sleep', 'flat', '<path d="M35 5h5l-5 5h5M41.5 12h3l-3 3h3" stroke-width="1.5"/>'],
+    future: ['#fff6e6', 'wide', 'smile', '<circle cx="38" cy="37" r="7" fill="#d9ccff"/><circle cx="36" cy="35" r="1.8" fill="#fff" stroke="none"/><path d="M32 45.5h12" stroke-width="2.6"/>'],
+    shuffle: ['#ffd29a', 'swirl', 'open', '<rect x="1.5" y="3" width="7.5" height="10.5" rx="1.6" fill="#fff" transform="rotate(-18 5 8)"/><rect x="38.5" y="3" width="7.5" height="10.5" rx="1.6" fill="#fff" transform="rotate(18 42 8)"/>'],
+    favor: ['#e9e0d2', 'sly', 'smile', '<rect x="33" y="31" width="10" height="14" rx="2" fill="#fff" transform="rotate(12 38 38)"/><path d="M38 36.5c-1.6-1.6-3.6.4-1.8 2l1.8 1.6 1.8-1.6c1.8-1.6-.2-3.6-1.8-2z" fill="#e2486a" stroke="none"/>'],
+    steal: ['#e9e0d2', 'sly', 'smile', '<rect x="33" y="31" width="10" height="14" rx="2" fill="#fff" transform="rotate(12 38 38)"/><path d="M38 36.5c-1.6-1.6-3.6.4-1.8 2l1.8 1.6 1.8-1.6c1.8-1.6-.2-3.6-1.8-2z" fill="#e2486a" stroke="none"/>'],
+    nope: ['#fff', 'flat', 'flat', '<circle cx="40" cy="8" r="6.5" fill="#e2486a"/><path d="M37.3 5.3l5.4 5.4M42.7 5.3l-5.4 5.4" stroke="#fff" stroke-width="2.2"/>']
   };
   function cardIcon(type) {
-    return SVG_OPEN + (CARD_SVG[type] || '<circle cx="12" cy="12" r="6"/>') + '</svg>';
+    var c = CATS[type] || CATS.skip;
+    return '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" fill="none">' +
+      '<path d="M11 23L12 7.5l9.5 8.5z" fill="' + c[0] + '"/><path d="M37 23L36 7.5l-9.5 8.5z" fill="' + c[0] + '"/>' +
+      '<path d="M13.3 12.5l.5 5.5 3.6-1.6zM34.7 12.5l-.5 5.5-3.6-1.6z" fill="#ff8fa3" stroke="none"/>' +
+      '<ellipse cx="24" cy="28" rx="15" ry="13" fill="' + c[0] + '"/>' +
+      EYES[c[1]] + '<path d="M22.6 30.4h2.8L24 32z" fill="#ff6b8b"/>' + MOUTH[c[2]] +
+      '<path d="M8 30h5.5M8.5 33.5l5-1.3M40 30h-5.5M39.5 33.5l-5-1.3" stroke-width="1"/>' +
+      c[3] + '</g></svg>';
   }
   // Kept for the steal notice text, which is plain text (no HTML)
   var CARD_ICONS = {

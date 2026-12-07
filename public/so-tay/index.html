@@ -1261,6 +1261,7 @@
       ['Danh hiệu', [r.title, r.winrate && `🏆 ${r.winrate}`].filter(Boolean).join('\n'), r.winrate ? 'fact-title fact-wide fact-hl' : 'fact-title'],
       ['Thành tựu', r.achv],
       ['Top MVP', r.mvp, 'fact-wide'],
+      ['🎭 Chơi role này nhiều nhất', r.most, 'fact-wide'], // from the web's 🔄 sync (History tab)
     ]
       .filter((f) => f[1])
       .map(([k, v, c]) => `<div${c ? ` class="${c}"` : ''}><dt>${k}</dt><dd>${esc(v)}</dd></div>`)

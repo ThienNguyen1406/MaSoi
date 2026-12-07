@@ -1,6 +1,6 @@
 import { getEngine, type GameEngine } from '@gp/shared';
 import type { Env } from '../env';
-import { assertNotBanned, requireUser } from '../lib/auth';
+import { assertNotBanned, requirePlayer, requireUser } from '../lib/auth';
 import * as db from '../lib/db';
 import { fail, newId } from '../lib/http';
 import { signTicket, TICKET_TTL_SECONDS } from '../lib/ticket';
@@ -75,7 +75,7 @@ async function createRoomRecord(
 
 export const roomRoutes = [
   route('POST', '/rooms', { auth: 'user', body: createRoomBody }, async (c) => {
-    const u = requireUser(c.user);
+    const u = requirePlayer(c.user);
     await assertNotBanned(c.env.DB, u.id, c.now);
     const engine = await enabledEngine(c.env.DB, c.body.gameCode);
     const settings = checkSettings(engine, c.body.maxPlayers, c.body.settings);
@@ -83,7 +83,7 @@ export const roomRoutes = [
   }),
 
   route('POST', '/rooms/quick-match', { auth: 'user', body: quickMatchBody }, async (c) => {
-    const u = requireUser(c.user);
+    const u = requirePlayer(c.user);
     await assertNotBanned(c.env.DB, u.id, c.now);
     const engine = await enabledEngine(c.env.DB, c.body.gameCode);
     const open = await db.listPublicRooms(c.env.DB, c.body.gameCode, { t: Number.MAX_SAFE_INTEGER, id: '' }, c.now, 10);
@@ -115,7 +115,7 @@ export const roomRoutes = [
   }),
 
   route('POST', '/rooms/:roomId/join-ticket', { auth: 'user', body: joinTicketBody }, async (c) => {
-    const u = requireUser(c.user);
+    const u = requirePlayer(c.user);
     const room = await roomOr404(c.env.DB, c.params.roomId!);
     if (CLOSED.has(room.status) || (room.status === 'WAITING' && (room.expiresAt ?? Infinity) < c.now)) fail(409, 'ROOM_CLOSED', 'Phòng đã đóng');
     await assertNotBanned(c.env.DB, u.id, c.now);

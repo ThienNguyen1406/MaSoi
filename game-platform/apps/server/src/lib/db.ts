@@ -297,7 +297,7 @@ export async function metricsSummary(db: D1Database, now: number) {
     q("SELECT COUNT(*) AS n FROM users WHERE account_type = 'REGISTERED' AND deleted_at IS NULL"),
     q("SELECT COUNT(*) AS n FROM users WHERE account_type = 'GUEST' AND deleted_at IS NULL"),
     q("SELECT COUNT(*) AS n FROM game_rooms WHERE status = 'PLAYING' OR (status = 'WAITING' AND expires_at > ?1)", now),
-    q('SELECT COUNT(*) AS n FROM matches WHERE finished_at IS NOT NULL'),
+    q("SELECT COUNT(*) AS n FROM matches WHERE status = 'FINISHED'"),
     q("SELECT COUNT(*) AS n FROM reports WHERE status = 'OPEN'"),
     q('SELECT COUNT(*) AS n FROM user_bans WHERE starts_at <= ?1 AND (ends_at IS NULL OR ends_at > ?1)', now),
   ]);
@@ -400,6 +400,14 @@ export const setEmail = (db: D1Database, userId: string, email: string | null, n
 
 export const setAvatarKey = (db: D1Database, userId: string, key: string | null, now: number) =>
   db.prepare('UPDATE user_profiles SET avatar_key = ?2, updated_at = ?3 WHERE user_id = ?1').bind(userId, key, now);
+
+export const putAvatarImage = (db: D1Database, key: string, userId: string, type: string, data: Uint8Array, now: number) =>
+  db.prepare('INSERT INTO avatar_images (key, user_id, content_type, data, created_at) VALUES (?1, ?2, ?3, ?4, ?5)').bind(key, userId, type, data, now);
+
+export const deleteAvatarImage = (db: D1Database, key: string) => db.prepare('DELETE FROM avatar_images WHERE key = ?1').bind(key);
+
+export const getAvatarImage = (db: D1Database, key: string) =>
+  db.prepare('SELECT content_type AS type, data FROM avatar_images WHERE key = ?1').bind(key).first<{ type: string; data: ArrayBuffer | number[] }>();
 
 export const revokeOtherSessions = (db: D1Database, userId: string, keepSessionId: string, now: number) =>
   db.prepare('UPDATE user_sessions SET revoked_at = ?3 WHERE user_id = ?1 AND id <> ?2 AND revoked_at IS NULL').bind(userId, keepSessionId, now);

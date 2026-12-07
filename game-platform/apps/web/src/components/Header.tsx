@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { refreshMe, setMe, useMe } from '@/lib/useMe';
 import { Avatar } from './Avatar';
@@ -14,6 +14,12 @@ export function Header() {
   const path = usePathname();
   const here = (p: string) => (path?.startsWith(p) ? 'page' : undefined);
   const [upgrade, setUpgrade] = useState(false);
+  const [support, setSupport] = useState(false);
+
+  const admin = me?.role === 'ADMIN';
+  useEffect(() => {
+    if (admin && !['/admin', '/profile', '/login'].some((p) => path?.startsWith(p))) location.replace('/admin/');
+  }, [admin, path]);
 
   async function logout() {
     try { await api('/auth/logout', { method: 'POST', noAuthRedirect: true }); } catch { /* already logged out */ }
@@ -23,17 +29,18 @@ export function Header() {
 
   return (
     <header className="header">
-      <Link href="/" className="brand" aria-label="Cổng Game Làng Béo — về sảnh">
+      <Link href={admin ? '/admin/' : '/'} className="brand" aria-label="Cổng Game Làng Béo — về sảnh">
         <span className="brand-mark" aria-hidden="true"><DMark size={20} /></span>
         <span className="brand-copy">Cổng Game Làng Béo<small>CHƠI CÙNG HỘI BẠN</small></span>
       </Link>
       <nav className="nav">
-        {me && <Link href="/wallet/" aria-current={here('/wallet')}>Ví xu</Link>}
-        {me && <Link href="/friends/" aria-current={here('/friends')}>Bạn bè</Link>}
-        <Link href="/history/" aria-current={here('/history')}>Lịch sử</Link>
-        <Link href="/leaderboard/" aria-current={here('/leaderboard')}>Xếp hạng</Link>
+        {me && !admin && <Link href="/wallet/" aria-current={here('/wallet')}>Ví xu</Link>}
+        {me && !admin && <Link href="/friends/" aria-current={here('/friends')}>Bạn bè</Link>}
+        {!admin && <Link href="/history/" aria-current={here('/history')}>Lịch sử</Link>}
+        {!admin && <Link href="/leaderboard/" aria-current={here('/leaderboard')}>Xếp hạng</Link>}
         {me?.role === 'ADMIN' && <Link href="/admin/" aria-current={here('/admin')}>Quản trị</Link>}
         <a href="https://langbeo.click/">Làng Béo</a>
+        <button type="button" className="nav-support" onClick={() => setSupport(true)}>Ủng hộ nhà phát triển</button>
       </nav>
       <div className="user">
         {me === undefined ? null : me ? (
@@ -50,8 +57,17 @@ export function Header() {
         ) : (
           <Link className="btn btn-small" href="/login/">Đăng nhập</Link>
         )}
+        <small className="credit">Author by Dominic</small>
       </div>
       {upgrade && <UpgradeModal onClose={() => setUpgrade(false)} />}
+      {support && (
+        <Modal title="Ủng hộ nhà phát triển" onClose={() => setSupport(false)}>
+          <div className="support-qr">
+            <p className="muted">Ủng Hộ Nhà Phát Triển 1 Ly Cafe để có Cafein thức đêm nâng cấp và sửa lỗi nha ☕</p>
+            <img src="/ung-ho-qr.jpg" alt="Mã QR MoMo / VietQR của Nguyen Van Thien" width={609} height={666} />
+          </div>
+        </Modal>
+      )}
     </header>
   );
 }

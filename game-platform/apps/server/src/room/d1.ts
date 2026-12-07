@@ -41,6 +41,14 @@ const insertMatch = (db: D1Database, m: MatchRecord) => [
   ),
 ];
 
+/** Admin stopped the match: no outcome, no stats. Only a row still PLAYING changes, so a finished match is never undone. */
+export async function abortMatch(db: D1Database, matchId: string, at: number): Promise<void> {
+  await db
+    .prepare("UPDATE matches SET status = 'ABORTED', finished_at = ?, result_json = ? WHERE id = ? AND status = 'PLAYING'")
+    .bind(at, JSON.stringify({ reason: 'admin_stop' }), matchId)
+    .run();
+}
+
 /** Best effort at match start (the result commit re-inserts if this failed). */
 export async function recordMatchStart(db: D1Database, m: MatchRecord): Promise<void> {
   await db.batch(insertMatch(db, m));

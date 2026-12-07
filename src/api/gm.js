@@ -3,7 +3,7 @@ import {
   getRole, gmGive, history, intId, now, one, playerOut, q, releaseStmt, roleByKey, roleList, roleOut, sessionOut, sessionRoles, soiConRole, takeStock, text, TRANSFORMS,
   withCouple,
 } from '../game.js';
-import { importPlayers, importRoles, normName, cachedBoard, readHowTo, writeHowTo, sessionTime, syncPlayerChange, syncSession, unsyncSession } from '../sheets.js';
+import { importPlayers, importRoles, cachedBoard, cachedRoleTops, withMostRoles, readHowTo, writeHowTo, sessionTime, syncPlayerChange, syncSession, unsyncSession } from '../sheets.js';
 import { exportCsv } from '../export.js';
 import { hashPassword } from '../auth.js';
 
@@ -46,7 +46,7 @@ async function transition(c, set, where, event, args = []) {
   return sessionOut(await sessionById(c.env, s.id));
 }
 
-// Winner faction / winners / MVP / bonus from the GM, checked against the game's members.
+// Winner faction / winners / MVP / bonus players / Thẩm Phán players from the GM, checked against the game's members.
 async function validResult(env, sid, body) {
   const winnerFaction = faction(body.winnerFaction);
   if (!Array.isArray(body.winnerIds)) fail(400, 'Danh sách người thắng không hợp lệ');
@@ -56,15 +56,21 @@ async function validResult(env, sid, body) {
   const coupleWin = winnerIds.length === 2 && coupleIds.length === 2 && coupleIds.every((id) => winnerIds.includes(id));
   if ((winnerFaction === 'solo' || winnerFaction === 'unknown') && winnerIds.length !== 1 && !coupleWin) fail(400, 'Phe này thắng cá nhân: chọn đúng 1 người thắng (hoặc cả couple)');
   const mvpId = intId(body.mvpId, 'Xuất sắc nhất');
-  // Bonus is optional (0 or 1 player); MVP stays mandatory.
-  const bonusId = body.bonusId == null || body.bonusId === '' ? null : intId(body.bonusId, 'Điểm thưởng');
+  // Bonus and Thẩm Phán: any number of players (both optional); MVP stays mandatory.
+  const ids = (v, what) => {
+    if (v != null && !Array.isArray(v)) fail(400, `Danh sách ${what} không hợp lệ`);
+    return [...new Set((v || []).map((x) => intId(x, what)))];
+  };
+  const bonusIds = ids(body.bonusIds, 'Điểm thưởng'), judgeIds = ids(body.judgeIds, 'Thẩm Phán');
   const members = new Set((await all(env, "SELECT player_id FROM session_players WHERE session_id = ? AND status != 'pending'", sid)).map((r) => r.player_id));
-  for (const pid of [...winnerIds, mvpId, bonusId]) if (pid !== null && !members.has(pid)) fail(400, 'Người được chọn không thuộc game');
-  return { winnerFaction, winnerIds, mvpId, bonusId };
+  for (const pid of [...winnerIds, mvpId, ...bonusIds, ...judgeIds]) if (!members.has(pid)) fail(400, 'Người được chọn không thuộc game');
+  return { winnerFaction, winnerIds, mvpId, bonusIds, judgeIds };
 }
 
 const resultStmts = (env, sid, r) => [
-  q(env, 'UPDATE sessions SET winner_faction = ?, mvp_player_id = ?, bonus_player_id = ? WHERE id = ?', r.winnerFaction, r.mvpId, r.bonusId, sid),
+  q(env, 'UPDATE sessions SET winner_faction = ?, mvp_player_id = ?, bonus_player_id = NULL WHERE id = ?', r.winnerFaction, r.mvpId, sid),
+  q(env, `UPDATE session_players SET bonus = player_id IN (SELECT value FROM json_each(?)), judge = player_id IN (SELECT value FROM json_each(?))
+    WHERE session_id = ?`, JSON.stringify(r.bonusIds), JSON.stringify(r.judgeIds), sid),
   q(env, 'DELETE FROM session_winners WHERE session_id = ?', sid),
   ...r.winnerIds.map((pid) => q(env, 'INSERT INTO session_winners (session_id, player_id) VALUES (?, ?)', sid, pid)),
 ];
@@ -194,7 +200,9 @@ export const routes = [
 
   // Leaderboard from the Sheet's Profile tab (GM only; private columns are never returned).
   ['GET', '/api/gm/dashboard', async (c) => {
-    try { return await cachedBoard(c.env, c.bg); } catch (e) { fail(502, `Không đọc được tab Profile: ${String(e?.message || e).slice(0, 200)}`); }
+    let board;
+    try { board = await cachedBoard(c.env, c.bg); } catch (e) { fail(502, `Không đọc được tab Profile: ${String(e?.message || e).slice(0, 200)}`); }
+    return withMostRoles(board, await cachedRoleTops(c.env, c.bg).catch(() => null));
   }],
 
   // "How to play" tab editor: always a fresh read, since edits address Sheet rows.
@@ -318,7 +326,7 @@ export const routes = [
     const { env } = c;
     const s = await sessionById(env, c.params.id);
     const [members, asg, winners, events, sync] = await Promise.all([
-      all(env, `SELECT sp.status AS m_status, sp.life, sp.couple, p.* FROM session_players sp JOIN players p ON p.id = sp.player_id
+      all(env, `SELECT sp.status AS m_status, sp.life, sp.couple, sp.bonus, sp.judge, p.* FROM session_players sp JOIN players p ON p.id = sp.player_id
         WHERE sp.session_id = ? ORDER BY sp.joined_at, p.id`, s.id),
       all(env, 'SELECT * FROM assignments WHERE session_id = ? ORDER BY id', s.id),
       all(env, 'SELECT p.* FROM session_winners w JOIN players p ON p.id = w.player_id WHERE w.session_id = ?', s.id),
@@ -334,7 +342,8 @@ export const routes = [
       })),
       winners: winners.map(playerOut),
       mvp: find(s.mvp_player_id),
-      bonus: find(s.bonus_player_id),
+      bonus: members.filter((m) => m.bonus).map(playerOut),
+      judges: members.filter((m) => m.judge).map(playerOut),
       events: events.map(({ data_json, ...e }) => ({ ...e, data: JSON.parse(data_json) })),
       sync,
     };
@@ -496,6 +505,31 @@ export const routes = [
     return { ok: true, life, partnerDied: partner?.player_id ?? null };
   }],
 
+  // Undo a "Chết" pressed by mistake: the player goes back to the life they had before their last death, and so does the
+  // couple partner who died with them in that same action. Logged as undo_death, so it never counts as Hồi sinh on the Sheet.
+  ['POST', '/api/gm/sessions/:id/members/:playerId/undo-death', async (c) => {
+    const { env } = c;
+    const s = await liveSession(env, c.params.id);
+    const pid = intId(c.params.playerId);
+    const m = await member(env, s.id, pid);
+    if (m.life !== 'dead') fail(409, 'Người chơi không ở trạng thái chết');
+    const death = await one(env, "SELECT id, data_json FROM session_events WHERE session_id = ? AND player_id = ? AND type = 'death' ORDER BY id DESC LIMIT 1", s.id, pid);
+    if (!death) fail(409, 'Không tìm thấy lần chết để hoàn tác');
+    const back = (ev) => (JSON.parse(ev.data_json || '{}').from === 'revived' ? 'revived' : 'alive');
+    const partner = await one(env, `SELECT e.player_id, e.data_json FROM session_events e JOIN session_players sp ON sp.session_id = e.session_id AND sp.player_id = e.player_id
+      WHERE e.session_id = ? AND e.type = 'death' AND e.id > ? AND json_extract(e.data_json, '$.couple') = ? AND sp.life = 'dead' ORDER BY e.id LIMIT 1`, s.id, death.id, pid);
+    await env.DB.batch([
+      q(env, 'UPDATE session_players SET life = ? WHERE session_id = ? AND player_id = ?', back(death), s.id, pid),
+      eventStmt(env, s.id, 'undo_death', pid, { to: back(death) }),
+      ...(partner ? [
+        q(env, 'UPDATE session_players SET life = ? WHERE session_id = ? AND player_id = ?', back(partner), s.id, partner.player_id),
+        eventStmt(env, s.id, 'undo_death', partner.player_id, { to: back(partner), couple: pid }),
+      ] : []),
+    ]);
+    c.changed();
+    return { ok: true, life: back(death), partnerRestored: partner?.player_id ?? null };
+  }],
+
   // The game's one couple: {playerIds:[a,b]} sets it (replacing any previous couple), {playerIds:[]} clears it.
   ['PUT', '/api/gm/sessions/:id/couple', async (c) => {
     const { env, body } = c;
@@ -546,7 +580,6 @@ export const routes = [
     if (!old) fail(400, 'Người chơi chưa có role');
     const tf = TRANSFORMS[c.body?.to ?? 'soi-con'];
     if (!tf) fail(400, 'Kiểu Hóa Sói không hợp lệ');
-    if (tf.from && normName(old.role_name) !== tf.from) fail(400, `Chỉ người đang là Bán Sói mới Hóa ${tf.label} được`);
     const soi = await roleByKey(env, tf.target);
     if (!soi) fail(409, `Không tìm thấy role ${tf.label} trong danh mục`);
     if (old.role_id === soi.id) fail(400, `Người chơi đã là ${tf.label}`);
@@ -646,7 +679,7 @@ export const ASSIST_ROUTES = [
   ...['open', 'start', 'pause', 'resume', 'end', 'sync', 'assign', 'members/approve-all'].map((a) => ['POST', `/api/gm/sessions/:id/${a}`]),
   ['PUT', '/api/gm/sessions/:id/couple'],
   ['POST', '/api/gm/sessions/:id/members/:playerId/approve'], ['DELETE', '/api/gm/sessions/:id/members/:playerId'],
-  ...['life', 'remove-role', 'reset-pin', 'transform', 'replace'].map((a) => ['POST', `/api/gm/sessions/:id/members/:playerId/${a}`]),
+  ...['life', 'undo-death', 'remove-role', 'reset-pin', 'transform', 'replace'].map((a) => ['POST', `/api/gm/sessions/:id/members/:playerId/${a}`]),
   ['POST', '/api/gm/requests/:id/approve'], ['POST', '/api/gm/requests/:id/reject'],
 ].map(([m, p]) => [m, new RegExp('^' + p.replace(/:\w+/g, '\\d+') + '$')]);
 export const assistAllowed = (method, path) => ASSIST_ROUTES.some(([m, re]) => m === method && re.test(path));

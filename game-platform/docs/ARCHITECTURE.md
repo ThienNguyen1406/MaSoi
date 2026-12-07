@@ -94,7 +94,7 @@ Users, profiles, friendships, room directory/metadata, match summaries/results, 
 Active room state, current game state, seats, reconnect data, event sequence, idempotency and timer deadlines.
 
 ### R2
-Avatars and static assets. Validate file type/size and generate object keys server-side.
+Static assets. Validate file type/size and generate object keys server-side. Avatars are the exception: R2 is not enabled on the account, so they sit in D1 table `avatar_images` (each at most 512 KB, cropped to 256 px by the client).
 
 ### Avoid
 - Writing every WebSocket packet to D1.

@@ -94,8 +94,10 @@ export function page<T extends Record<string, unknown>>(rows: T[], limit: number
   return { items, nextCursor: rows.length > limit && last ? `${last[tKey]}:${last[idKey]}` : null };
 }
 
-export const cached = (data: unknown, maxAge = 60): Response => {
+export const cached = (data: unknown, maxAge = 60, swr = 0): Response => {
   const res = json(data);
-  res.headers.set('cache-control', `public, max-age=${maxAge}`);
+  const cc =
+    swr > 0 ? `public, max-age=${maxAge}, stale-while-revalidate=${swr}` : `public, max-age=${maxAge}`;
+  res.headers.set('cache-control', cc);
   return res;
 };

@@ -81,7 +81,7 @@ export function birthdayKeysToday(now = Date.now()) {
 export const sessionOut = (s) => s && {
   id: s.id, name: s.name, status: s.status, paused: !!s.paused, created_at: s.created_at, opened_at: s.opened_at,
   started_at: s.started_at, ended_at: s.ended_at, winner_faction: s.winner_faction,
-  mvp_player_id: s.mvp_player_id, bonus_player_id: s.bonus_player_id,
+  mvp_player_id: s.mvp_player_id,
 };
 // Default session name from the server clock, Vietnam day (UTC+7): "Ngày 23/11/2026 – Game 3".
 const VN_OFFSET = 7 * 3600e3, DAY_MS = 86400e3;
@@ -129,7 +129,7 @@ export async function history(env, pid) {
       COALESCE(s.started_at, s.opened_at, s.created_at) AS date, s.winner_faction,
       a.role_name, a.role_faction,
       EXISTS (SELECT 1 FROM session_winners w WHERE w.session_id = s.id AND w.player_id = sp.player_id) AS won,
-      s.mvp_player_id = sp.player_id AS mvp, s.bonus_player_id = sp.player_id AS bonus, sp.status = 'left' AS left_
+      s.mvp_player_id = sp.player_id AS mvp, sp.bonus AS bonus, sp.status = 'left' AS left_
     FROM session_players sp JOIN sessions s ON s.id = sp.session_id
     LEFT JOIN assignments a ON a.id = (SELECT id FROM assignments x WHERE x.session_id = s.id AND x.player_id = sp.player_id
       ORDER BY x.active DESC, x.id DESC LIMIT 1)
@@ -209,8 +209,7 @@ export async function roleByKey(env, key) {
 }
 export const soiConRole = (env) => roleByKey(env, 'SÓI CON');
 
-// Hóa Sói targets. Sói Thường is only for a player who currently holds Bán Sói.
+// Hóa Sói target (Hóa Sói Thường was dropped: every Hóa Sói now gives Sói Con).
 export const TRANSFORMS = {
   'soi-con': { target: 'SÓI CON', label: 'Sói Con' },
-  'soi-thuong': { target: 'SÓI THƯỜNG', label: 'Sói Thường', from: 'BÁN SÓI' },
 };

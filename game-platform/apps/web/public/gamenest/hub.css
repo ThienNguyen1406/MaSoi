@@ -6,7 +6,7 @@
   color-scheme: dark;
 
   /* Shared tokens: palette anchors from GAME-UI.md */
-  --gh-amber: #f2c14e;
+  --gh-amber: #ffc93c;
   --gh-cream: #fffaf0;
   --gh-ink: #1b1b1b;
   --gh-red: #d8352a;
@@ -19,10 +19,10 @@
   --gh-wood-deep: #3e2614;
   --gh-felt: #1f6b43;
   --gh-felt-dark: #14502f;
-  --gh-text: #e8ddc5;
-  --gh-text-muted: #b7aa96;
-  --gh-surface: rgb(255 250 240 / .07);
-  --gh-line: rgb(255 250 240 / .14);
+  --gh-text: #f4f1ff;
+  --gh-text-muted: #cfc8ff;
+  --gh-surface: rgb(255 255 255 / .1);
+  --gh-line: rgb(255 255 255 / .22);
 
   /* One lamp, top-left: contact shadow + soft drop */
   --gh-shadow-piece: 0 1px 0 rgb(0 0 0 / .35), 0 6px 14px rgb(0 0 0 / .28);
@@ -33,15 +33,15 @@
   --gh-ease: cubic-bezier(.22, 1, .36, 1);
   --gh-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   /* Primary action button (.btn-primary); themes reuse these for a game's own primary buttons */
-  --gh-btn-primary: linear-gradient(180deg, #f7d47a, var(--gh-amber) 55%, #d9a531);
-  --gh-btn-primary-shadow: var(--gh-shadow-piece), inset 0 1px 0 rgb(255 255 255 / .5);
+  --gh-btn-primary: linear-gradient(180deg, #ffe680, var(--gh-amber));
+  --gh-btn-primary-shadow: inset 0 2px 0 rgb(255 255 255 / .6), 0 4px 0 #b8860b, 0 8px 14px rgb(0 0 0 / .25);
 
   /* Vendored base variables, re-pointed for the dark room page */
   --bg: transparent;
-  --surface: #201a16;
+  --surface: #2a1f8c;
   --text: var(--gh-text);
   --text-muted: var(--gh-text-muted);
-  --border: #51402e;
+  --border: #5b4bd6;
   --accent: var(--gh-amber);
   --accent-dim: rgb(242 193 78 / .14);
   --accent-glow: rgb(242 193 78 / .3);
@@ -135,8 +135,8 @@ body.gn-embed .gh-me { box-shadow: inset 0 0 0 1.5px rgb(242 193 78 / .5); }
 .gn-embed :focus-visible { outline: 3px solid var(--gh-amber); outline-offset: 2px; }
 
 .gn-embed .toast {
-  background: rgb(27 27 27 / .92); color: var(--gh-cream);
-  border: 1px solid rgb(242 193 78 / .4); box-shadow: var(--gh-shadow-board);
+  background: #160f5c; color: #fff;
+  border: 2px solid var(--gh-amber); box-shadow: var(--gh-shadow-board);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -148,3 +148,6 @@ body.gn-embed .game-status.my-turn { animation: none; }
 
 /* "Bạn" tag after your own name (texas showdown list) */
 .pc-you { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #ffc93c; color: #2a1a00; font-size: .75em; font-weight: 700; vertical-align: middle; }
+
+/* boards sit at the top of the frame: centred, a short board left a dead band above it on phones */
+.gn-embed .board-wrap.stage-board { align-items: flex-start; }

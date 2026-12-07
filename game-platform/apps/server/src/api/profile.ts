@@ -1,4 +1,4 @@
-/** Own profile: name, bio, email, password, avatar (R2). Avatars are served back read-only. */
+/** Own profile: name, bio, email, password, avatar (bytes in D1 table avatar_images). Avatars are served back read-only. */
 import { requireUser } from '../lib/auth';
 import * as db from '../lib/db';
 import { fail } from '../lib/http';
@@ -14,7 +14,7 @@ const AVATAR_UPLOADS_PER_HOUR = 10;
 async function myProfile(c: Ctx) {
   const u = (await db.findUserById(c.env.DB, requireUser(c.user).id)) ?? fail(404, 'USER_NOT_FOUND', 'Không tìm thấy người dùng');
   const { passwordHash: _p, ...rest } = u;
-  return { profile: rest, avatarUploads: !!c.env.AVATARS };
+  return { profile: rest, avatarUploads: true };
 }
 
 async function checkPassword(c: Ctx, userId: string, password: string | undefined) {
@@ -60,34 +60,32 @@ export const profileRoutes = [
   // Raw image body (not JSON). The browser crops it to 256 px first, so 512 KB is plenty.
   route('POST', '/users/me/avatar', { auth: 'user' }, async (c) => {
     const u = requireUser(c.user);
-    const bucket = c.env.AVATARS ?? fail(503, 'AVATARS_DISABLED', 'Tính năng ảnh đại diện chưa được bật');
     if (Number(c.req.headers.get('content-length') ?? 0) > AVATAR_MAX_BYTES) fail(413, 'PAYLOAD_TOO_LARGE', 'Ảnh quá lớn (tối đa 512 KB)');
     await rateLimit(c.env.DB, 'avatar', u.id, AVATAR_UPLOADS_PER_HOUR, 3_600_000, c.now);
     const bytes = new Uint8Array(await c.req.arrayBuffer());
     if (bytes.length > AVATAR_MAX_BYTES) fail(413, 'PAYLOAD_TOO_LARGE', 'Ảnh quá lớn (tối đa 512 KB)');
     const type = sniffImage(bytes) ?? fail(415, 'BAD_IMAGE', 'Chỉ nhận ảnh PNG, JPEG hoặc WebP');
     const key = newAvatarKey(u.id);
-    await bucket.put(key, bytes, { httpMetadata: { contentType: type } });
-    await db.setAvatarKey(c.env.DB, u.id, key, c.now).run();
-    if (u.avatarKey) c.exec.waitUntil(bucket.delete(u.avatarKey).catch(() => undefined));
+    await c.env.DB.batch([
+      db.putAvatarImage(c.env.DB, key, u.id, type, bytes, c.now),
+      db.setAvatarKey(c.env.DB, u.id, key, c.now),
+      ...(u.avatarKey ? [db.deleteAvatarImage(c.env.DB, u.avatarKey)] : []),
+    ]);
     return { avatarKey: key };
   }),
 
   route('DELETE', '/users/me/avatar', { auth: 'user' }, async (c) => {
     const u = requireUser(c.user);
-    await db.setAvatarKey(c.env.DB, u.id, null, c.now).run();
-    if (u.avatarKey && c.env.AVATARS) c.exec.waitUntil(c.env.AVATARS.delete(u.avatarKey).catch(() => undefined));
+    await c.env.DB.batch([db.setAvatarKey(c.env.DB, u.id, null, c.now), ...(u.avatarKey ? [db.deleteAvatarImage(c.env.DB, u.avatarKey)] : [])]);
     return { ok: true };
   }),
 
   route('GET', '/avatars/:userId/:file', { auth: 'none' }, async (c) => {
-    const obj = await c.env.AVATARS?.get(`${c.params.userId}/${c.params.file}`);
-    if (!obj) fail(404, 'NOT_FOUND', 'Không tìm thấy ảnh');
-    const type = obj!.httpMetadata?.contentType ?? '';
-    if (!type.startsWith('image/')) fail(404, 'NOT_FOUND', 'Không tìm thấy ảnh');
-    return new Response(obj!.body, {
+    const img = await db.getAvatarImage(c.env.DB, `${c.params.userId}/${c.params.file}`);
+    if (!img || !img.type.startsWith('image/')) fail(404, 'NOT_FOUND', 'Không tìm thấy ảnh');
+    return new Response(new Uint8Array(img!.data), {
       headers: {
-        'content-type': type,
+        'content-type': img!.type,
         'cache-control': 'public, max-age=31536000, immutable',
         'content-security-policy': "default-src 'none'; sandbox",
       },

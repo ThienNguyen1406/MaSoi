@@ -3,7 +3,7 @@
 html:root {
   --bg: #241a86; --bg-deep: #140d47; --surface: #35299f; --surface-2: #2a1f8c; --surface-3: #4637bd;
   --text: #f1eeff; --text-strong: #fff; --muted: #c6beff; --border: #6254d4; --border-strong: #8677f0;
-  --primary: #ff4067; --primary-hover: #ff5d7d; --primary-text: #fff; --gold: #ffc93c; --gold-hi: #ffd76a;
+  --primary: #d63657; --primary-hover: #c22d4c; --primary-text: #fff; --gold: #ffc93c; --gold-hi: #ffd76a;
   --green: #12b58c; --ok: #35e0a8; --bad: #ff8095; --info: #35c2ff;
   --radius: 20px;
   --shadow: 0 5px 0 rgb(20 13 71 / .6), 0 14px 26px rgb(10 5 50 / .35);
@@ -22,10 +22,10 @@ html .nav a:hover, html .nav a[aria-current='page'] { background: #ffffff1f; col
 html input, html select, html textarea { background: #1c1273; border-color: var(--border); border-radius: 14px; }
 html input::placeholder, html textarea::placeholder { color: #a79ee8; }
 
-html .btn { border: 0; border-radius: 14px; background: var(--surface-3); color: #fff; box-shadow: inset 0 2px 0 #ffffff33, 0 4px 0 #1e1650; }
+html .btn { border: 0; border-radius: 14px; background: #6152e6; color: #fff; box-shadow: inset 0 2px 0 #ffffff33, 0 4px 0 #1e1650; }
 html .btn:hover:not(:disabled) { box-shadow: inset 0 2px 0 #ffffff33, 0 5px 0 #1e1650; }
 html .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 2px 0 #ffffff33, 0 1px 0 #1e1650; }
-html .btn-primary, html .btn-primary:hover:not(:disabled) { background: linear-gradient(#ff7a92, #ff4067); box-shadow: inset 0 2px 0 #fff6, 0 4px 0 #b81c44; }
+html .btn-primary, html .btn-primary:hover:not(:disabled) { background: linear-gradient(#e2486a, #c42a4c); box-shadow: inset 0 2px 0 #fff5, 0 4px 0 #8a1632; }
 html .btn-ghost { background: transparent; box-shadow: none; }
 
 html .card, html .list-item, html .modal, html .room-bar, html .outcome-hero, html .rooms-empty, html .room-card, html .admin-sidebar {
@@ -47,16 +47,16 @@ html .home .games-section { margin-top: 26px; }
 html .home .hub-games-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px 14px; }
 html .home .hub-game-card { --c: #4d7cff; --edge: #2447bd; border: 0; border-radius: 24px; background: var(--c); box-shadow: inset 0 2px 0 #ffffff70, 0 7px 0 var(--edge), 0 16px 22px #0005; }
 html .home .hub-game-card:hover, html .home .hub-game-card:focus-within { box-shadow: inset 0 2px 0 #ffffff70, 0 11px 0 var(--edge), 0 22px 28px #0006; }
-html .home [data-code='tienlen'] { --c: #f04464; --edge: #a91f3d; }
-html .home [data-code='monopoly'] { --c: #109f77; --edge: #086148; }
-html .home [data-code='flightchess'] { --c: #e07b00; --edge: #965200; }
-html .home [data-code='blackjack'] { --c: #4a6cf0; --edge: #2441a8; }
-html .home [data-code='exploding-kittens'] { --c: #a24ee8; --edge: #6b22a8; }
-html .home [data-code='texas'] { --c: #0089ab; --edge: #005a72; }
+html .home [data-code='tienlen'] { --c: #d23d59; --edge: #8f1f36; }
+html .home [data-code='monopoly'] { --c: #0c8262; --edge: #05513c; }
+html .home [data-code='flightchess'] { --c: #af6000; --edge: #723e00; }
+html .home [data-code='blackjack'] { --c: #4366e6; --edge: #2441a8; }
+html .home [data-code='exploding-kittens'] { --c: #9646dc; --edge: #6b22a8; }
+html .home [data-code='texas'] { --c: #007e9c; --edge: #005a72; }
 html .home [data-code='domino'] { --c: #6c63a8; --edge: #443d75; }
-html .home [data-code='mahjong-cantonese'] { --c: #0c8d80; --edge: #07594f; }
-html .home [data-code='uno'] { --c: #e63939; --edge: #9c1a1a; }
-html .home [data-code='caro'] { --c: #2b7fd9; --edge: #17508f; }
+html .home [data-code='mahjong-cantonese'] { --c: #0b8276; --edge: #07594f; }
+html .home [data-code='uno'] { --c: #d83636; --edge: #9c1a1a; }
+html .home [data-code='caro'] { --c: #2875c8; --edge: #17508f; }
 html .home .hub-game-art { height: 116px; margin: 10px 10px 0; border: 0; border-radius: 18px; background: radial-gradient(circle at 30% 20%, #fff6, #fff0 60%), #ffffff1f; }
 html .home .hub-game-art::before { display: none; }
 html .home .hub-game-art .gi { width: 72px; height: 72px; border-radius: 20px; }
@@ -92,3 +92,92 @@ html .home :has(> .btn-quick-play) { flex-wrap: wrap; justify-content: center; r
   .room:has(.room-layout.in-game) .room-bar-actions { flex-wrap: nowrap; }
   .room:has(.room-layout.in-game) .room-tabs { margin-bottom: 6px; }
 }
+
+/* admin: same candy colours as the lobby tiles */
+html .admin-content .grid > .card { --c: #d23d59; --edge: #8f1f36; background: var(--c); box-shadow: inset 0 2px 0 #fff5, 0 6px 0 var(--edge), 0 14px 24px #0004; }
+html .admin-content .grid > .card:nth-child(6n+2) { --c: #0c8262; --edge: #05513c; }
+html .admin-content .grid > .card:nth-child(6n+3) { --c: #af6000; --edge: #723e00; }
+html .admin-content .grid > .card:nth-child(6n+4) { --c: #4366e6; --edge: #2c44a8; }
+html .admin-content .grid > .card:nth-child(6n+5) { --c: #9646dc; --edge: #6c2ba3; }
+html .admin-content .grid > .card:nth-child(6n) { --c: #007e9c; --edge: #045a70; }
+html .admin-content .grid > .card .muted { color: #fff; }
+html .admin-sidebar { background: #fff; box-shadow: 0 6px 0 #c9c2f5, var(--shadow); }
+html .admin-sidebar .admin-sidebar-title, html .admin-sidebar .admin-nav-item { color: #1e1650; }
+html .admin-sidebar .admin-nav-item:hover { background: #ece9ff; }
+html .admin-sidebar .admin-nav-item.active { background: #d63657; color: #fff; border-color: transparent; }
+
+/* room bar: a long game name shrinks with "…" instead of shoving the buttons; three buttons of one shape */
+html .back-link { border: 0; background: #fff; color: #1e1650; box-shadow: 0 3px 0 #c9c2f5; }
+html .back-link:hover { background: #fff3cf; }
+html .room-bar .back-link { box-shadow: 0 3px 0 #b9b2ee; min-height: 40px; font-size: .9rem; }
+html .room-bar { gap: 12px; }
+html .room-bar-info { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; }
+html .room-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html .room-bar-info > .muted { flex-shrink: 0; }
+html .room-bar-actions { flex: 0 0 auto; gap: 8px; }
+html .room-bar .btn-small { min-height: 36px; padding: 0 12px; border-radius: 12px; font-size: .85rem; box-shadow: 0 3px 0 #0003; }
+html .room-bar .room-fs-btn { width: 36px; padding: 0; }
+html .room-bar .btn-ghost { background: #ffffff14; border: 1px solid #ffffff2e; box-shadow: none; }
+@media (max-width: 600px), (max-height: 500px) {
+  html .room-bar .btn-small { min-height: 32px; padding: 0 10px; font-size: .8rem; }
+  html .room-bar .room-fs-btn { width: 32px; }
+}
+
+/* room bar contrast: darker strip, each button a solid candy colour */
+html .room-bar { background: #160f5c; border: 2px solid #ffffff26; }
+html .room-title { color: #fff; font-weight: 800; }
+html .room-bar .room-fs-btn { background: #fff; color: #1e1650; border: 0; box-shadow: 0 3px 0 #b9b2ee; }
+html .room-bar .btn-small:not(.room-fs-btn):not(.btn-ghost) { background: #ffc93c; color: #2a1a00; border: 0; font-weight: 800; box-shadow: 0 3px 0 #b8860b; }
+html .room-bar .btn-ghost { background: #d63657; color: #fff; border: 0; font-weight: 800; box-shadow: 0 3px 0 #8f1f36; }
+
+/* footer: the old brown text sank into the violet page */
+html .home-footer, html .home-footer i { color: #cfc8ff; }
+html .room-capacity i { color: #cfc8ff; }
+/* narrow phones: three buttons leave the game name as "T…", so the name takes its own line */
+@media (max-width: 440px) {
+  html .room:has(.room-layout.in-game, .room-layout) .room-bar { flex-wrap: wrap; row-gap: 6px; }
+  html .room:has(.room-layout.in-game, .room-layout) .room-bar-info { flex-basis: 100%; }
+}
+
+/* active room tab: was the old maroon wood gradient */
+html .room-tab[aria-selected='true'] { background: #d63657; color: #fff; box-shadow: 0 3px 0 #8f1f36; }
+
+/* Sidebar / header: bright links, gold active pill, real buttons (was flat lavender on navy) */
+html .header { background: linear-gradient(180deg, #2a1f8c, #1b1269); }
+html .nav a { color: #f4f1ff; font-weight: 800; }
+html .nav a:hover { background: #ffffff26; color: #fff; }
+html .nav a[aria-current='page'] { background: #ffc93c; color: #2a1a00; box-shadow: 0 3px 0 #b8860b; border-left-color: transparent; }
+html .user-name { color: #fff; font-weight: 800; }
+html .user .btn-ghost { background: #d63657; color: #fff; border: 0; box-shadow: 0 3px 0 #8f1f36; }
+html .user .btn-ghost:hover { background: #c22d4c; }
+@media (min-width: 1024px) and (min-height: 541px) {
+  html .shell .nav { gap: 8px; }
+  html .shell .nav a { gap: 10px; min-height: 46px; padding: 0 12px; border-left: 0; border-radius: 14px; background: #ffffff12; box-shadow: inset 0 0 0 1px #ffffff1a; font-size: 1rem; }
+  html .shell .nav a:hover { background: #ffffff26; transform: translateX(2px); }
+  html .shell .nav a[aria-current='page'] { background: #ffc93c; box-shadow: 0 3px 0 #b8860b; }
+  html .shell .nav a::before { content: '🎮'; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: #ffffff1f; font-size: 16px; }
+  html .shell .nav a[href^='/wallet']::before { content: '🪙'; }
+  html .shell .nav a[href^='/friends']::before { content: '👥'; }
+  html .shell .nav a[href^='/history']::before { content: '📜'; }
+  html .shell .nav a[href^='/leaderboard']::before { content: '🏆'; }
+  html .shell .nav a[href^='/admin']::before { content: '🛠️'; }
+  html .shell .nav a[href*='langbeo.click']::before { content: '🏡'; }
+  html .shell .nav a[aria-current='page']::before { background: #ffffff80; }
+  html .shell .user { border-top-color: #ffffff26; gap: 10px; }
+  html .shell .user-name { padding: 8px; border-radius: 14px; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff1f; }
+  html .shell .user-name:hover { background: #ffffff26; color: #fff; }
+}
+@media (prefers-reduced-motion: reduce) { html .shell .nav a:hover { transform: none; } }
+
+/* Support button (looks like a nav link, pink to stand out), QR popup, author credit */
+html .nav .nav-support { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: linear-gradient(180deg, #ff7aa8, #e2486a); color: #fff; font: inherit; font-weight: 800; font-size: .92rem; cursor: pointer; box-shadow: 0 3px 0 #8f1f36; white-space: nowrap; }
+html .nav .nav-support:hover { filter: brightness(1.08); }
+html .nav .nav-support:focus-visible { outline: 3px solid #ffc93c; outline-offset: 2px; }
+.support-qr { display: grid; gap: 12px; justify-items: center; text-align: center; }
+.support-qr img { width: min(100%, 320px); height: auto; border-radius: 16px; }
+html .credit { color: #cfc8ff; font-size: .75rem; font-weight: 700; text-align: center; }
+@media (min-width: 1024px) and (min-height: 541px) {
+  html .shell .nav .nav-support { min-height: 46px; margin-top: 6px; font-size: 1rem; }
+  html .shell .nav .nav-support::before { content: '💖'; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: #ffffff33; font-size: 16px; }
+}
+@media not ((min-width: 1024px) and (min-height: 541px)) { html .credit { display: none; } }

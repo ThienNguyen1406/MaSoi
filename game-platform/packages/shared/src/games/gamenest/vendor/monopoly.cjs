@@ -169,6 +169,58 @@ function finishByAssets(state) {
 
 const TRADE_TIMEOUT_MS = 30000;
 
+// Game Hub: auction. A lot the lander skips goes up for auction among all players still in the game.
+// Bids rise by at least AUCTION_STEP; each bid extends the clock; when time runs out or everyone else
+// has passed, the highest bidder pays and takes the lot (no bid: the bank keeps it).
+const AUCTION_MS = 15000;
+const AUCTION_BID_MS = 8000;
+const AUCTION_STEP = 10;
+
+function auctionOpen(state, i) {
+  const a = state.auction;
+  return !!a && !state.eliminated[i] && a.passed.indexOf(i) < 0 && a.bidder !== i;
+}
+
+// Next seat (from the lander onward) that still has to bid or pass, or -1.
+function auctionWaitingOn(state) {
+  const n = state._playerCount;
+  for (let k = 0; k < n; k++) { const i = (state.currentPlayer + k) % n; if (auctionOpen(state, i)) return i; }
+  return -1;
+}
+
+function closeAuction(state) {
+  const a = state.auction;
+  if (!a) return;
+  state.auction = null;
+  if (a.bidder >= 0 && state.cash[a.bidder] >= a.bid && !state.properties[a.pos]) {
+    state.cash[a.bidder] -= a.bid;
+    state.properties[a.pos] = { owner: a.bidder, houses: 0 };
+    state.lastAuction = { pos: a.pos, winner: a.bidder, price: a.bid };
+  } else {
+    state.lastAuction = { pos: a.pos, winner: -1, price: 0 };
+  }
+  state.phase = 'end_turn';
+  settleRollAgain(state, state.currentPlayer);
+}
+
+function auctionMove(state, data, playerIndex) {
+  const a = state.auction;
+  if (data.type === 'bid') {
+    if (!auctionOpen(state, playerIndex) && a.bidder !== playerIndex) return 'mp_auction_passed';
+    if (a.bidder === playerIndex) return 'mp_auction_leading';
+    const amount = data.amount;
+    if (!Number.isInteger(amount) || amount < a.bid + AUCTION_STEP) return 'mp_bid_too_low';
+    if (amount > state.cash[playerIndex]) return 'mp_insufficient_funds';
+    a.bid = amount; a.bidder = playerIndex;
+    a.deadline = Math.max(a.deadline, Date.now() + AUCTION_BID_MS);
+  } else {
+    if (!auctionOpen(state, playerIndex)) return 'mp_auction_passed';
+    a.passed.push(playerIndex);
+  }
+  if (auctionWaitingOn(state) < 0) closeAuction(state);
+  return null;
+}
+
 function declineTrade(state, timeout) {
   const t = state.tradeOffer;
   if (!t) return;
@@ -370,6 +422,10 @@ exports.handleMove = (data, state, playerIndex) => {
     return 'mp_eliminated';
   }
   if (!data) return 'g_invalid_action';
+  if (state.auction) {
+    if (data.type === 'bid' || data.type === 'auction_pass' || data.pass || data.type === 'pass') return auctionMove(state, data, playerIndex);
+    return 'mp_auction_running';
+  }
   if (data.pass || data.type === 'pass') {
     // Only the trade recipient's pass means anything (a decline); anything else is a no-op error
     // so the bot scheduler's stuck backoff still works.
@@ -532,6 +588,12 @@ exports.handleMove = (data, state, playerIndex) => {
 
   if (data.type === 'skip_buy') {
     if (state.phase !== 'landed') return 'mp_nothing_to_skip';
+    if (state.pendingAction === 'can_buy') {
+      const pos = state.positions[playerIndex];
+      state.pendingAction = null; state.phase = 'auction';
+      state.auction = { pos, bid: 0, bidder: -1, passed: [], deadline: Date.now() + AUCTION_MS };
+      return null;
+    }
     state.pendingAction = null; state.phase = 'end_turn';
     settleRollAgain(state, playerIndex);
     return null;
@@ -566,6 +628,7 @@ exports.handleMove = (data, state, playerIndex) => {
 };
 
 exports.getCurrentActor = (state) => {
+  if (state.auction) { const w = auctionWaitingOn(state); return w >= 0 ? w : state.currentPlayer; }
   if (state.tradeOffer) return state.tradeOffer.to;
   return state.currentPlayer;
 };
@@ -573,14 +636,16 @@ exports.getCurrentActor = (state) => {
 // Server skips a disconnected seat. A pending offer means the recipient is the absent one:
 // decline it and leave the turn with the proposer.
 exports.setCurrentActor = (state, idx) => {
+  // An absent bidder counts as passing.
+  if (state.auction) { const w = auctionWaitingOn(state); if (w >= 0) state.auction.passed.push(w); if (auctionWaitingOn(state) < 0) closeAuction(state); return; }
   if (state.tradeOffer) { declineTrade(state, true); return; }
   if (state.phase === 'gameover') return;
   const prev = state.currentPlayer;
   startTurnOf(state, prev, idx);
 };
 
-exports.getPhaseDeadline = (state) => (state.tradeOffer && state.tradeOffer.deadline) || 0;
-exports.onTimeout = (state) => { declineTrade(state, true); };
+exports.getPhaseDeadline = (state) => (state.auction && state.auction.deadline) || (state.tradeOffer && state.tradeOffer.deadline) || 0;
+exports.onTimeout = (state) => { if (state.auction) closeAuction(state); else declineTrade(state, true); };
 
 exports.groupHasHouses = groupHasHouses;
 

@@ -26,6 +26,10 @@ Object.assign(ERRORS_VI, {
   mp_need_monopoly: 'Phải sở hữu cả nhóm màu mới được xây nhà',
   mp_cannot_end_turn: 'Chưa kết thúc lượt được',
   mp_unknown_action: 'Thao tác không xác định',
+  mp_auction_running: 'Đang đấu giá, chờ kết thúc đã',
+  mp_auction_passed: 'Bạn đã bỏ đấu giá',
+  mp_auction_leading: 'Bạn đang trả giá cao nhất',
+  mp_bid_too_low: 'Giá phải cao hơn ít nhất 10',
 });
 
 const source = raw as unknown as GameNestModule;
@@ -34,4 +38,10 @@ const mod: GameNestModule = { ...source, playerView: (state) => state };
 
 export const gn_monopoly = fromGameNest(mod, {
   code: 'monopoly', name: 'Cờ tỷ phú', minPlayers: 2, maxPlayers: 6,
+  // The source ends the match on net worth after roundLimit rounds (it also allows 0 = unlimited; not offered).
+  parseSettings(raw) {
+    const v = (raw as { roundLimit?: unknown } | null)?.roundLimit ?? 50;
+    if (v !== 30 && v !== 50 && v !== 80) throw new Error('Số vòng phải là 30, 50 hoặc 80');
+    return { roundLimit: v };
+  },
 });

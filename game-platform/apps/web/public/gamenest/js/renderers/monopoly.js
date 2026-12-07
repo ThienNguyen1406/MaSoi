@@ -11,7 +11,7 @@
     mp_pay_rent: '%s trả %sđ tiền thuê cho %s', mp_you_drew_card: 'Bạn rút thẻ Cơ hội', mp_drew_card: '%s rút thẻ Cơ hội',
     mp_ann_bought: '%s mua %s', mp_ann_jail: '%s vào tù!', mp_ann_trade_done: 'Giao dịch thành công', mp_ann_bankrupt: '%s phá sản!',
     mp_cash: 'Tiền: %sđ', mp_waiting: 'Đang chờ %s…', mp_in_jail: 'Đang ở tù (đã chờ %s/3 lượt): đổ ra đôi để ra tù',
-    mp_roll_dice: '🎲 Đổ xúc xắc', mp_trade: '🤝 Giao dịch', mp_buy: 'Mua %s (%sđ)', mp_skip: 'Bỏ qua',
+    mp_roll_dice: '🎲 Đổ xúc xắc', mp_trade: '🤝 Giao dịch', mp_buy: 'Mua %s (%sđ)', mp_skip: 'Bỏ qua → đấu giá',
     mp_upgrade: 'Nâng cấp %s (%s→%s nhà, %sđ)', mp_skip_upgrade: 'Không nâng cấp', mp_end_turn: 'Kết thúc lượt',
     mp_trade_no_props: 'Không có đất', mp_trade_proposal: '%s muốn giao dịch với bạn', mp_trade_gives: 'Đưa bạn', mp_trade_wants: 'Đổi lấy',
     mp_trade_accept: 'Đồng ý', mp_trade_decline: 'Từ chối', mp_trade_outgoing: 'Đang chờ %s trả lời…', mp_trade_cancel: 'Hủy đề nghị',
@@ -24,6 +24,8 @@
   function money(n) { return n + 'đ'; }
 
   var PLAYER_COLORS = ['#E74C3C','#3498DB','#2ECC71','#F39C12','#9B59B6','#1ABC9C'];
+  // Game Hub: animal tokens on the seat colour, instead of a seat number
+  var PLAYER_TOKENS = ['🐷','🐶','🐱','🦊','🐸','🐼'];
   var PLAYER_EMOJIS = ['🔴','🔵','🟢','🟡','🟣','🩵'];
   var DICE_FACES = ['⚀','⚁','⚂','⚃','⚄','⚅'];
 
@@ -39,6 +41,9 @@
   var anim = { running: false, rafId: null, queue: [], cur: null, startTime: 0, moving: null, floats: [], dice: null };
 
   function wsSend(data) { window.makeGameMove && window.makeGameMove(data); }
+  // Game Hub: the brown group read as dirt on the bright board; every other group colour stays
+  function vivid(color) { return ({ '#8B5A2B': '#00B8D9' })[String(color).toUpperCase()] || color; }
+
   function priceTextColor(color) {
     var hex = (color || '').replace('#', '');
     if (hex.length !== 6) return '#2d2114';
@@ -76,6 +81,9 @@
     var dpr = window.devicePixelRatio || 1;
     canvas.width = W * dpr; canvas.height = H * dpr;
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    // the tilt makes the board look shorter, mostly at the far (top) edge: pull the board up into that space
+    canvas.style.marginTop = -Math.round(H * (1 - Math.cos(TILT_DEG * Math.PI / 180)) * 0.5) + 'px';
+    canvas.style.marginBottom = '20px'; // room for the gold board edge
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.scale(dpr, dpr);
     cells = layoutCells();
@@ -96,6 +104,47 @@
     return c;
   }
 
+  var TILT_DEG = 30, TILT_P = 1100;
+  // Inverse of perspective(P) rotateX(t) about the canvas centre: screen point -> board cell index, or -1.
+  function tileAt(clientX, clientY) {
+    var r = canvas.getBoundingClientRect(), t = TILT_DEG * Math.PI / 180, P = TILT_P;
+    var X = clientX - (r.left + r.width / 2), Y = clientY - (r.top + r.height / 2);
+    var y = Y * P / (P * Math.cos(t) - Y * Math.sin(t));
+    var x = X * (P + y * Math.sin(t)) / P;
+    var bx = x + W / 2, by = y + H / 2;
+    for (var i = 0; i < cells.length; i++) { var g = cells[i]; if (g && bx >= g.x && bx < g.x + g.w && by >= g.y && by < g.y + g.h) return i; }
+    return -1;
+  }
+
+  // Game Hub: property card popup for a tapped tile.
+  function openPropertyCard(st, i) {
+    var sp = (st.board || [])[i]; if (!sp || !sp.price) return;
+    var old = document.getElementById('mono-prop-card'); if (old) old.remove();
+    var prop = st.properties && st.properties[i];
+    var col = sp.type === 'property' ? vivid(sp.color) : '#4a3bb8';
+    var rows = '';
+    if (sp.type === 'property' && sp.rent) {
+      var lbl = ['Đất trống', '1 nhà', '2 nhà', '3 nhà', '4 nhà', 'Khách sạn'];
+      rows = sp.rent.map(function (v, k) { return '<tr' + (prop && prop.houses === k ? ' class="on"' : '') + '><td>' + lbl[k] + '</td><td>' + money(v) + '</td></tr>'; }).join('') +
+        '<tr><td>Xây mỗi nhà</td><td>' + money(sp.price / 2) + '</td></tr>';
+    } else if (sp.type === 'railroad') {
+      rows = [25, 50, 100, 200].map(function (v, k) { return '<tr><td>Có ' + (k + 1) + ' bến</td><td>' + money(v) + '</td></tr>'; }).join('');
+    } else if (sp.type === 'utility') {
+      rows = '<tr><td>Thuê</td><td>tổng xúc xắc × 10</td></tr>';
+    }
+    var owner = prop ? (prop.owner === playerIndex ? 'Bạn' : nameOf(prop.owner)) : 'Còn trống';
+    var box = document.createElement('div');
+    box.id = 'mono-prop-card'; box.className = 'mono-prop-back';
+    box.innerHTML = '<div class="mono-prop" role="dialog" aria-label="' + spName(sp) + '">' +
+      '<div class="mono-prop-head" style="background:' + col + '">' + typeIcon(sp) + ' ' + spName(sp) + '</div>' +
+      '<div class="mono-prop-body"><div class="mono-prop-row"><span>Giá mua</span><b>' + money(sp.price) + '</b></div>' +
+      '<div class="mono-prop-row"><span>Chủ</span><b>' + owner + '</b></div>' +
+      (rows ? '<table>' + rows + '</table>' : '') +
+      '<button class="btn btn-primary mono-prop-close">Đóng</button></div></div>';
+    box.addEventListener('click', function (e) { if (e.target === box || e.target.classList.contains('mono-prop-close')) box.remove(); });
+    document.body.appendChild(box);
+  }
+
   function cellCenter(i) { var g = cells[i]; return { x: g.x + g.w / 2, y: g.y + g.h / 2 }; }
 
   // ---------- drawing ----------
@@ -103,10 +152,13 @@
     if (!st) return;
     var board = st.board || [];
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#efe7d8'; ctx.fillRect(0, 0, W, H);
+    // Game Hub: candy look (gold rim, emerald felt centre, tinted lots) instead of the cream-and-brown paper board
+    ctx.fillStyle = '#ffc93c'; ctx.fillRect(0, 0, W, H);
 
     drawCenter(st);
     for (var i = 0; i < 28; i++) drawCell(st, board, i);
+    var here = cells[st.positions && st.positions[st.currentPlayer]];
+    if (here) { ctx.strokeStyle = '#ff3d7f'; ctx.lineWidth = 3; ctx.strokeRect(here.x + 1.5, here.y + 1.5, here.w - 3, here.h - 3); }
     drawTokens(st);
     drawFloats();
   }
@@ -114,17 +166,21 @@
   function drawCenter(st) {
     var x = CO, y = CO, w = W - 2 * CO, h = H - 2 * CO;
     // centre panel
-    ctx.fillStyle = '#fbf7ee';
-    roundRect(x + 4, y + 4, w - 8, h - 8, 10); ctx.fill();
-    ctx.strokeStyle = '#d8cbb0'; ctx.lineWidth = 1; ctx.stroke();
+    var felt = ctx.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H / 2, w * 0.75);
+    felt.addColorStop(0, '#2fe0b0'); felt.addColorStop(0.55, '#14a884'); felt.addColorStop(1, '#076b58');
+    ctx.fillStyle = felt;
+    roundRect(x + 4, y + 4, w - 8, h - 8, 12); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2; ctx.stroke();
 
     // slanted title
     ctx.save();
     ctx.translate(W / 2, H / 2);
     ctx.rotate(-Math.PI / 9);
-    ctx.fillStyle = '#c8a45c';
-    ctx.font = 'bold ' + Math.floor(CO * 0.62) + 'px "Ma Shan Zheng", serif';
+    ctx.font = '900 ' + Math.floor(CO * 0.62) + 'px "Nunito", system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round'; ctx.lineWidth = CO * 0.09; ctx.strokeStyle = '#0b4f41';
+    ctx.strokeText(_t('mp_title'), 0, -h * 0.18);
+    ctx.fillStyle = '#ffc93c';
     ctx.fillText(_t('mp_title'), 0, -h * 0.18);
     ctx.restore();
 
@@ -147,7 +203,7 @@
     }
 
     // current player
-    ctx.fillStyle = '#5a4a32';
+    ctx.fillStyle = '#ffffff';
     ctx.font = Math.floor(CS * 0.3) + 'px "Nunito", "LXGW WenKai", sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     var tot = anim.total, tAge = tot ? Date.now() - tot.start : 0;
@@ -155,8 +211,10 @@
       // Dice total takes the turn line for a moment, in the title's brush font.
       ctx.save();
       ctx.globalAlpha = Math.min(1, tAge / 200, (tot.dur - tAge) / 300);
-      ctx.fillStyle = tot.doubles ? '#c0392b' : '#b9954f';
-      ctx.font = 'bold ' + Math.floor(CS * 0.5) + 'px "Ma Shan Zheng", serif';
+      ctx.fillStyle = tot.doubles ? '#ffc93c' : '#ffffff';
+      ctx.font = '900 ' + Math.floor(CS * 0.5) + 'px "Nunito", system-ui, sans-serif';
+      ctx.lineJoin = 'round'; ctx.lineWidth = CS * 0.12; ctx.strokeStyle = '#0b4f41';
+      ctx.strokeText(tot.text, W / 2, H / 2 + h * 0.17);
       ctx.fillText(tot.text, W / 2, H / 2 + h * 0.17);
       ctx.restore();
     } else if (winnerIdx === null || winnerIdx === undefined) {
@@ -165,7 +223,7 @@
 
     // event log
     ctx.font = Math.floor(CS * 0.24) + 'px "Nunito", "LXGW WenKai", sans-serif';
-    ctx.fillStyle = '#8a7a5e';
+    ctx.fillStyle = '#d6fff1';
     for (var i = 0; i < eventLog.length; i++) {
       ctx.fillText(eventLog[i], W / 2, H / 2 + h * 0.27 + i * (CS * 0.3));
     }
@@ -180,9 +238,9 @@
       ctx.restore();
       return;
     }
-    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#c8a45c'; ctx.lineWidth = 2;
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1e1650'; ctx.lineWidth = 2;
     roundRect(x, y, s, s, s * 0.18); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#333';
+    ctx.fillStyle = '#1e1650';
     var v = Math.max(1, Math.min(6, val || 1));
     var r = s * 0.09, q = s * 0.26;
     var pips = {
@@ -198,18 +256,19 @@
   function drawCell(st, board, idx) {
     var g = cells[idx]; if (!g) return;
     var sp = board[idx] || {};
-    ctx.fillStyle = '#fffdf8';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(g.x, g.y, g.w, g.h);
-    ctx.strokeStyle = '#cbbfa6'; ctx.lineWidth = 1;
+    if (sp.type === 'property' && sp.color) { ctx.fillStyle = vivid(sp.color) + '24'; ctx.fillRect(g.x, g.y, g.w, g.h); }
+    ctx.strokeStyle = '#c9c2f5'; ctx.lineWidth = 1.5;
     ctx.strokeRect(g.x, g.y, g.w, g.h);
 
     if (g.corner) { drawCorner(g, sp, idx); return; }
 
     // colour band (inner edge)
     var bar = (g.side === 'bottom' || g.side === 'top') ? g.w : g.h;
-    var bt = Math.min(g.w, g.h) * 0.26;
+    var bt = Math.min(g.w, g.h) * 0.3;
     if (sp.type === 'property' && sp.color) {
-      ctx.fillStyle = sp.color;
+      ctx.fillStyle = vivid(sp.color);
       if (g.side === 'bottom') ctx.fillRect(g.x, g.y, g.w, bt);
       else if (g.side === 'top') ctx.fillRect(g.x, g.y + g.h - bt, g.w, bt);
       else if (g.side === 'left') ctx.fillRect(g.x + g.w - bt, g.y, bt, g.h);
@@ -225,7 +284,7 @@
       ctx.font = Math.floor(minDim * 0.3) + 'px serif';
       ctx.fillText(icon, cx, g.y + g.h * 0.36);
     }
-    ctx.fillStyle = '#3a3020';
+    ctx.fillStyle = '#1e1650';
     var fs = Math.max(8, Math.floor(minDim * (icon ? 0.16 : 0.2)));
     ctx.font = fs + 'px "Nunito", "LXGW WenKai", sans-serif';
     var label = spName(sp) || (sp.type === 'chance' ? _t('mp_chance') : '');
@@ -237,7 +296,7 @@
       });
     }
     if (sp.price) {
-      ctx.fillStyle = g.side === 'top' ? priceTextColor(sp.color) : '#6b5537';
+      ctx.fillStyle = g.side === 'top' ? priceTextColor(vivid(sp.color)) : '#4a3bb8';
       ctx.font = '700 ' + Math.floor(fs * 0.9) + 'px "Nunito", "LXGW WenKai", sans-serif';
       ctx.fillText(money(sp.price), cx, g.y + g.h * 0.92);
     }
@@ -256,29 +315,31 @@
       // houses / hotel
       var houses = prop.houses || 0;
       if (houses > 0) {
-        var hy = g.y + g.h * 0.5;
-        if (houses >= 5) {
-          ctx.font = Math.floor(Math.min(g.w, g.h) * 0.3) + 'px serif';
-          ctx.fillText('🏨', cx, hy);
-        } else {
-          ctx.font = Math.floor(Math.min(g.w, g.h) * 0.2) + 'px serif';
-          var s = '';
-          for (var h = 0; h < houses; h++) s += '🏠';
-          ctx.fillText(s, cx, hy);
-        }
+        var hy = g.y + g.h * 0.5, u = Math.min(g.w, g.h) * 0.16;
+        if (houses >= 5) drawBlock(cx - u * 1.2, hy - u * 0.9, u * 2.4, u * 1.4, '#ef4444', '#b91c1c', '#fca5a5');
+        else for (var h = 0; h < houses; h++) drawBlock(cx + (h - houses / 2) * u * 1.15, hy - u * 0.5, u, u, '#22c55e', '#15803d', '#86efac');
       }
     }
   }
 
+  // Game Hub: a little extruded block (front face, top, side) so houses and hotels stand up from the tile.
+  function drawBlock(x, y, w, h, face, side, top) {
+    var d = w * 0.35;
+    ctx.fillStyle = top; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + d, y - d); ctx.lineTo(x + w + d, y - d); ctx.lineTo(x + w, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = side; ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x + w + d, y - d); ctx.lineTo(x + w + d, y + h - d); ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = face; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 0.8; ctx.strokeRect(x, y, w, h);
+  }
+
   function drawCorner(g, sp, idx) {
     var cx = g.x + g.w / 2, cy = g.y + g.h / 2;
-    var bg = { go: '#d6f0d8', jail_visit: '#e8e8e8', free_parking: '#dff3df', go_to_jail: '#f6dcdc' }[sp.type] || '#f0ece0';
+    var bg = { go: '#ffe066', jail_visit: '#8fd3ff', free_parking: '#86efac', go_to_jail: '#ff8fa3' }[sp.type] || '#e9e5ff';
     ctx.fillStyle = bg; ctx.fillRect(g.x + 1, g.y + 1, g.w - 2, g.h - 2);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = Math.floor(g.w * 0.36) + 'px serif';
     var icon = { go: '▶', jail_visit: '👮', free_parking: '🅿️', go_to_jail: '🚓' }[sp.type] || '';
     ctx.fillText(icon, cx, cy - g.h * 0.12);
-    ctx.fillStyle = '#5a4a32'; ctx.font = 'bold ' + Math.floor(g.w * 0.17) + 'px "Nunito", "LXGW WenKai", sans-serif';
+    ctx.fillStyle = '#1e1650'; ctx.font = '800 ' + Math.floor(g.w * 0.17) + 'px "Nunito", "LXGW WenKai", sans-serif';
     var labelMap = { go: _t('mp_go'), jail_visit: _t('mp_jail_visit'), free_parking: _t('mp_free_parking'), go_to_jail: _t('mp_go_to_jail') };
     var label = labelMap[sp.type] || '';
     ctx.fillText(label, cx, cy + g.h * 0.26);
@@ -319,7 +380,7 @@
   function tokenOffY(p) { return (p < 2 ? -1 : (p < 4 ? 1 : 0)) * CS * 0.16; }
 
   function drawToken(x, y, p, pulse, alpha) {
-    var r = CS * 0.2;
+    var r = CS * 0.28;
     ctx.save();
     if (alpha !== undefined) ctx.globalAlpha = alpha;
     if (pulse) {
@@ -327,12 +388,15 @@
       ctx.beginPath(); ctx.arc(x, y, r + 3 + Math.sin(t * Math.PI * 2) * 2, 0, Math.PI * 2);
       ctx.fillStyle = PLAYER_COLORS[p % 6] + '44'; ctx.fill();
     }
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = r * 0.5; ctx.shadowOffsetY = r * 0.2;
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fillStyle = PLAYER_COLORS[p % 6]; ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = 'bold ' + Math.floor(r * 1.1) + 'px "Nunito", "LXGW WenKai", sans-serif';
+    ctx.restore();
+    ctx.lineWidth = Math.max(2, r * 0.16); ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.font = Math.floor(r * 1.25) + 'px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('' + (p + 1), x, y);
+    ctx.fillText(PLAYER_TOKENS[p % 6], x, y + r * 0.08);
     ctx.restore();
   }
 
@@ -507,13 +571,18 @@
       var owners = ownersOf(st);
       Object.keys(owners).forEach(function (i) {
         var prop = { owner: owners[i] }, before = prevSnap.owners[i];
-        if (prop.owner != null && before == null && !(st.lastTrade && st.lastTrade !== prevSnap.lastTrade)) {
+        if (prop.owner != null && before == null && !(st.lastTrade && st.lastTrade !== prevSnap.lastTrade) && !(prevSnap.auction && !st.auction)) {
           announceEv(evs, _tf('mp_ann_bought', prop.owner === playerIndex ? _t('mp_you') : nameOf(prop.owner), spName(board[i])), { icon: '🏠', tone: 'gain', ms: 1300 });
         }
       });
       (st.inJail || []).forEach(function (j, i) {
         if (j && !prevSnap.jail[i]) announceEv(evs, _tf('mp_ann_jail', i === playerIndex ? _t('mp_you') : nameOf(i)), { icon: '🚔', tone: 'warn', ms: 1800 });
       });
+      if (prevSnap.auction && !st.auction && st.lastAuction) {
+        var la = st.lastAuction, lot = spName(board[la.pos] || {});
+        if (la.winner >= 0) announceEv(evs, '🔨 ' + (la.winner === playerIndex ? _t('mp_you') : nameOf(la.winner)) + ' thắng đấu giá', { icon: '🔨', sub: lot + ' · ' + money(la.price), tone: 'gain', ms: 1800 });
+        else announceEv(evs, 'Không ai mua ' + lot, { icon: '🔨', tone: 'info', ms: 1400 });
+      }
       if (st.lastTrade && st.lastTrade.accepted && st.lastTrade !== prevSnap.lastTrade) {
         announceEv(evs, _t('mp_ann_trade_done'), { icon: '🤝', sub: nameOf(st.lastTrade.from) + ' ⇄ ' + nameOf(st.lastTrade.to), tone: 'info', ms: 1600 });
       }
@@ -579,6 +648,7 @@
     return {
       lastMove: moveSignature(st.lastMove), lastCard: st.lastCard, lastRent: st.lastRent, dice: st.dice ? [st.dice[0], st.dice[1]] : [0, 0], rollCount: st.rollCount,
       lastTrade: st.lastTrade,
+      auction: !!st.auction,
       owners: ownersOf(st),
       jail: (st.inJail || []).slice(), elim: (st.eliminated || []).slice()
     };
@@ -623,6 +693,11 @@
     if (roundInfo) panel.appendChild(roundInfo);
 
     if (effectBanner) panel.appendChild(effectBanner);
+
+    if (st.auction) {
+      panel.appendChild(buildAuctionCard(st, pi));
+      return;
+    }
 
     if (st.tradeOffer) {
       panel.appendChild(buildTradeOfferCard(st, pi));
@@ -669,6 +744,36 @@
       addBtn(panel, _t('mp_trade'), '', function () { openTradeDialog(st, pi); });
       addBtn(panel, _t('mp_end_turn'), 'btn-primary', function () { wsSend({ type: 'end_turn' }); });
     }
+  }
+
+  // Game Hub: auction card, shown to every player while a skipped lot is up for bids.
+  var _auctionTimer = null;
+  function buildAuctionCard(st, pi) {
+    var a = st.auction, sp = (st.board || [])[a.pos] || {};
+    var box = document.createElement('div');
+    box.className = 'mono-auction';
+    var leader = a.bidder >= 0 ? (a.bidder === pi ? 'Bạn' : nameOf(a.bidder)) : 'chưa ai';
+    box.innerHTML = '<div class="mono-auction-title">🔨 Đấu giá: ' + spName(sp) + ' <small>(giá gốc ' + money(sp.price || 0) + ')</small></div>' +
+      '<div class="mono-auction-bid"><b>' + money(a.bid) + '</b> · ' + leader + ' · <span class="mono-auction-clock"></span></div>';
+    var clock = box.querySelector('.mono-auction-clock');
+    function tick() { clock.textContent = Math.max(0, Math.ceil((a.deadline - Date.now()) / 1000)) + 's'; }
+    tick(); if (_auctionTimer) clearInterval(_auctionTimer); _auctionTimer = setInterval(tick, 500);
+    var cash = st.cash[pi] || 0;
+    var open = !st.eliminated[pi] && a.passed.indexOf(pi) < 0 && a.bidder !== pi;
+    if (open) {
+      var row = document.createElement('div'); row.className = 'mono-auction-btns';
+      [10, 50, 100].forEach(function (step) {
+        var amt = a.bid + step;
+        if (amt <= cash) addBtn(row, '+' + step + ' → ' + money(amt), step === 10 ? 'btn-primary' : '', function () { wsSend({ type: 'bid', amount: amt }); });
+      });
+      addBtn(row, 'Bỏ', '', function () { wsSend({ type: 'auction_pass' }); });
+      box.appendChild(row);
+    } else {
+      var note = document.createElement('div'); note.style.cssText = 'font-size:12px;opacity:.8;';
+      note.textContent = a.bidder === pi ? 'Bạn đang dẫn, chờ người khác…' : 'Bạn đã bỏ, chờ kết quả…';
+      box.appendChild(note);
+    }
+    return box;
   }
 
   function groupHasHousesClient(st, pos) {
@@ -948,7 +1053,7 @@
       var elim = st.eliminated && st.eliminated[p];
       // Game Hub: hub seat chip (hub.css .gh-seat) with a colour swatch, your seat marked, whose turn pulsing
       chip.className = 'gh-seat' + (elim ? ' is-out' : '') + (!elim && (winnerIdx === null || winnerIdx === undefined) && st.currentPlayer === p ? ' is-turn' : '');
-      [['gh-swatch', String(p + 1)], ['gh-seat-name', nameOf(p)], p === playerIndex ? ['gh-seat-me', '(Bạn)'] : null, ['gh-seat-extra', money(st.cash[p] || 0)]].forEach(function (part) {
+      [['gh-swatch', PLAYER_TOKENS[p % 6]], ['gh-seat-name', nameOf(p)], p === playerIndex ? ['gh-seat-me', '(Bạn)'] : null, ['gh-seat-extra', money(st.cash[p] || 0)]].forEach(function (part) {
         if (!part) return;
         var el = document.createElement(part[0] === 'gh-swatch' ? 'i' : 'span');
         el.className = part[0]; el.textContent = part[1];
@@ -972,7 +1077,12 @@
       wrapEl = wrap;
       sideEl = document.createElement('div');
       canvas = document.createElement('canvas');
-      canvas.style.cssText = 'border-radius:10px;box-shadow:0 4px 20px rgba(90,74,50,.18);';
+      // Game Hub: tabletop tilt (2.5D). Taps are mapped back through the same projection in tileAt().
+      canvas.style.cssText = 'border-radius:10px;transform:perspective(' + TILT_P + 'px) rotateX(' + TILT_DEG + 'deg);box-shadow:0 12px 0 #b8860b,0 26px 30px rgba(0,0,0,.35);cursor:pointer;';
+      canvas.addEventListener('click', function (e) {
+        var i = tileAt(e.clientX, e.clientY);
+        if (i >= 0 && latestState) openPropertyCard(latestState, i);
+      });
       wrap.appendChild(canvas);
       wrap.appendChild(sideEl);
       ctx = canvas.getContext('2d');

@@ -105,6 +105,17 @@ a.user-name:hover { color: var(--gold-hi); }
 
 .card { background: linear-gradient(155deg, rgb(42 33 27 / .97), rgb(30 25 21 / .98) 68%); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); margin-bottom: 16px; }
 .narrow { max-width: 440px; margin: 24px auto; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px 8px 10px; margin: 0 0 14px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text-strong);
+  font: inherit; font-weight: 600; cursor: pointer; transition: background .18s ease, border-color .18s ease;
+}
+.back-link:hover { background: var(--surface-3); border-color: var(--border-strong); }
+.back-link-icon { font-size: 1.35rem; line-height: 1; margin-top: -2px; }
+.back-link-bar { margin: 0; flex: none; min-height: 44px; padding: 6px 12px 6px 8px; }
+@media (max-width: 1023px) {
+  .back-link-sticky { position: sticky; z-index: 12; top: 6px; margin-bottom: 12px; box-shadow: var(--shadow); }
+}
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
 .error { color: var(--bad); margin: 4px 0; }

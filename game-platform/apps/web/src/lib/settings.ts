@@ -16,6 +16,7 @@ export function defaultSettings(game: string): Settings {
     case 'dotsandboxes': return { size: 5 };
     case 'gunnywars': return { wind: true };
     case 'irokaruta': return { rounds: 5 };
+    case 'monopoly': return { roundLimit: 50 };
     case 'maze': return { size: 8, portals: true };
     default: return {};
   }
@@ -35,6 +36,7 @@ export function describeSettings(game: string, s: Settings): [string, string][] 
     case 'dotsandboxes': return [['Kích thước bàn', `${s.size ?? 5}×${s.size ?? 5} ô`]];
     case 'gunnywars': return [['Gió', s.wind === false ? 'Tắt' : 'Bật']];
     case 'irokaruta': return [['Số vòng', String(s.rounds ?? 5)]];
+    case 'monopoly': return [['Số vòng', `${s.roundLimit ?? 50} vòng`]];
     case 'maze': return [['Kích thước mê cung', `${s.size ?? 8}×${s.size ?? 8}`], ['Cổng dịch chuyển', s.portals === false ? 'Tắt' : 'Bật']];
     case 'werewolf': {
       const r = (s.roles ?? {}) as Record<string, number>;

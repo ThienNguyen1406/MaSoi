@@ -394,6 +394,16 @@ export function Rooms() {
       toast(errMsg(e, 'Không đóng được phòng'));
     }
   }
+  async function stop(r: Row) {
+    if (!confirm(`Dừng ván đang chơi ở phòng ${r.roomCode}? Ván bị huỷ, không tính kết quả; người chơi quay về phòng chờ.`)) return;
+    try {
+      await api(`/admin/rooms/${r.roomId}/stop`, { method: 'POST' });
+      toast(`Đã dừng ván ở phòng ${r.roomCode}`, 'info');
+      await reload();
+    } catch (e) {
+      toast(errMsg(e, 'Không dừng được ván'));
+    }
+  }
   return (
     <>
       <div className="row space-between" style={{ marginBottom: 12 }}>
@@ -434,7 +444,11 @@ export function Rooms() {
                   </td>
                   <td className="small">{fmtTime(r.createdAt)}</td>
                   <td>
-                    {r.status !== 'PLAYING' && (
+                    {r.status === 'PLAYING' ? (
+                      <button className="btn btn-small btn-danger" onClick={() => stop(r)} aria-label={`Dừng ván ở phòng ${r.roomCode}`}>
+                        Dừng ván
+                      </button>
+                    ) : (
                       <button className="btn btn-small btn-danger" onClick={() => close(r)} aria-label={`Đóng phòng ${r.roomCode}`}>
                         Đóng bàn
                       </button>

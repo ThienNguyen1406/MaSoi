@@ -105,11 +105,11 @@ test('vnDateTime / safeText', () => {
 const SEASON_HEAD = ['Player', 'Role', 'Team', 'Day', 'Match ID', 'Win', 'MVP', 'BONUS', 'XÁC SỐNG 🧟', 'THẨM PHÁN ⚖️', 'COUPLE 💞', 'PHẢN BỘI 🫥', 'HỒI SINH'];
 
 test('buildResultRows: final role, left player, flags', () => {
-  const session = { id: 7, started_at: Date.UTC(2026, 0, 2, 13, 0, 0), ended_at: 1, winner_faction: 'wolf', mvp_player_id: 2, bonus_player_id: 2 };
+  const session = { id: 7, started_at: Date.UTC(2026, 0, 2, 13, 0, 0), ended_at: 1, winner_faction: 'wolf', mvp_player_id: 2 };
   const members = [
     { player_id: 1, status: 'left', life: 'alive', name: 'An' },
-    { player_id: 2, status: 'approved', life: 'revived', name: 'Bình' },
-    { player_id: 3, status: 'approved', life: 'dead', name: 'Chi' },
+    { player_id: 2, status: 'approved', life: 'revived', name: 'Bình', bonus: 1, judge: 1 },
+    { player_id: 3, status: 'approved', life: 'dead', name: 'Chi', bonus: 1 },
     { player_id: 4, status: 'pending', life: 'alive', name: 'Dũng' },
   ];
   const assignments = [
@@ -126,7 +126,8 @@ test('buildResultRows: final role, left player, flags', () => {
   assert.ok(rows.every((r) => r.slice(13).every((c) => c === ''))); // N:Q blank (no extra fields, old notes wiped)
   assert.deepEqual(rows[0].slice(0, 3), ['An', 'Tiên Tri', 'Phe Dân Làng']);
   assert.deepEqual(rows[1].slice(5, 8), ['FALSE', 'TRUE', 'TRUE']); // F Win, G MVP, H BONUS
-  assert.deepEqual(rows[1].slice(8, 12), ['FALSE', 'FALSE', 'FALSE', 'FALSE']); // GM checkboxes
+  assert.deepEqual(rows[1].slice(8, 12), ['FALSE', 'TRUE', 'FALSE', 'FALSE']); // I Xác sống (GM), J THẨM PHÁN (web), K Couple, L Phản bội
+  assert.deepEqual([rows[0][7], rows[2][7], rows[2][9]], ['FALSE', 'TRUE', 'FALSE']); // several Bonus players; Thẩm Phán only where ticked
   assert.equal(rows[1][1], 'Thợ Săn');
   assert.equal(rows[1][12], 'TRUE'); // M HỒI SINH
   assert.deepEqual([rows[2][1], rows[2][2], rows[2][5], rows[2][12]], ['Sói Con', 'Phe Sói', 'TRUE', 'FALSE']);
@@ -301,4 +302,21 @@ test('parseHandbook: Main tab → handbook records, by header title, with catalo
     mvp: '🥇 Lowkey — 1 MVP', winrate: 'Sói Péo (1 MVP / 8 trận)', achv: '', diff: 'Rất dễ', freq: 'Cao', act: 'Linh hoạt', title: 'Thần Hộ Vệ🛡️',
   });
   assert.deepEqual([roles[1].f, roles[1].faction, roles[1].how, roles[1].img], ['khac', 'Phe Không rõ', '', '']);
+});
+
+test('parseRoleTops / withMostRoles / roleMostText: most played role per player and per role', async () => {
+  const { parseRoleTops, withMostRoles, roleMostText } = await import('../src/sheets.js');
+  const H = (p, r) => [p, r, 'Phe Dân Làng'];
+  const tops = parseRoleTops([
+    H('Dazieo', 'SÓI TRI 👁️‍🗨️'), H('dazieo', 'SÓI TRI 👁️‍🗨️'), H('Dazieo', 'TIÊN TRI 🔮'),
+    H('Mao', 'TIÊN TRI 🔮'), H('Mao', 'TIÊN TRI 🔮'), H('Kem', 'TIÊN TRI 🔮'), H('Kem', 'TIÊN TRI 🔮'),
+    ['', 'BẢO VỆ'], ['An', ''],
+  ]);
+  assert.deepEqual(tops.players.dazieo, { role: 'SÓI TRI 👁️‍🗨️', games: 2 });
+  assert.deepEqual(tops.roles['TIÊN TRI'], { names: ['Mao', 'Kem'], games: 2 }); // tie: both shown
+  assert.equal(roleMostText(tops, 'Sói Tri'), 'Dazieo (2 trận)');
+  assert.equal(roleMostText(tops, 'BẢO VỆ'), '');
+  assert.equal(roleMostText(null, 'TIÊN TRI'), '');
+  const board = withMostRoles({ asOf: 'x', players: [{ name: 'Dazieo', mostRole: '' }, { name: 'Mao', mostRole: 'Tay to' }, { name: 'Ai', mostRole: '' }] }, tops);
+  assert.deepEqual(board.players.map((p) => p.mostRole), ['SÓI TRI 👁️‍🗨️ (2 trận)', 'Tay to', '']); // the Sheet's own value wins
 });

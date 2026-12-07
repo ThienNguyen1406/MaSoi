@@ -560,7 +560,8 @@ function renderBoard(body, board) {
   const mine = me && list.find((p) => p.name.trim().toLowerCase() === me.name.trim().toLowerCase());
   body.replaceChildren(...[ // replaceChildren would print a null as "null"
     mine ? h('div', { class: 'rk-me-card' }, h('span', { class: 'rk-ava' }, mine.emoji),
-      h('span', {}, 'Hạng của bạn: ', h('b', {}, `#${mine.rank}`), ` · ${mine.points.toLocaleString('vi-VN')} điểm`)) : null,
+      h('span', {}, 'Hạng của bạn: ', h('b', {}, `#${mine.rank}`), ` · ${mine.points.toLocaleString('vi-VN')} điểm`,
+        mine.mostRole ? [h('br'), h('small', { class: 'muted' }, `Role chơi nhiều nhất: ${mine.mostRole}`)] : null)) : null,
     list.length ? podium(list.slice(0, 3)) : null, // honour the top 3
     poster(board, { meName: me?.name }),
     // The poster shows the top 20; everyone after them is listed below it.

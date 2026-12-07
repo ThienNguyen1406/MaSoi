@@ -6,6 +6,7 @@ import { Shell } from '@/components/Shell';
 import { api, ApiError, fetchGamesCached, GAME_DEFAULTS, type GameInfo } from '@/lib/api';
 import { prefetchGameView } from '@/games';
 import { prefetchGameNestAssets } from '@/lib/gamenest-prefetch';
+import { BackButton } from '@/components/BackButton';
 import { defaultSettings, ROLE_NAMES, type Settings } from '@/lib/settings';
 
 export default function CreatePage() {
@@ -43,6 +44,7 @@ function CreateInner() {
   if (!game) {
     return (
       <section className="card narrow">
+        <BackButton label="Quay lại sảnh" className="back-link back-link-sticky" fallbackHref="/" />
         <p>Không tìm thấy trò chơi.</p>
         <Link className="btn" href="/">Về sảnh</Link>
       </section>
@@ -76,6 +78,7 @@ function CreateInner() {
 
   return (
     <section className="card narrow">
+      <BackButton label="Quay lại sảnh" className="back-link back-link-sticky" fallbackHref="/" />
       <h1>Tạo phòng {game.name}</h1>
       <form className="form" onSubmit={submit}>
         <Field label="Chế độ phòng">
@@ -99,6 +102,11 @@ function CreateInner() {
         {code === 'maubinh' && (
           <Field label="Số ván">
             <Choice value={settings.rounds} onChange={(v) => set('rounds', v)} options={[3, 5, 10].map((n) => [n, `${n} ván`])} />
+          </Field>
+        )}
+        {code === 'monopoly' && (
+          <Field label="Số vòng (hết vòng, ai giàu nhất thắng)">
+            <Choice value={settings.roundLimit} onChange={(v) => set('roundLimit', v)} options={[30, 50, 80].map((n) => [n, `${n} vòng`])} />
           </Field>
         )}
         {code === 'uno' && <TurnSeconds value={settings.turnSeconds} onChange={(v) => set('turnSeconds', v)} />}

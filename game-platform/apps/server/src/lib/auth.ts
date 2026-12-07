@@ -30,9 +30,15 @@ export function requireAdmin(user: SessionUser | null): SessionUser {
   return u.role === 'ADMIN' ? u : fail(403, 'FORBIDDEN', 'Bạn không có quyền');
 }
 
+/** Admin accounts only administer: no rooms, wallet or friends. */
+export function requirePlayer(user: SessionUser | null): SessionUser {
+  const u = requireUser(user);
+  return u.role === 'ADMIN' ? fail(403, 'ADMIN_CANNOT_PLAY', 'Tài khoản quản trị không tham gia chơi') : u;
+}
+
 /** Platform features (wallet, friends) are for registered accounts only. */
 export function requireMember(user: SessionUser | null): SessionUser {
-  const u = requireUser(user);
+  const u = requirePlayer(user);
   return u.accountType === 'REGISTERED' ? u : fail(403, 'NOT_REGISTERED', 'Hãy nâng cấp tài khoản để dùng tính năng này');
 }
 

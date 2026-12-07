@@ -75,9 +75,39 @@ function HomeInner() {
 
   useEffect(() => {
     void loadRooms();
-    const timer = setInterval(loadRooms, 15000);
-    return () => clearInterval(timer);
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const start = () => {
+      if (timer) return;
+      timer = setInterval(() => void loadRooms(), 15000);
+    };
+    const stop = () => {
+      if (timer) clearInterval(timer);
+      timer = null;
+    };
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        void loadRooms();
+        start();
+      } else stop();
+    };
+    start();
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, [loadRooms]);
+
+  // Warm boards the player is likely to open (recent picks), when the main thread is idle.
+  useEffect(() => {
+    if (!games?.length || !recent.length) return;
+    const warm = () => {
+      for (const code of recent.slice(0, 4)) warmGameAssets(code);
+    };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(warm, { timeout: 2500 });
+    else setTimeout(warm, 800);
+  }, [games, recent]);
 
   const tablesByGame = useMemo(() => {
     const counts = new Map<string, number>();
@@ -243,7 +273,7 @@ function HomeInner() {
         ) : null}
       </section>
 
-      <footer className="home-footer"><DMark /> Cổng Game Làng Béo <i>·</i> Chơi vui, chơi cùng nhau.</footer>
+      <footer className="home-footer"><DMark /> Cổng Game Làng Béo <i>·</i> Chơi vui, chơi cùng nhau. <i>·</i> Author by Dominic</footer>
 
       {guestPromptGame && (
         <Modal title="Chơi nhanh (Khách)" onClose={() => setGuestPromptGame(null)}>

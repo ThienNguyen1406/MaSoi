@@ -87,8 +87,8 @@ export const adminRoutes = [
     await c.env.DB.batch([
       db.setAvatarKey(c.env.DB, u.id, null, c.now),
       db.audit(c.env.DB, newId('al_'), a.id, 'user.avatar_remove', 'user', u.id, { avatarKey: u.avatarKey }, c.now),
+      ...(u.avatarKey ? [db.deleteAvatarImage(c.env.DB, u.avatarKey)] : []),
     ]);
-    if (u.avatarKey && c.env.AVATARS) c.exec.waitUntil(c.env.AVATARS.delete(u.avatarKey).catch(() => undefined));
     return { ok: true };
   }),
 
@@ -117,6 +117,14 @@ export const adminRoutes = [
     const res = await callRoom(c.env, c.params.id!, 'close', {});
     if (!res.ok) return relay(res.status, await res.text());
     await db.audit(c.env.DB, newId('al_'), a.id, 'room.close', 'room', c.params.id!, {}, c.now).run();
+    return { ok: true };
+  }),
+
+  route('POST', '/admin/rooms/:id/stop', { auth: 'admin' }, async (c) => {
+    const a = requireAdmin(c.user);
+    const res = await callRoom(c.env, c.params.id!, 'stop', {});
+    if (!res.ok) return relay(res.status, await res.text());
+    await db.audit(c.env.DB, newId('al_'), a.id, 'room.stop', 'room', c.params.id!, {}, c.now).run();
     return { ok: true };
   }),
 

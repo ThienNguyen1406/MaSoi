@@ -11,14 +11,14 @@ export const socialRoutes = [
 
   route('GET', '/games', { auth: 'none' }, async (c) => {
     const rows = await db.listGames(c.env.DB);
-    return cached({ items: rows.results.map(({ enabled: _e, ...g }) => g) });
+    return cached({ items: rows.results.map(({ enabled: _e, ...g }) => g) }, 300, 600);
   }),
 
   route('GET', '/games/:code', { auth: 'none' }, async (c) => {
     const game = await db.getGame(c.env.DB, c.params.code!);
     if (!game?.enabled) fail(404, 'GAME_NOT_FOUND', 'Không tìm thấy trò chơi');
     const { enabled: _e, ...g } = game!;
-    return cached({ game: g });
+    return cached({ game: g }, 300, 600);
   }),
 
   route('GET', '/matches/history', { auth: 'user' }, async (c) => {

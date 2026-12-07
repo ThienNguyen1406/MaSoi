@@ -391,19 +391,20 @@ function memberActions(m) {
   const a = m.assignment;
   const items = [];
   if (dead) items.push(btn('Hồi sinh', 'primary', (e) => run(e.currentTarget, () => act(`/members/${pid}/life`, { life: 'revived' }, `${m.player.label} đã hồi sinh.`)), { sm: true, title: 'Hồi sinh' }));
+  // Lỡ bấm Chết: back to the state before that death (and the couple partner who died with them); not a Hồi sinh on the Sheet.
+  if (dead) items.push(btn('↩ Hoàn tác', 'ghost', (e) => run(e.currentTarget, () => act(`/members/${pid}/undo-death`, undefined, `Đã hoàn tác: ${m.player.label} trở lại như trước khi chết.`)), { sm: true, title: 'Hoàn tác lần bấm Chết' }));
   else items.push(btn('Chết', 'danger', (e) => run(e.currentTarget, async () => {
     const r = await api(`/gm/sessions/${sid()}/members/${pid}/life`, { method: 'POST', body: { life: 'dead' } });
     const p = r?.partnerDied && dash.members.find((x) => x.player.id === r.partnerDied);
     if (p) toast(`💞 ${p.player.label} chết theo ${m.player.label} (couple).`, 'alert', 6000);
     refreshDash();
   }), { sm: true }));
-  // Hóa Sói → Sói Con (anyone but Sói Con); Bán Sói also gets Hóa Sói Thường. Both join Phe Sói and win with the wolves.
+  // Hóa Sói → Sói Con (anyone but Sói Con): joins Phe Sói.
   const transformBtn = (label, to, target) => btn(label, '', async (e) => {
     const b = e.currentTarget;
     if (await confirmDialog(`Chuyển ${m.player.label} từ ${a.role_name} thành ${target}?\n${m.player.label} sẽ thuộc Phe Sói và thắng cùng Phe Sói.`, { ok: label }))
       run(b, () => act(`/members/${pid}/transform`, { to }, `${m.player.label} đã hóa ${target}.`));
   }, { sm: true, disabled: dead });
-  if (a && roleKey(a.role_name) === 'ban soi') items.push(transformBtn('Hóa Sói Thường', 'soi-thuong', 'Sói Thường'));
   if (a && roleKey(a.role_name) !== 'soi con') items.push(transformBtn('Hóa Sói', 'soi-con', 'Sói Con'));
   if (m.pin !== 'unset') items.push(btn(m.pin === 'locked' ? 'Mở khóa mã' : 'Đặt lại mã', m.pin === 'locked' ? 'primary' : 'ghost', async (e) => {
     const b = e.currentTarget;
@@ -541,10 +542,10 @@ function replaceDialog(m) {
 
 // Win rules per faction: alive = every living member wins together, team = the whole faction wins (dead too),
 // single = exactly one player of that faction wins. Factions not listed: GM picks freely.
-const WIN_RULE = { villager: 'alive', wolf: 'team', solo: 'single', unknown: 'single' };
+const WIN_RULE = { villager: 'alive', wolf: 'wolf', solo: 'single', unknown: 'single' };
 const WIN_RULE_TEXT = {
   alive: 'Dân làng: những người còn sống cùng thắng.',
-  team: 'Sói thắng tập thể: cả đàn Sói thắng, kể cả người đã chết.',
+  wolf: 'Sói: chỉ Sói còn sống thắng. Sói đã chết không tính trận thắng mà được Điểm thưởng (đã chọn sẵn bên dưới).',
   single: 'Thắng cá nhân: chọn đúng 1 người thắng trong phe này (couple thì cả hai cùng thắng).',
 };
 
@@ -558,7 +559,7 @@ function endDialog() {
   } });
 }
 
-// Winner faction, winners, MVP, bonus. members: [{player, life, assignment}]; init: current result when editing.
+// Winner faction, winners, MVP, Bonus players, Thẩm Phán players. members: [{player, life, assignment}]; init: current result when editing.
 function resultDialog({ members, title, ok, init = {}, submit }) {
   const checks = new Map();
   const fx = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Phe thắng' });
@@ -568,12 +569,25 @@ function resultDialog({ members, title, ok, init = {}, submit }) {
   // The couple always wins together: ticking one member ticks the other.
   const pair = members.filter((m) => m.couple).map((m) => m.player.id);
   const partnerOf = (id) => (pair.length === 2 && pair.includes(id) ? pair.find((x) => x !== id) : null);
-  const suggest = (f) => (WIN_RULE[f] === 'alive' ? of(f).filter((m) => m.life !== 'dead')
-    : WIN_RULE[f] === 'single' ? (of(f).length === 1 ? of(f) : []) : WIN_RULE[f] === 'team' ? of(f) : []);
+  const suggest = (f) => (WIN_RULE[f] === 'alive' || WIN_RULE[f] === 'wolf' ? of(f).filter((m) => m.life !== 'dead')
+    : WIN_RULE[f] === 'single' ? (of(f).length === 1 ? of(f) : []) : []);
+  // Several players each: Bonus (dead wolves get it when the wolves win) and Thẩm Phán (the role can be passed on).
+  const multiPick = (picked) => {
+    const set = new Set(picked || []);
+    const el = h('div', { class: 'row' });
+    const paint = () => el.replaceChildren(...members.map((m) => h('button', {
+      type: 'button', class: `chip-btn${set.has(m.player.id) ? ' on' : ''}`, 'aria-pressed': String(set.has(m.player.id)),
+      onclick: () => { set.has(m.player.id) ? set.delete(m.player.id) : set.add(m.player.id); paint(); },
+    }, m.player.label)));
+    paint();
+    return { el, set, paint };
+  };
+  const bonus = multiPick(init.bonusIds), judge = multiPick(init.judgeIds);
   const applySuggest = () => {
     const ids = new Set(suggest(faction).map((m) => m.player.id));
     ids.forEach((id) => { const p = partnerOf(id); if (p != null) ids.add(p); });
     checks.forEach((c, id) => { c.checked = ids.has(id); });
+    if (WIN_RULE[faction] === 'wolf') { of('wolf').filter((m) => m.life === 'dead').forEach((m) => bonus.set.add(m.player.id)); bonus.paint(); }
     applyRule();
   };
   const applyRule = () => {
@@ -599,9 +613,7 @@ function resultDialog({ members, title, ok, init = {}, submit }) {
   });
   const opt = () => [h('option', { value: '' }, '— Chọn —'), ...members.map((m) => h('option', { value: String(m.player.id) }, m.player.label))];
   const mvp = h('select', { class: 'input' }, opt());
-  const bonus = h('select', { class: 'input' }, h('option', { value: '' }, '— Không có —'), opt().slice(1));
   mvp.value = init.mvpId ? String(init.mvpId) : '';
-  bonus.value = init.bonusId ? String(init.bonusId) : '';
   if (faction) applyRule();
   openModal({
     title,
@@ -613,9 +625,9 @@ function resultDialog({ members, title, ok, init = {}, submit }) {
           btn('Chọn theo gợi ý', 'ghost', () => faction && applySuggest(), { sm: true }),
           btn('Bỏ chọn hết', 'ghost', () => checks.forEach((c) => { c.checked = false; }), { sm: true })),
         h('div', { class: 'pick-rows', style: 'max-height:320px' }, rows)),
-      h('div', { class: 'fields two' },
-        h('label', { class: 'field' }, h('span', {}, 'Xuất sắc nhất (đúng 1 người)'), mvp),
-        h('label', { class: 'field' }, h('span', {}, 'Điểm thưởng (không bắt buộc, tối đa 1 người, có thể trùng Xuất sắc nhất)'), bonus))),
+      h('label', { class: 'field' }, h('span', {}, 'Xuất sắc nhất (đúng 1 người)'), mvp),
+      h('div', { class: 'field' }, h('span', {}, 'Điểm thưởng (không bắt buộc, được chọn nhiều người, có thể trùng Xuất sắc nhất)'), bonus.el),
+      h('div', { class: 'field' }, h('span', {}, 'Thẩm Phán ⚖️ (những người đã giữ Thẩm Phán trong trận, được chọn nhiều người)'), judge.el)),
     actions: [{ label: 'Hủy' }, {
       label: ok, kind: 'danger', onClick: async () => {
         const winnerIds = [...checks].filter(([, c]) => c.checked).map(([id]) => id);
@@ -624,7 +636,7 @@ function resultDialog({ members, title, ok, init = {}, submit }) {
         if (WIN_RULE[faction] === 'single' && winnerIds.length !== 1 && !coupleWin) { toast(`${FACTIONS[faction]} thắng cá nhân: chọn đúng 1 người thắng (hoặc cả couple).`, 'warn'); return false; }
         if (!winnerIds.length && !(await confirmDialog('Chưa chọn người thắng nào. Vẫn lưu?', { ok: ok }))) return false;
         if (!mvp.value) { toast('Chọn 1 người Xuất sắc nhất.', 'warn'); return false; }
-        await submit({ winnerFaction: faction, winnerIds, mvpId: +mvp.value, bonusId: bonus.value ? +bonus.value : null });
+        await submit({ winnerFaction: faction, winnerIds, mvpId: +mvp.value, bonusIds: [...bonus.set], judgeIds: [...judge.set] });
       },
     }],
   });
@@ -1220,11 +1232,11 @@ async function deleteSession(b, s, after) {
 const EVENT_LABEL = {
   join: 'Tham gia', assign: 'Nhận role', request_approved: 'Duyệt yêu cầu role', conflict: 'Tranh chấp role',
   death: 'Chết', revive: 'Hồi sinh', transform: 'Hóa Sói', replace: 'Thay thế', role_change: 'Đổi role', role_removed: 'Xóa role',
-  late_add: 'Thêm muộn', pause: 'Tạm dừng', resume: 'Tiếp tục', end: 'Kết thúc', result_edit: 'Sửa kết quả', couple: 'Ghép couple',
+  late_add: 'Thêm muộn', pause: 'Tạm dừng', resume: 'Tiếp tục', end: 'Kết thúc', result_edit: 'Sửa kết quả', couple: 'Ghép couple', undo_death: 'Hoàn tác chết',
 };
 const SOURCE_LABEL = { random: 'Ngẫu nhiên', request: 'Xin role', gm: 'Quản trò', transform: 'Hóa Sói', replace: 'Thay thế' };
 const ENDED_LABEL = { replaced: 'chuyển cho người thay', changed: 'đã đổi', transformed: 'đã Hóa Sói' };
-const EVENT_KEY = { role: 'Role', source: 'Nguồn', winnerFaction: 'Phe thắng', winnerIds: 'Người thắng', mvpId: 'Xuất sắc nhất', bonusId: 'Điểm thưởng', playerIds: 'Couple' };
+const EVENT_KEY = { role: 'Role', source: 'Nguồn', winnerFaction: 'Phe thắng', winnerIds: 'Người thắng', mvpId: 'Xuất sắc nhất', bonusId: 'Điểm thưởng', bonusIds: 'Điểm thưởng', judgeIds: 'Thẩm Phán', playerIds: 'Couple' };
 const LIFE_VALUE = { alive: 'Sống', dead: 'Chết', revived: 'Hồi sinh' };
 
 // Fix a finished game's winner / MVP / bonus; the server rewrites its Sheet rows.
@@ -1237,7 +1249,7 @@ async function editResult(id, after) {
       assignment: (m.assignments || []).find((a) => a.active) || (m.assignments || []).at(-1) })),
     title: `Sửa kết quả: ${d.session.name}`, ok: 'Lưu kết quả',
     init: { winnerFaction: d.session.winner_faction, winnerIds: (d.winners || []).map(idOf),
-      mvpId: idOf(d.mvp) ?? d.session.mvp_player_id, bonusId: idOf(d.bonus) ?? d.session.bonus_player_id },
+      mvpId: idOf(d.mvp) ?? d.session.mvp_player_id, bonusIds: (d.bonus || []).map(idOf), judgeIds: (d.judges || []).map(idOf) },
     submit: async (result) => {
       await api(`/gm/sessions/${id}/result`, { method: 'PUT', body: result });
       toast('Đã sửa kết quả. Google Trang tính đang được cập nhật lại.', 'ok', 5000);
@@ -1256,7 +1268,7 @@ async function sessionDetail(id) {
   const pl = (x) => x == null ? '—' : typeof x === 'object' ? x.label : (byId.get(x)?.label || `#${x}`);
   const idOf = (x) => x == null ? null : typeof x === 'object' ? x.id : x;
   const winners = new Set((d.winners || []).map((p) => idOf(p)));
-  const mvpId = idOf(d.mvp) ?? S.mvp_player_id, bonusId = idOf(d.bonus) ?? S.bonus_player_id;
+  const mvpId = idOf(d.mvp) ?? S.mvp_player_id, bonusIds = new Set((d.bonus || []).map(idOf)), judgeIds = new Set((d.judges || []).map(idOf));
   const evData = (e) => {
     let x = e.data ?? e.data_json;
     if (typeof x === 'string') { try { x = JSON.parse(x); } catch { return x; } }
@@ -1277,7 +1289,8 @@ async function sessionDetail(id) {
       h('dt', {}, 'Kết thúc'), h('dd', {}, fmtDate(S.ended_at) || '—'),
       h('dt', {}, 'Phe thắng'), h('dd', {}, S.winner_faction ? factionChip(S.winner_faction) : '—'),
       h('dt', {}, 'Xuất sắc nhất'), h('dd', {}, pl(d.mvp ?? S.mvp_player_id)),
-      h('dt', {}, 'Điểm thưởng'), h('dd', {}, pl(d.bonus ?? S.bonus_player_id)),
+      h('dt', {}, 'Điểm thưởng'), h('dd', {}, (d.bonus || []).map(pl).join(', ') || '—'),
+      h('dt', {}, 'Thẩm Phán'), h('dd', {}, (d.judges || []).map(pl).join(', ') || '—'),
       h('dt', {}, 'Người thắng'), h('dd', {}, (d.winners || []).map(pl).join(', ') || '—'),
       S.status === 'ended' ? [h('dt', {}, 'Đồng bộ'), h('dd', {}, syncBadge(d.sync, S.id, () => { close(); sessionDetail(id); }))] : null),
     S.status === 'ended' ? h('div', { class: 'row' }, btn('Sửa kết quả', '', () => editResult(id, () => { close(); sessionDetail(id); }), { sm: true })) : null,
@@ -1297,7 +1310,8 @@ async function sessionDetail(id) {
             m.couple ? h('span', { class: 'badge' }, '💞 Couple') : null,
             winners.has(m.player.id) ? h('span', { class: 'badge badge-ok' }, 'Thắng') : null,
             m.player.id === mvpId ? h('span', { class: 'badge badge-gold' }, 'Xuất sắc nhất') : null,
-            m.player.id === bonusId ? h('span', { class: 'badge badge-gold' }, 'Điểm thưởng') : null)));
+            bonusIds.has(m.player.id) ? h('span', { class: 'badge badge-gold' }, 'Điểm thưởng') : null,
+            judgeIds.has(m.player.id) ? h('span', { class: 'badge' }, '⚖️ Thẩm Phán') : null)));
       })))),
     h('h3', { class: 'section-title' }, 'Diễn biến'),
     d.events?.length ? h('ol', { class: 'events' }, d.events.map((e) => h('li', {},

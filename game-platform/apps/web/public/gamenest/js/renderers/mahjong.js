@@ -22,6 +22,8 @@
   var VH = 0;               // 桌面区高度（对手、弃牌、椭圆在这块里居中）；非竖屏 = H
   var _playerIndex = 0;
   var _hoverIdx = -1;       // hovered own-hand tile index
+  // Game Hub: on touch screens the first tap lifts a tile (id kept here), a second tap on it discards
+  var _tapSelId = null;
   var _layout = [];         // hit-test rects for own hand
   var _state = null;
 var _resizeBound = false;  // 渲染器是单例，init 会跨局重复调用，resize 只能挂一次
@@ -548,6 +550,8 @@ var _resizeBound = false;  // 渲染器是单例，init 会跨局重复调用，
       try {
         _state = state;
         _playerIndex = playerIndex;
+        // Game Hub: a new state can reorder the hand, so a touch selection does not carry over
+        if (_tapSelId !== null) { _tapSelId = null; _hoverIdx = -1; }
         if (!ctx) return;
         // 手机端：手牌数变化时重新计算 canvas 高度（支持多行滚动）
         if (state && state.hands && state.hands[_playerIndex]) {
@@ -5100,6 +5104,13 @@ var _resizeBound = false;  // 渲染器是单例，init 会跨局重复调用，
     if (!_layout.length) return;
     var idx = hitTile(x, y);
     if (idx < 0) return;
+    // Game Hub: touch has no hover preview, so one stray tap would throw a tile away
+    var tapTile = _state.hands[me] && _state.hands[me][idx];
+    if (window.matchMedia && window.matchMedia('(hover: none)').matches && tapTile && _tapSelId !== tapTile.id) {
+      _tapSelId = tapTile.id; _hoverIdx = idx; draw();
+      return;
+    }
+    _tapSelId = null;
     window._mjDiscard(idx);
   }
 

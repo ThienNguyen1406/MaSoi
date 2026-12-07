@@ -6,7 +6,7 @@ import { api, ApiError, fmtTime, gameName, type Page } from '@/lib/api';
 /** Tolerant: the API may name fields differently; we read the common ones. */
 type Match = Record<string, any>;
 
-const RESULT: Record<string, string> = { WIN: 'Thắng', LOSS: 'Thua', LOSE: 'Thua', DRAW: 'Hòa' };
+const RESULT: Record<string, string> = { WIN: 'Thắng', LOSS: 'Thua', LOSE: 'Thua', DRAW: 'Hòa', ABORTED: 'Bị dừng' };
 
 export default function HistoryPage() {
   const [items, setItems] = useState<Match[] | null>(null);
@@ -32,14 +32,14 @@ export default function HistoryPage() {
       {items === null ? <p className="muted">Đang tải…</p> : items.length === 0 ? <p className="muted">Bạn chưa chơi ván nào.</p> : (
         <ul className="list">
           {items.map((m, i) => {
-            const result = String(m.result ?? m.outcome ?? '').toUpperCase();
+            const result = m.status === 'ABORTED' ? 'ABORTED' : String(m.result ?? m.outcome ?? '').toUpperCase();
             return (
               <li key={m.matchId ?? m.id ?? i} className="list-item">
                 <div>
                   <strong>{gameName(m.gameCode ?? m.game_code ?? '')}</strong>
                   <div className="muted small">{fmtTime(m.finishedAt ?? m.finished_at ?? m.startedAt ?? m.started_at)}</div>
                 </div>
-                {result && <span className={'badge' + (result === 'WIN' ? ' badge-ok' : result === 'DRAW' ? '' : ' badge-bad')}>{RESULT[result] ?? result}</span>}
+                {result && <span className={'badge' + (result === 'WIN' ? ' badge-ok' : result === 'DRAW' || result === 'ABORTED' ? '' : ' badge-bad')}>{RESULT[result] ?? result}</span>}
               </li>
             );
           })}

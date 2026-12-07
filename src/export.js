@@ -30,9 +30,10 @@ const EXPORTS = {
   },
   sessions: {
     header: ['Mã', 'Tên game', 'Trạng thái', 'Phe thắng', 'Xuất sắc nhất', 'Điểm thưởng', 'Tạo lúc', 'Bắt đầu', 'Kết thúc', 'Số người chơi'],
-    sql: `SELECT s.*, m.name AS mvp_name, b.name AS bonus_name,
+    sql: `SELECT s.*, m.name AS mvp_name,
+      (SELECT group_concat(p.name, ', ') FROM session_players sp JOIN players p ON p.id=sp.player_id WHERE sp.session_id=s.id AND sp.bonus=1) AS bonus_name,
       (SELECT COUNT(*) FROM session_players sp WHERE sp.session_id=s.id AND sp.status!='pending') AS player_count
-      FROM sessions s LEFT JOIN players m ON m.id=s.mvp_player_id LEFT JOIN players b ON b.id=s.bonus_player_id ORDER BY s.id`,
+      FROM sessions s LEFT JOIN players m ON m.id=s.mvp_player_id ORDER BY s.id`,
     row: (r) => [r.id, r.name, vi(r.status), vi(r.winner_faction), r.mvp_name, r.bonus_name,
       vnTime(r.created_at), vnTime(r.started_at), vnTime(r.ended_at), r.player_count],
   },

@@ -171,6 +171,11 @@ check('random after start → 409', (await p5.post('/api/player/random')).status
 check('death', (await gm.post(`/api/gm/sessions/${sid}/members/${P[0].id}/life`, { life: 'dead' })).status === 200);
 let cur = (await gm.get('/api/gm/sessions/current')).data;
 check('stats dead=1', cur.stats.dead === 1, cur.stats);
+check('undo death', (await gm.post(`/api/gm/sessions/${sid}/members/${P[0].id}/undo-death`)).data?.life === 'alive');
+cur = (await gm.get('/api/gm/sessions/current')).data;
+check('undo: dead=0, revived=0', cur.stats.dead === 0 && cur.stats.revived === 0, cur.stats);
+check('undo when alive → 409', (await gm.post(`/api/gm/sessions/${sid}/members/${P[0].id}/undo-death`)).status === 409);
+check('death again', (await gm.post(`/api/gm/sessions/${sid}/members/${P[0].id}/life`, { life: 'dead' })).status === 200);
 check('revive', (await gm.post(`/api/gm/sessions/${sid}/members/${P[0].id}/life`, { life: 'revived' })).status === 200);
 cur = (await gm.get('/api/gm/sessions/current')).data;
 check('stats revived=1, role kept', cur.stats.revived === 1 && cur.members.find((m) => m.player.id === P[0].id).assignment, cur.stats);
@@ -193,15 +198,8 @@ check('late add without stock → 409 OUT_OF_STOCK', r.status === 409 && r.data.
 r = await gm.post(`/api/gm/sessions/${sid}/assign`, { playerId: p5.id, roleId: R['Phù Thủy'], increase: true });
 check('late add with increase', r.status === 200 && r.data.assignment.role_name === 'Phù Thủy', r);
 
-// Bán Sói → Hóa Sói Thường (joins Phe Sói); only allowed from Bán Sói
-const ensureRole = async (key, name, faction) => roles.find((x) => normName(x.name) === key)?.id
-  ?? (createdRoles.push((await gm.post('/api/gm/roles', { name, faction })).data.id), createdRoles.at(-1));
-const banSoiId = await ensureRole('BÁN SÓI', 'Bán Sói', 'villager');
-await ensureRole('SÓI THƯỜNG', 'Sói Thường', 'wolf');
-check('Hóa Sói Thường from a non-Bán Sói role → 400', (await gm.post(`/api/gm/sessions/${sid}/members/${p5.id}/transform`, { to: 'soi-thuong' })).status === 400);
-check('give Bán Sói', (await gm.post(`/api/gm/sessions/${sid}/assign`, { playerId: p5.id, roleId: banSoiId, increase: true })).status === 200);
-r = await gm.post(`/api/gm/sessions/${sid}/members/${p5.id}/transform`, { to: 'soi-thuong' });
-check('Bán Sói → Sói Thường, Phe Sói', r.status === 200 && normName(r.data.assignment.role_name) === 'SÓI THƯỜNG' && r.data.assignment.role_faction === 'wolf', r);
+// Hóa Sói Thường was dropped: only Hóa Sói (→ Sói Con) is left
+check('Hóa Sói Thường removed → 400', (await gm.post(`/api/gm/sessions/${sid}/members/${p5.id}/transform`, { to: 'soi-thuong' })).status === 400);
 check('unknown transform target → 400', (await gm.post(`/api/gm/sessions/${sid}/members/${p5.id}/transform`, { to: 'x' })).status === 400);
 
 // replace P4 with a brand-new player
@@ -235,8 +233,9 @@ check('player picks a new code', (await pickPin(P[1], '456')).status === 200);
 check('new code shows role', (await P[1].get('/api/player/state')).data.assignment?.role_name === 'Bảo Vệ');
 
 // end
-check('end needs members', (await gm.post(`/api/gm/sessions/${sid}/end`, { winnerFaction: 'villager', winnerIds: [], mvpId: 999999, bonusId: P[0].id })).status === 400);
-r = await gm.post(`/api/gm/sessions/${sid}/end`, { winnerFaction: 'villager', winnerIds: [P[0].id, P[1].id], mvpId: P[0].id, bonusId: P[1].id });
+check('end needs members', (await gm.post(`/api/gm/sessions/${sid}/end`, { winnerFaction: 'villager', winnerIds: [], mvpId: 999999, bonusIds: [P[0].id] })).status === 400);
+check('bonus must be members', (await gm.post(`/api/gm/sessions/${sid}/end`, { winnerFaction: 'villager', winnerIds: [], mvpId: P[0].id, bonusIds: [999999] })).status === 400);
+r = await gm.post(`/api/gm/sessions/${sid}/end`, { winnerFaction: 'villager', winnerIds: [P[0].id, P[1].id], mvpId: P[0].id, bonusIds: [P[1].id, P[2].id], judgeIds: [P[1].id, P[2].id] });
 check('end session', r.status === 200 && r.data.status === 'ended', r);
 
 const h1 = (await P[0].get('/api/player/history')).data;
@@ -249,8 +248,9 @@ st = (await P[0].get('/api/player/state')).data;
 check('state after end hides role', st.session === null && st.assignment === null, st);
 
 const detail = (await gm.get(`/api/gm/sessions/${sid}`)).data;
-check('detail: winners, mvp, bonus, events', detail.winners.length === 2 && detail.mvp.id === P[0].id && detail.bonus.id === P[1].id
-  && ['death', 'revive', 'transform', 'replace', 'late_add', 'conflict', 'pause', 'resume', 'end'].every((t) => detail.events.some((e) => e.type === t)),
+check('detail: winners, mvp, bonus, judges, events', detail.winners.length === 2 && detail.mvp.id === P[0].id
+  && detail.bonus.map((p) => p.id).sort().join() === [P[1].id, P[2].id].sort().join() && detail.judges.length === 2
+  && ['death', 'undo_death', 'revive', 'transform', 'replace', 'late_add', 'conflict', 'pause', 'resume', 'end'].every((t) => detail.events.some((e) => e.type === t)),
   detail.events.map((e) => e.type));
 const list = (await gm.get(`/api/gm/sessions?playerId=${P[0].id}`)).data;
 check('sessions list filter by player', list.some((s) => s.id === sid && s.player_count >= 5), list);
@@ -264,11 +264,11 @@ await P[0].post('/api/player/join');
 await gm.post(`/api/gm/sessions/${sid2}/members/approve-all`);
 check('Solo thắng cá nhân: 0 người → 400', (await gm.post(`/api/gm/sessions/${sid2}/end`, { winnerFaction: 'solo', winnerIds: [], mvpId: P[0].id })).status === 400);
 check('Không rõ thắng cá nhân: 2 người → 400', (await gm.post(`/api/gm/sessions/${sid2}/end`, { winnerFaction: 'unknown', winnerIds: [P[0].id, P[2].id], mvpId: P[0].id })).status === 400);
-check('end without MVP → 400',(await gm.post(`/api/gm/sessions/${sid2}/end`, { winnerFaction: 'villager', winnerIds: [], bonusId: null })).status === 400);
-r = await gm.post(`/api/gm/sessions/${sid2}/end`, { winnerFaction: 'villager', winnerIds: [P[0].id], mvpId: P[0].id, bonusId: null });
-check('end without Bonus', r.status === 200 && r.data.bonus_player_id === null, r);
+check('end without MVP → 400',(await gm.post(`/api/gm/sessions/${sid2}/end`, { winnerFaction: 'villager', winnerIds: [] })).status === 400);
+r = await gm.post(`/api/gm/sessions/${sid2}/end`, { winnerFaction: 'villager', winnerIds: [P[0].id], mvpId: P[0].id });
+check('end without Bonus', r.status === 200, r);
 const d2 = (await gm.get(`/api/gm/sessions/${sid2}`)).data;
-check('detail: no Bonus', d2.bonus == null && d2.mvp?.id === P[0].id, d2);
+check('detail: no Bonus', d2.bonus.length === 0 && d2.judges.length === 0 && d2.mvp?.id === P[0].id, d2);
 check('history: mvp, no bonus', (await P[0].get('/api/player/history')).data.find((x) => x.session_id === sid2)?.bonus === false);
 
 // delete game: gone from list, detail 404, player history drops it

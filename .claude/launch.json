@@ -15,6 +15,21 @@
       "port": 8787
     },
     {
+      "name": "ma-soi-smoke",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "wrangler",
+        "dev",
+        "--port",
+        "8791",
+        "--persist-to",
+        ".wrangler/smoke-state",
+        "--var",
+        "SHEET_ID:none"
+      ],
+      "port": 8791
+    },
+    {
       "name": "game-hub",
       "runtimeExecutable": "npx",
       "runtimeArgs": [

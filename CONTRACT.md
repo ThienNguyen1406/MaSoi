@@ -46,7 +46,7 @@ Common shapes:
 - `Role = { id, name, image_url, description, faction }` (`image_url` may be a Google Drive share link; frontend converts
   `drive.google.com/file/d/<ID>/...` or `?id=<ID>` → `https://drive.google.com/thumbnail?id=<ID>&sz=w800`)
 - `SessionRole = Role & { quantity, used, remaining }`
-- `Session = { id, name, status, paused, created_at, opened_at, started_at, ended_at, winner_faction, mvp_player_id, bonus_player_id }`
+- `Session = { id, name, status, paused, created_at, opened_at, started_at, ended_at, winner_faction, mvp_player_id }` (Bonus and Thẩm Phán are per-player flags `session_players.bonus` / `.judge`)
 
 Public / auth:
 - `GET  /api/me` → `{ who:'gm' } | { who:'player', player: Player } | { who:null }`
@@ -55,7 +55,8 @@ Public / auth:
 - `POST /api/logout` → clears cookie
 - `GET  /api/players/lookup?q=` → `Player[]` (emoji exact match OR name LIKE %q%, non-locked, max 20)
 - `GET  /api/rules` → `[{no, text, group, note}]` from the Sheet tab `Rules (1)` (env `RULES_TAB`), cols A STT / B LUẬT / C HÌNH THỨC (group) / D BIỆN PHÁP XỬ LÝ (note); rows with an empty LUẬT are skipped. Cached in D1 `sheet_cache` (key `rules`), refreshed in the background when older than 5 min. Public; shown by the 📜 button (`rulesModal` in ui.js).
-- `GET  /api/handbook` → `{roles:[{name, faction, f, img, how, func, passive, note, mvp, winrate, achv, diff, freq, act, title}]}` from the Sheet's `Main` tab (columns by header title), `img` = the role catalog's Drive image. Cached in D1 `sheet_cache` (key `handbook`), 5 min. Public; the handbook's 🔄 button (`public/so-tay`) saves it on the device (`localStorage.sotay_sync`) and merges it over the built-in role list.
+- `GET  /api/handbook` → `{roles:[{name, faction, f, img, how, func, passive, note, mvp, winrate, achv, diff, freq, act, title}]}` from the Sheet's `Main` tab (columns by header title), `img` = the role catalog's Drive image. Cached in D1 `sheet_cache` (key `handbook`), 5 min. Public; the handbook's 🔄 button (`public/so-tay`) saves it on the device (`localStorage.sotay_sync`) and merges it over the built-in role list. Each role also has `most`: who played it most, from the History tab (`parseRoleTops`, cached as `roletops`, 5 min).
+- `/api/board` and `/api/gm/dashboard` fill a player's empty `mostRole` (Profile "Most Role") with their most played role from History, e.g. `"SÓI TRI 👁️‍🗨️ (12 trận)"`.
 - `GET  /api/howto` → `{intro:[{row,text}], sections:[{row, title, head:{row,k,v}|null, terms:[{row,k,v}]}]}` (`row` = Sheet row) from the Sheet tab `How to play` (env `HOWTO_TAB`), range A1:C300: column A = intro lines, B alone = section title, B+C = glossary row (the first after a title is its header). Cached in D1 `sheet_cache` (key `howto`), 5 min like rules. Public; shown only on the player page by the ❓ button.
 - `GET  /api/gm/howto` → same, read fresh from the Sheet (also refreshes the cache). `PUT /api/gm/howto {row, old:[A,B,C], next:[A,B,C]}` overwrites A:C of that row; `POST` with the same body inserts a new row below `row` (row 0 = top) and writes `next` there. Both re-read the tab first and answer 409 if row `row` no longer equals `old`. GM tab "Cách chơi".
 - `GET  /api/hall` → `{title, asOf, players:[{tier, rank, emoji, name, game, win, winRate, mvp, bonus, points, topRank, achievement}]}` from the Sheet tab `All-stars` (A1:Z; A1 title, A2 date, row 3 header, players from row 4; columns found by header title: Honorary, Rank, Emoji, Nickname, Game, Win, Win rate, MVP, Bonus, Points, Best rank (or the older Top rank), Achievement). Cached in D1 `sheet_cache` (key `allstars`), 5 min like rules. Public; the player's 🏛️ button and the GM tab "Sảnh danh vọng" (`hallOfFame` in ui.js).
@@ -89,7 +90,8 @@ GM (`/api/gm`):
   - `GET  /sessions/:id` → detail for history: `{ session, members:[{player, status, life, assignments:[...all, incl. inactive]}], winners: Player[], mvp, bonus, events:[...] , sync }`
   - `PUT  /sessions/:id/roles {roles:[{roleId,quantity}]}` → replaces config; quantity must be ≥ used (400 otherwise)
   - `POST /sessions/:id/open` (draft→open) · `/start` (open→playing) · `/pause` · `/resume`
-  - `POST /sessions/:id/end {winnerFaction, winnerIds:[], mvpId, bonusId}` → exactly 1 MVP; Bonus optional (`bonusId` null or 1 player, may be the MVP); chosen players must be members. Triggers session sync.
+  - `POST /sessions/:id/end {winnerFaction, winnerIds:[], mvpId, bonusIds:[], judgeIds:[]}` → exactly 1 MVP; Bonus and Thẩm Phán optional, any number of players (Bonus may include the MVP); chosen players must be members. Written to the Sheet's BONUS and "THẨM PHÁN ⚖️" columns. Wolves: only living wolves win; the GM page pre-ticks dead wolves for Bonus. Triggers session sync.
+  - `POST /sessions/:id/members/:playerId/undo-death` → undoes a "Chết" pressed by mistake: the player (and the couple partner who died with them) goes back to the life before that death; event `undo_death`, never counted as Hồi sinh. 409 if not dead. Hóa Sói only gives Sói Con (Hóa Sói Thường removed).
   - `POST /sessions/:id/members/:playerId/approve` · `DELETE /sessions/:id/members/:playerId` (remove pending/unassigned)
   - `POST /sessions/:id/members/approve-all`
   - `POST /sessions/:id/assign {playerId, roleId, increase?:bool}` → late add or role change; adds approved membership if missing;
@@ -165,7 +167,7 @@ Sheet ID `1j4qlGdfN_KpGozXMlBDTRvfpQcuXTnqMD4CylQoIYMg` (in wrangler.toml `SHEET
   HỒI SINH = `TRUE` if the player was ever revived (revive event), even if they died again. **Idempotency key = the Day value** (start time to the second):
   re-sync / result edit / delete finds the game's rows by Day (`scanResults`), reuses their Match ID and overwrites in place. New rows go right under the last
   row with a Player name (`lastPlayerRow`; empty rows below still hold FALSE checkboxes). Write with valueInputOption=USER_ENTERED.
-  `PUT /api/gm/sessions/:id/result {winnerFaction, winnerIds, mvpId, bonusId}` fixes an ended game's result and re-syncs it.
+  `PUT /api/gm/sessions/:id/result {winnerFaction, winnerIds, mvpId, bonusIds, judgeIds}` fixes an ended game's result and re-syncs it.
 - **Main** (role catalog): header row 1: `STT, Role, Name, Faction, Cách chơi, Chức năng, Nội tại, Lưu ý, …`. Role names include emoji (e.g. `SÓI TRI 👁️‍🗨️`).
   New: `importRoles(env)` → `{imported, updated, images}`: upsert roles by name from Main (description = Cách chơi + Chức năng + Nội tại + Lưu ý, non-empty parts joined by blank lines;
   faction via the map above), then list Drive folder files (Drive v3 `files.list`, `'<folder>' in parents`, scope `drive.readonly`) named like `A1 - TẠP HOÁ.png`;
