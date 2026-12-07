@@ -13,3 +13,5 @@
 .gn-embed #ddzPlayArea div:has(> #ddzTimeBar) { background: rgb(255 250 240 / .14) !important; }
 .gn-embed #ddzActions .btn { min-width: 96px !important; }
 @media (prefers-reduced-motion: reduce) { .gn-embed #ddzOpponents > div.is-active-turn { animation: none; } }
+/* Upstream paints the crown, landlord label and multiplier in #c0392b inline: too dark on this page (about 3:1). */
+.gn-embed #ddzWrap [style*="color:#c0392b"] { color: #ff9a8a !important; }

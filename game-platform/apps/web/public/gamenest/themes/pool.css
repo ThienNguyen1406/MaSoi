@@ -11,3 +11,6 @@
 .gn-embed .pool-btn { border-radius: 12px; background: var(--gh-btn-primary); color: var(--gh-ink); box-shadow: var(--gh-btn-primary-shadow); font-family: var(--gh-font); }
 .gn-embed .pool-btn:focus-visible { outline: 3px solid var(--gh-amber); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .gn-embed .pool-seat--active { animation: none; } }
+/* Snooker colour picker: touch targets of at least 40px (renderer ships 26-28px). */
+.gn-embed .snooker-nom-btn { min-height: 40px !important; padding: 4px 12px !important; font-size: 13px !important; }
+.gn-embed .snooker-nom-bar { gap: 8px !important; }

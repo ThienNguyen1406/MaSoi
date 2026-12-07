@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { cellOf, COLORS, GOAL, RING, STABLE, type CaNguaPublic, type Color } from '@gp/shared/games/flightchess/index';
 import type { GameViewProps } from '../types';
-import { useCountdown } from '@/lib/useCountdown';
 import css from './flightchess.module.css';
 
 const NAME: Record<Color, string> = { red: 'Đỏ', blue: 'Xanh dương', green: 'Xanh lá', yellow: 'Vàng' };
@@ -92,13 +91,7 @@ function Dice({ value, tick }: { value: number | null; tick: unknown }) {
   );
 }
 
-function Clock({ deadline, clockOffset }: { deadline: number | null; clockOffset: number }) {
-  const secs = useCountdown(deadline, clockOffset);
-  if (secs === null) return null;
-  return <span className={`${css.timer} ${secs <= 5 ? css.low : ''}`}>⏱ {secs}s</span>;
-}
-
-export default function View({ room, myUserId, spectator, publicState, deadline, clockOffset, sendAction }: GameViewProps<CaNguaPublic>) {
+export default function View({ room, myUserId, spectator, publicState, sendAction }: GameViewProps<CaNguaPublic>) {
   const s = publicState;
   const mySeat = s?.seats ? s.seats.findIndex((x) => x.id === myUserId) : -1;
   const view = Math.max(0, mySeat);
@@ -174,7 +167,6 @@ export default function View({ room, myUserId, spectator, publicState, deadline,
                 <span className={css.name}>{name(seat.id)}{seat.id === myUserId && <span className={css.tag}> · bạn</span>}</span>
                 <span className={css.detail}>{NAME[seat.color]} · về đích {home}/4{seat.left ? ' · đã rời' : ''}</span>
               </span>
-              {active && <Clock deadline={deadline} clockOffset={clockOffset} />}
             </li>
           );
         })}
