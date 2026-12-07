@@ -18,7 +18,7 @@
 .room-head { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--c-text-2); }
 .room-count { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); font-size: var(--fs-sm); }
 .room-count[hidden] { display: none; }
-.seat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: var(--sp-2); }
+.seat-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: var(--sp-2); }
 .seat { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   border-radius: 50%; border: 1px solid var(--c-border); background: var(--c-surface-2); color: var(--c-text); font: inherit; font-size: var(--fs-xs); cursor: default; overflow: hidden; }
 .seat b { font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--c-text-hi); max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -44,3 +44,10 @@
 .ptabs { justify-content: center; }
 .ptabs[hidden], #room-tab[hidden] { display: none; }
 #room-tab { padding-top: var(--sp-4); padding-bottom: var(--sp-6); }
+@media (max-width: 640px) { /* 10 seats a row on a phone: number + emoji only, the name is in the seat's label */
+  .seat-grid { gap: 4px; }
+  .seat b, .seat .st { display: none; }
+  .seat .n { top: 1px; font-size: 9px; }
+  .seat .em { margin-top: 6px; font-size: var(--fs-sm); }
+  .seat.empty { font-size: var(--fs-sm); }
+}
