@@ -81,3 +81,14 @@ html .home .rooms-section { border-color: #ffffff26; }
 /* narrow two-column cards: keep the button on one line, let "Tạo bàn" drop below */
 html .home .btn-quick-play { white-space: nowrap; }
 html .home :has(> .btn-quick-play) { flex-wrap: wrap; justify-content: center; row-gap: 8px; }
+
+/* in a match on a phone, the table gets the screen */
+@media (max-width: 600px), (max-height: 500px) {
+  body:has(.room-layout.in-game) header { display: none; }
+  .room:has(.room-layout.in-game) .rotate-hint { display: none; }
+  .room:has(.room-layout.in-game) .room-bar { flex-wrap: nowrap; gap: 6px; padding: 6px 10px; margin-bottom: 6px; }
+  .room:has(.room-layout.in-game) .room-bar-info .muted { display: none; }
+  .room:has(.room-layout.in-game) .room-title { font-size: 1rem; white-space: nowrap; }
+  .room:has(.room-layout.in-game) .room-bar-actions { flex-wrap: nowrap; }
+  .room:has(.room-layout.in-game) .room-tabs { margin-bottom: 6px; }
+}
