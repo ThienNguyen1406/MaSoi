@@ -145,3 +145,6 @@ body.gn-embed .gh-me { box-shadow: inset 0 0 0 1.5px rgb(242 193 78 / .5); }
 }
 /* Renderers rebuild the board on every state, so upstream's "your turn" fade-in replayed on every move: a visible blink. */
 body.gn-embed .game-status.my-turn { animation: none; }
+
+/* "Bạn" tag after your own name (texas showdown list) */
+.pc-you { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #ffc93c; color: #2a1a00; font-size: .75em; font-weight: 700; vertical-align: middle; }
