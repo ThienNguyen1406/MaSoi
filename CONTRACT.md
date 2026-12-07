@@ -114,6 +114,31 @@ GM (`/api/gm`):
   - `{type:'conflict', roleName}` → affected players; show "Có tranh chấp – hãy Random"
 - Client sends `"ping"` every 30s; DO replies `"pong"` (use `setWebSocketAutoResponse`). Client auto-reconnects with backoff.
 
+## Voice chat (Cloudflare Realtime SFU, audio only)
+
+One global room, max 50 participants (49 players + GM). Coordinated by the `Room` DO (`src/voice.js`); D1 stays the source of truth for who may speak. Off unless `REALTIME_SFU_APP_ID` + secret `REALTIME_SFU_APP_SECRET` are set (then every call returns 503 `VOICE_DISABLED`).
+
+- **Who may join**: GM, assistant GM, and approved players holding an active role in the open/playing session. Identity comes from the cookie only.
+- **Permissions (server-side)**: GM, assistant, alive and revived players publish + listen; dead players listen only. Re-checked on every `{type:'changed'}`; a player who dies has the mic force-closed.
+- **REST** (any logged-in role; body fields other than those listed are ignored). Error bodies carry `{error, code}`:
+  - `GET /api/voice` snapshot `{rev, count, participants[]}`
+  - `POST /api/voice/join` → `{connectionId, epoch, canPublish, canSubscribe, life, ...}`; a new join replaces the old connection (old epoch → 409 `VOICE_STALE_EPOCH`)
+  - `POST /api/voice/publish` `{connectionId, epoch, mid, sdp}` → `{sdp}` (answer)
+  - `POST /api/voice/heartbeat` `{connectionId, epoch, pubConnected, selfMuted}` every ~15 s; silent for 45 s = offline, then dropped
+  - `POST /api/voice/sync` `{connectionId, epoch}` → `{sdp, token, tracks, reset?}`; the server picks which mics to subscribe to
+  - `POST /api/voice/answer` `{connectionId, epoch, token, sdp}`; token is single-use
+  - `POST /api/voice/leave` `{connectionId, epoch}` (idempotent)
+  - Codes: VOICE_DISABLED 503, VOICE_NOT_ALLOWED 403, VOICE_FULL 409, VOICE_NOT_JOINED 409, VOICE_STALE_EPOCH 409, VOICE_LISTEN_ONLY 403, VOICE_ALREADY_PUBLISHING 409, VOICE_BUSY 409, VOICE_STALE_ANSWER 409, VOICE_PUBLISH_FAILED 502, SFU_* 502/503.
+- **Realtime**: `{type:'voice', rev, ev:'joined'|'left'|'updated'|'pub'|'perm', pid, ...}` metadata only. SDP never goes over the WebSocket. On a gap in `rev`, refetch `GET /api/voice`.
+- **D1**: `voice_events` (join/leave audit only).
+- **Seats and room chat** (`src/api/room.js`, any logged-in role; players need an approved membership with an active role, dead players included). Sitting is separate from the mic.
+  - `GET /api/room` → `{me, sessionId, seatCount, seats:[{seat, pid, name, emoji, nick}], chat:[{id, who, name, body, at}]}`. Seat 1 is always the GM and is never stored.
+  - `POST /api/room/sit {seat}` (players, 2..seatCount; moves you if you already sit; 409 `SEAT_TAKEN`), `POST /api/room/stand`.
+  - `POST /api/room/count {count}` GM or assistant GM: 20/30/40/50, never below the highest taken seat (409).
+  - `POST /api/room/chat {text}` ≤300 chars, at most 5 messages per 10 s (429). The last 100 messages per game are kept.
+  - Realtime: `{type:'room', ev:'seats'}` (refetch `GET /api/room`) and `{type:'room', ev:'chat', msg}`.
+  - D1: `sessions.seat_count`, `voice_seats`, `chat_messages` (migration 0012).
+
 ## Google Sheets (`src/sheets.js`, owned by the integrations agent)
 Exports used by the backend: `syncPlayers(env)`, `syncSession(env, sessionId)`, `retryFailed(env)`, `importPlayers(env)` → `{imported, updated}`,
 and `exportCsv(env, type)` → `Response` (in `src/export.js`).

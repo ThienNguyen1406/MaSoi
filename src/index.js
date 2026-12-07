@@ -4,12 +4,14 @@ import { broadcast } from './realtime.js';
 import { autoImport, retryFailed } from './sheets.js';
 import { routes as publicRoutes } from './api/public.js';
 import { routes as playerRoutes } from './api/player.js';
+import { routes as voiceRoutes } from './api/voice.js';
+import { routes as roomRoutes } from './api/room.js';
 import { assistAllowed, routes as gmRoutes } from './api/gm.js';
 
 export { Room } from './room.js';
 
 // Route patterns: ':name' params are always numeric ids.
-const table = [...publicRoutes, ...playerRoutes, ...gmRoutes].map(([method, path, fn]) =>
+const table = [...publicRoutes, ...playerRoutes, ...gmRoutes, ...voiceRoutes, ...roomRoutes].map(([method, path, fn]) =>
   [method, new RegExp('^' + path.replace(/:(\w+)/g, '(?<$1>\\d+)') + '$'), fn]);
 
 async function handleWs(req, env) {
@@ -40,6 +42,7 @@ async function handle(req, env, ctx) {
     if (url.pathname.startsWith('/api/player/') && auth?.r !== 'player') {
       return json({ error: 'Cần đăng nhập người chơi' }, 401);
     }
+    if ((url.pathname.startsWith('/api/voice') || url.pathname.startsWith('/api/room')) && !auth) return json({ error: 'Cần đăng nhập' }, 401);
     let body = {};
     if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
       const raw = await req.text();

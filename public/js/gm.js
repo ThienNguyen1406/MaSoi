@@ -1,4 +1,5 @@
 import { api, connectWs, coalesce, onUnauthorized } from './api.js';
+import { initVoice } from './voice.js';
 import { roleListText } from './rolelist.js';
 import {
   h, toast, openModal, confirmDialog, roleCard, factionChip, play, soundToggle, musicToggle, historyList,
@@ -56,13 +57,15 @@ function renderLogin() {
 
 // who: 'gm' | 'assist'. The assistant GM (quản trò phụ) only gets the Game tab; the server enforces the same limit.
 let role = 'gm';
+const voice = initVoice();
 async function startGm(who = 'gm') {
   role = who;
   document.querySelector('.brand small').textContent = who === 'assist' ? 'Quản trò phụ' : 'Quản trò';
-  document.querySelectorAll('#tabs [data-tab]').forEach((b) => { b.hidden = who === 'assist' && b.dataset.tab !== 'session'; });
+  document.querySelectorAll('#tabs [data-tab]').forEach((b) => { b.hidden = who === 'assist' && !['session', 'room'].includes(b.dataset.tab); });
   $('btn-assist-pw').hidden = who !== 'gm';
   $('gmbar').hidden = false; $('tabs').hidden = false;
   await loadRoles();
+  voice.setAvailable(true);
   switchTab(tab);
   ws ||= connectWs(onMsg, (up) => {
     $('conn').classList.toggle('off', !up);
@@ -71,6 +74,8 @@ async function startGm(who = 'gm') {
 }
 
 function onMsg(m) {
+  voice.onMsg(m);
+  if (m.type === 'voice' || m.type === 'room') return;
   if (m.type === 'request_new') {
     toast(`${m.playerLabel} xin role ${m.roleName}`, 'alert', 8000);
     play('alert');
@@ -109,9 +114,9 @@ $('btn-assist-pw').addEventListener('click', () => {
 $('btn-logout').addEventListener('click', async () => { await api('/logout', { method: 'POST' }).catch(() => {}); location.reload(); });
 $('tabs').addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (t) switchTab(t.dataset.tab); });
 
-const TABS = { session: renderSessionTab, players: renderPlayersTab, roles: renderRolesTab, history: renderHistoryTab, board: renderBoardTab, hall: renderHallTab, howto: renderHowToTab };
+const TABS = { session: renderSessionTab, room: (root) => root.append(voice.el), players: renderPlayersTab, roles: renderRolesTab, history: renderHistoryTab, board: renderBoardTab, hall: renderHallTab, howto: renderHowToTab };
 function switchTab(name) {
-  if (!TABS[name] || (role === 'assist' && name !== 'session')) name = 'session';
+  if (!TABS[name] || (role === 'assist' && !['session', 'room'].includes(name))) name = 'session';
   tab = name; lsSet('ms_gm_tab', name);
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   const root = h('div');

@@ -36,3 +36,5 @@ ROLE_IMAGES_FOLDER = "1pva500Wb0D2O0k5M-SGDy_1lNdHaSl0b"
 SHEET_ID = "1j4qlGdfN_KpGozXMlBDTRvfpQcuXTnqMD4CylQoIYMg"
 # Role card images live in Drive folder 1pva500Wb0D2O0k5M-SGDy_1lNdHaSl0b (files must be "Anyone with the link").
 # Secrets (wrangler secret put / .dev.vars): GM_PASSWORD, AUTH_SECRET, GOOGLE_SA_EMAIL, GOOGLE_SA_KEY
+# Voice chat (Cloudflare Realtime SFU). Off until both are set: REALTIME_SFU_APP_ID (var or secret), secret REALTIME_SFU_APP_SECRET.
+# Optional: VOICE_HEARTBEAT_TIMEOUT_MS (default 45000).

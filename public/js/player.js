@@ -1,4 +1,5 @@
 import { api, connectWs, coalesce, onUnauthorized, setPin } from './api.js';
+import { initVoice } from './voice.js';
 import {
   h, toast, openModal, roleCard, roleArt, cardBack, factionChip, play, soundToggle, musicToggle,
   historyList, reducedMotion, podium, poster, hallOfFame, isHowToHeading, rankList, rankedPlayers, FACTIONS, FACTION_KEYS,
@@ -16,6 +17,17 @@ let hidden = false;   // privacy toggle for the role card
 let ws = null;
 let rv = null;        // reveal overlay controller
 let skipNext = false; // user skipped the reveal before the result arrived
+const voice = initVoice({ onAvailable: (on) => { $('ptabs').hidden = !on; if (!on) showTab('role'); } });
+$('room-tab').append(voice.el);
+// "Role" | "Phòng" tabs, shown once the player holds a role in a live game.
+function showTab(name) {
+  $('ptab-role').setAttribute('aria-selected', String(name === 'role'));
+  $('ptab-room').setAttribute('aria-selected', String(name === 'room'));
+  app.hidden = name === 'room';
+  $('room-tab').hidden = name !== 'room';
+}
+$('ptab-role').addEventListener('click', () => showTab('role'));
+$('ptab-room').addEventListener('click', () => showTab('room'));
 let pendingPin = null; // code typed on the login screen, sent once the game asks for it
 
 // ---------- boot / auth ----------
@@ -38,6 +50,8 @@ function startLoggedIn() {
 }
 
 function onMsg(m) {
+  voice.onMsg(m);
+  if (m.type === 'voice' || m.type === 'room') return; // voice events never change the game state
   if (m.type === 'conflict') toast(`Có từ 2 người cùng xin ${m.roleName}: role này chỉ còn bốc ngẫu nhiên. Hãy bấm Ngẫu nhiên.`, 'warn', 8000);
   refresh();
 }
@@ -335,6 +349,7 @@ function render() {
   const s = state;
   if (!s) return;
   const sess = s.session, m = s.membership;
+  voice.setAvailable(!!(s.assignment && m?.status === 'approved' && sess && sess.status !== 'ended'));
   let view;
   if (!sess) view = ended ? endedView() : notice('Chưa có game', 'Quản trò chưa mở game nào. Trang sẽ tự cập nhật khi game được mở.');
   else if (sess.status === 'draft') view = notice(sess.name, 'Quản trò đang chuẩn bị game. Chờ một chút nhé.');
