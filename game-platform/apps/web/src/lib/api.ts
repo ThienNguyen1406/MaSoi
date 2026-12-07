@@ -99,11 +99,14 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
 const num = (...v: unknown[]) => Number(v.find((x) => x != null));
 
 /** /games may answer an array or {items}; fields may be snake_case. */
+/** Fallback line-up when /games cannot be reached (the server's `enabled` flag is the source of truth). */
+export const LINEUP = ['tienlen', 'monopoly', 'flightchess', 'blackjack', 'exploding-kittens', 'texas', 'domino', 'mahjong-cantonese', 'uno', 'caro'];
+
 export async function fetchGames(): Promise<GameInfo[]> {
   try {
     const data = await api<any>('/games', { noAuthRedirect: true });
     const list: any[] = Array.isArray(data) ? data : (data?.items ?? data?.games ?? []);
-    if (!list.length) return GAME_DEFAULTS;
+    if (!list.length) return GAME_DEFAULTS.filter((g) => LINEUP.includes(g.code));
     return list.map((g) => {
       const d = GAME_DEFAULTS.find((x) => x.code === g.code);
       return {
@@ -115,7 +118,7 @@ export async function fetchGames(): Promise<GameInfo[]> {
       };
     });
   } catch {
-    return GAME_DEFAULTS;
+    return GAME_DEFAULTS.filter((g) => LINEUP.includes(g.code));
   }
 }
 

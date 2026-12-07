@@ -4,7 +4,7 @@ import { GameIcon } from '@/components/GameIcon';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Shell } from '@/components/Shell';
-import { api, ApiError, fetchGamesCached, GAME_DEFAULTS, fmtTime, gameName, type GameInfo, type Me, type Page, type RoomListItem } from '@/lib/api';
+import { api, ApiError, fetchGamesCached, GAME_DEFAULTS, LINEUP, fmtTime, gameName, type GameInfo, type Me, type Page, type RoomListItem } from '@/lib/api';
 import { Modal } from '@/components/Modal';
 import { setMe } from '@/lib/useMe';
 import { prefetchGameView } from '@/games';
@@ -17,12 +17,10 @@ const CATEGORIES: { id: Category; label: string }[] = [
   { id: 'all', label: 'Tất cả' },
   { id: 'board', label: 'Cờ & bàn' },
   { id: 'cards', label: 'Bài & lá' },
-  { id: 'party', label: 'Tiệc vui' },
-  { id: 'puzzle', label: 'Trí tuệ' },
 ];
 
 const CODES: Record<Exclude<Category, 'all'>, Set<string>> = {
-  board: new Set(['caro', 'chess', 'chinesechess', 'checkers', 'connect4', 'reversi', 'go9', 'flightchess', 'ludo', 'oanquan', 'dotsandboxes', 'tictactoe', 'battleship', 'pool']),
+  board: new Set(['caro', 'chess', 'chinesechess', 'checkers', 'connect4', 'reversi', 'go9', 'flightchess', 'monopoly', 'ludo', 'oanquan', 'dotsandboxes', 'tictactoe', 'battleship', 'pool']),
   cards: new Set(['uno', 'tienlen', 'phom', 'maubinh', 'blackjack', 'domino', 'texas', 'bigtwo', 'hearts', 'doudizhu', 'davinci', 'oldmaid', 'paodekuai', 'rummikub', 'sanguo', 'mahjong-cantonese', 'mahjong-sichuan', 'exploding-kittens', 'irokaruta']),
   party: new Set(['werewolf', 'undercover', 'liarsdice', 'liarsbar', 'truthdare', 'numberbomb', 'quizrace', 'baucua', 'gunnywars', 'drawguess']),
   puzzle: new Set(['game2048', 'minesweeper', 'sudoku', 'sheeptile', 'twentyfour', 'monopoly', 'maze', 'parabox', 'snakebattle', 'suikabattle']),
@@ -37,7 +35,7 @@ function warmGameAssets(code: string) {
   prefetchGameNestAssets(code);
 }
 
-const FEATURED = ['tienlen', 'uno', 'chinesechess', 'werewolf'];
+const FEATURED = ['tienlen', 'monopoly', 'flightchess', 'blackjack'];
 const RECENT_KEY = 'gp:recent';
 
 function readRecent(): string[] {
@@ -84,7 +82,7 @@ function HomeInner() {
     void fetchGamesCached().then(setGames);
     setRecent(readRecent());
   }, []);
-  const gameList = games ?? GAME_DEFAULTS;
+  const gameList = games ?? GAME_DEFAULTS.filter((g) => LINEUP.includes(g.code));
 
   const loadRooms = useCallback(async () => {
     setRoomsErr('');
@@ -215,7 +213,7 @@ function HomeInner() {
         <div className="hero-copy">
           <div className="eyebrow"><span className="eyebrow-mark"><DMark /></span> Sảnh chơi của Làng Béo</div>
           <h1>Một bàn vui.<br /><span>Muôn cuộc chơi.</span></h1>
-          <p>Gọi hội bạn vào bàn — từ một ván bài nhanh đến cả đêm Ma Sói. Chọn trò, tạo phòng, gửi mã là chơi được ngay.</p>
+          <p>Gọi hội bạn vào bàn — từ một ván bài nhanh đến cả đêm cờ tỷ phú. Chọn trò, tạo phòng, gửi mã là chơi được ngay.</p>
           <div className="hero-actions">
             <Link className="btn btn-primary hero-cta" href="#games">Chọn trò chơi <span aria-hidden>↓</span></Link>
             <span className="hero-note"><span className="live-indicator" /> {gameList.length} trò chơi · chơi cùng bạn bè</span>
