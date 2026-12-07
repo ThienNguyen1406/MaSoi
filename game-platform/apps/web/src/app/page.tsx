@@ -12,30 +12,11 @@ import { prefetchGameNestAssets } from '@/lib/gamenest-prefetch';
 import { DMark } from '@/components/DMark';
 import './home.css';
 
-type Category = 'all' | 'board' | 'cards' | 'party' | 'puzzle';
-const CATEGORIES: { id: Category; label: string }[] = [
-  { id: 'all', label: 'Tất cả' },
-  { id: 'board', label: 'Cờ & bàn' },
-  { id: 'cards', label: 'Bài & lá' },
-];
-
-const CODES: Record<Exclude<Category, 'all'>, Set<string>> = {
-  board: new Set(['caro', 'chess', 'chinesechess', 'checkers', 'connect4', 'reversi', 'go9', 'flightchess', 'monopoly', 'ludo', 'oanquan', 'dotsandboxes', 'tictactoe', 'battleship', 'pool']),
-  cards: new Set(['uno', 'tienlen', 'phom', 'maubinh', 'blackjack', 'domino', 'texas', 'bigtwo', 'hearts', 'doudizhu', 'davinci', 'oldmaid', 'paodekuai', 'rummikub', 'sanguo', 'mahjong-cantonese', 'mahjong-sichuan', 'exploding-kittens', 'irokaruta']),
-  party: new Set(['werewolf', 'undercover', 'liarsdice', 'liarsbar', 'truthdare', 'numberbomb', 'quizrace', 'baucua', 'gunnywars', 'drawguess']),
-  puzzle: new Set(['game2048', 'minesweeper', 'sudoku', 'sheeptile', 'twentyfour', 'monopoly', 'maze', 'parabox', 'snakebattle', 'suikabattle']),
-};
-
-function categoryOf(code: string): Exclude<Category, 'all'> {
-  return (Object.keys(CODES) as Exclude<Category, 'all'>[]).find((category) => CODES[category].has(code)) ?? 'party';
-}
-
 function warmGameAssets(code: string) {
   prefetchGameView(code);
   prefetchGameNestAssets(code);
 }
 
-const FEATURED = ['tienlen', 'monopoly', 'flightchess', 'blackjack'];
 const RECENT_KEY = 'gp:recent';
 
 function readRecent(): string[] {
@@ -54,10 +35,6 @@ function pushRecent(code: string) {
   } catch { /* storage blocked: recents are optional */ }
 }
 
-const CATEGORY_NAME: Record<Exclude<Category, 'all'>, string> = {
-  board: 'Cờ & bàn', cards: 'Bài & lá', party: 'Tiệc vui', puzzle: 'Trí tuệ',
-};
-
 export default function Home() {
   return <Shell><HomeInner /></Shell>;
 }
@@ -66,8 +43,6 @@ function HomeInner() {
   const router = useRouter();
   const [games, setGames] = useState<GameInfo[] | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
-  const [category, setCategory] = useState<Category>('all');
-  const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('');
   const [rooms, setRooms] = useState<RoomListItem[] | null>(null);
   const [roomsErr, setRoomsErr] = useState('');
@@ -82,7 +57,9 @@ function HomeInner() {
     void fetchGamesCached().then(setGames);
     setRecent(readRecent());
   }, []);
-  const gameList = games ?? GAME_DEFAULTS.filter((g) => LINEUP.includes(g.code));
+  // Vote order; anything an admin re-enables goes last.
+  const rank = (code: string) => (LINEUP.indexOf(code) + 1) || LINEUP.length + 1;
+  const gameList = [...(games ?? GAME_DEFAULTS.filter((g) => LINEUP.includes(g.code)))].sort((a, b) => rank(a.code) - rank(b.code));
 
   const loadRooms = useCallback(async () => {
     setRoomsErr('');
@@ -102,22 +79,11 @@ function HomeInner() {
     return () => clearInterval(timer);
   }, [loadRooms]);
 
-  const visibleGames = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!games) return [];
-    return games.filter((game) => {
-      if (category !== 'all' && !CODES[category].has(game.code)) return false;
-      if (!q) return true;
-      return game.name.toLowerCase().includes(q) || game.code.toLowerCase().includes(q) || (game.description ?? '').toLowerCase().includes(q);
-    });
-  }, [games, category, search]);
-
   const tablesByGame = useMemo(() => {
     const counts = new Map<string, number>();
     for (const room of rooms ?? []) counts.set(room.gameCode, (counts.get(room.gameCode) ?? 0) + 1);
     return counts;
   }, [rooms]);
-  const featured = useMemo(() => (games ?? []).filter((g) => FEATURED.includes(g.code)), [games]);
   const recentGames = useMemo(() => recent.map((c) => games?.find((g) => g.code === c)).filter((g): g is GameInfo => Boolean(g)), [recent, games]);
 
   async function quickPlay(gameCode: string) {
@@ -172,16 +138,13 @@ function HomeInner() {
     }
   }
 
-  function renderCard(game: GameInfo, featuredCard = false) {
-    const kind = categoryOf(game.code);
+  function renderCard(game: GameInfo) {
     const tables = tablesByGame.get(game.code) ?? 0;
     return (
-      <article key={game.code} className={'hub-game-card hub-game-' + kind + (featuredCard ? ' hub-game-featured' : '')} onMouseEnter={() => warmGameAssets(game.code)} onFocusCapture={() => warmGameAssets(game.code)}>
+      <article key={game.code} data-code={game.code} className="hub-game-card" onMouseEnter={() => warmGameAssets(game.code)} onFocusCapture={() => warmGameAssets(game.code)}>
         <div className="hub-game-art">
-          <span className="hub-game-category">{CATEGORY_NAME[kind]}</span>
           {tables > 0 && <span className="hub-game-tables"><span className="live-indicator" /> Đang có {tables} bàn</span>}
           <GameIcon code={game.code} />
-          <span className="hub-game-spark" aria-hidden="true">✦</span>
         </div>
         <div className="hub-game-copy">
           <h3>{game.name}</h3>
@@ -209,41 +172,13 @@ function HomeInner() {
 
   return (
     <div className="home">
-      <section className="home-hero">
-        <div className="hero-copy">
-          <div className="eyebrow"><span className="eyebrow-mark"><DMark /></span> Sảnh chơi của Làng Béo</div>
-          <h1>Một bàn vui.<br /><span>Muôn cuộc chơi.</span></h1>
-          <p>Gọi hội bạn vào bàn — từ một ván bài nhanh đến cả đêm cờ tỷ phú. Chọn trò, tạo phòng, gửi mã là chơi được ngay.</p>
-          <div className="hero-actions">
-            <Link className="btn btn-primary hero-cta" href="#games">Chọn trò chơi <span aria-hidden>↓</span></Link>
-            <span className="hero-note"><span className="live-indicator" /> {gameList.length} trò chơi · chơi cùng bạn bè</span>
-          </div>
-        </div>
-
-        <div className="hero-table" aria-hidden="true">
-          <span className="hero-orbit hero-orbit-outer" />
-          <span className="hero-orbit hero-orbit-inner" />
-          <span className="hero-star">✦</span>
-          <span className="hero-table-label">BÀN CHƠI<br />MỞ CỬA</span>
-          <span className="hero-table-caption">KẾT NỐI BẠN BÈ · CHIA SẺ NIỀM VUI</span>
-        </div>
-      </section>
-
-      <section className="join-panel" aria-labelledby="join-heading">
-        <div className="join-copy">
-          <span className="join-icon" aria-hidden="true">↗</span>
-          <div>
-            <h2 id="join-heading">Bạn đã có mã phòng?</h2>
-            <p>Nhập mã bạn bè gửi để vào bàn chơi ngay.</p>
-          </div>
-        </div>
-        <form className="join-form" onSubmit={join}>
-          <label className="sr-only" htmlFor="room-code">Mã phòng</label>
-          <input id="room-code" placeholder="Nhập mã phòng" value={code} onChange={(e) => setCode(e.target.value)} maxLength={12} className="code-input" />
-          <button className="btn btn-primary" type="submit">Vào phòng <span aria-hidden>→</span></button>
-        </form>
-        {joinErr && <p className="error join-error" role="alert">{joinErr}</p>}
-      </section>
+      <h1 className="lobby-title">Tối nay chơi gì?</h1>
+      <form className="join-form" onSubmit={join}>
+        <label className="sr-only" htmlFor="room-code">Mã phòng</label>
+        <input id="room-code" placeholder="Nhập mã phòng bạn gửi" value={code} onChange={(e) => setCode(e.target.value)} maxLength={12} className="code-input" />
+        <button className="btn btn-primary" type="submit">Vào bàn</button>
+      </form>
+      {joinErr && <p className="error join-error" role="alert">{joinErr}</p>}
 
       {recentGames.length > 0 && (
         <section className="home-strip" aria-labelledby="recent-heading">
@@ -261,49 +196,12 @@ function HomeInner() {
         </section>
       )}
 
-      {(games === null || featured.length > 0) && (
-        <section className="home-strip" aria-labelledby="featured-heading">
-          <h2 id="featured-heading" className="home-strip-title">Nổi bật</h2>
-          <div className="hub-games-grid featured-grid">
-            {games === null ? Array.from({ length: 4 }, (_, i) => <SkeletonCard key={i} />) : featured.map((g) => renderCard(g, true))}
-          </div>
-        </section>
-      )}
-
-      <section className="games-section" id="games">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">CHỌN BÀN, GỌI BẠN</span>
-            <h2>Hôm nay chơi gì?</h2>
-          </div>
-          <span className="section-count">{gameList.length} trò chơi</span>
-        </div>
-
-        <div className="game-toolbar">
-          <div className="game-filters" role="group" aria-label="Lọc thể loại trò chơi">
-            {CATEGORIES.map((item) => (
-              <button key={item.id} type="button" aria-pressed={category === item.id} className={'game-filter' + (category === item.id ? ' active' : '')} onClick={() => setCategory(item.id)}>
-                {item.label}
-                {item.id === 'all' && <span>{gameList.length}</span>}
-              </button>
-            ))}
-          </div>
-          <input
-            type="search"
-            className="game-search"
-            placeholder="🔍 Tìm trò chơi…"
-            aria-label="Tìm trò chơi"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-
+      <section className="games-section" id="games" aria-label="Chọn trò chơi">
         <div className="hub-games-grid" aria-busy={games === null}>
           {games === null
             ? Array.from({ length: 8 }, (_, i) => <SkeletonCard key={i} />)
-            : visibleGames.map((game) => renderCard(game))}
+            : gameList.map((game) => renderCard(game))}
         </div>
-        {games && visibleGames.length === 0 && <p className="muted rooms-message">Không tìm thấy trò chơi phù hợp.</p>}
       </section>
 
       <section className="rooms-section" aria-labelledby="rooms-heading">

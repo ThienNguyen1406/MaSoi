@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bản mẫu: Chiếu Làng Béo</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--cham:#16203f;--cham2:#232f57;--coi:#d9b66f;--coi2:#c49c52;--do:#a8231f;--chuoi:#1f5c43;--nghe:#f2ac2c;--giay:#fbf5e6;--muc:#201a12}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.5 'Be Vietnam Pro',system-ui,sans-serif;background:#0d1328;color:var(--giay);display:flex;flex-wrap:wrap;gap:32px;justify-content:center;padding:16px}
+h1,h2,h3,.disp{font-family:'Baloo 2',system-ui,sans-serif;line-height:1.15}
+button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--nghe);outline-offset:2px}
+.phone{width:390px;max-width:100%;height:780px;border-radius:28px;overflow:hidden;background:var(--cham);box-shadow:0 30px 70px #0009;display:flex;flex-direction:column;position:relative}
+/* woven sedge mat: crossed fibres + the two dyed bands of a chiếu hoa */
+.mat{background:
+  repeating-linear-gradient(90deg,#0000 0 3px,#7a571f30 3px 4px),
+  repeating-linear-gradient(0deg,#fff2 0 2px,#7a571f26 2px 5px),
+  var(--coi)}
+.band{height:12px;background:repeating-linear-gradient(90deg,var(--do) 0 14px,var(--nghe) 14px 18px,var(--chuoi) 18px 32px,var(--nghe) 32px 36px)}
+
+/* lobby */
+.scroll{overflow-y:auto;flex:1}
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px 18px 12px}
+.top h1{font-size:25px;font-weight:800}
+.coins{background:var(--cham2);border-radius:99px;padding:6px 6px 6px 12px;font-weight:700;display:flex;gap:8px;align-items:center}
+.coins b{background:var(--nghe);color:var(--muc);border-radius:99px;padding:2px 10px;font-size:13px}
+.join{display:flex;margin:0 18px 18px;background:var(--giay);border-radius:14px;padding:5px}
+.join input{flex:1;min-width:0;border:0;background:none;padding:8px 10px;font:700 18px 'Baloo 2';color:var(--muc);letter-spacing:.15em}
+.join input::placeholder{letter-spacing:0;font:400 14px 'Be Vietnam Pro';color:#7b705c}
+.primary{background:var(--do);color:#fff;border-radius:11px;padding:11px 18px;font-weight:700;box-shadow:0 3px 0 #6d120f}
+.primary:active{transform:translateY(2px);box-shadow:0 1px 0 #6d120f}
+.primary:disabled{opacity:.45;cursor:default}
+.waiting{margin:0 18px 18px;background:var(--cham2);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px}
+.waiting div{flex:1}.waiting small{display:block;opacity:.75}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:800 17px 'Baloo 2';background:var(--chuoi);border:2px solid var(--giay);flex:none}
+.shelf{padding:16px 14px 22px;color:var(--muc)}
+.shelf h2{font-size:20px;margin:2px 4px 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.game{background:var(--giay);border-radius:18px;text-align:left;padding:10px;box-shadow:0 6px 0 #6b4d1c55,0 10px 18px #4a330f55;transition:transform .12s}
+.game:active{transform:translateY(3px)}
+.game.wide{grid-column:1/-1;display:flex;gap:14px;align-items:center}
+.art{height:88px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:42px;color:#fff;background:var(--c);box-shadow:inset 0 -18px 24px #0004}
+.wide .art{width:150px;height:104px;flex:none}
+.game h3{font-size:18px;margin-top:8px}.wide h3{font-size:24px;margin:0}
+.game p{font-size:12.5px;color:#6a5f4a}
+.mini{width:34px;height:50px;border-radius:5px;background:var(--giay);color:var(--do);display:grid;place-items:center;font:800 18px 'Baloo 2';box-shadow:0 3px 8px #0007;margin:0 -6px;transform:rotate(var(--r))}
+.tile{width:30px;height:58px;border-radius:6px;background:var(--giay);color:var(--muc);display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;font-size:12px;line-height:1;box-shadow:0 3px 8px #0007;margin:0 3px;transform:rotate(var(--r))}
+
+/* table */
+.bar{display:flex;justify-content:space-between;align-items:center;padding:14px 16px}
+.bar h2{font-size:19px}.bar button{background:var(--cham2);border-radius:10px;padding:7px 12px}
+.table{flex:1;position:relative;color:var(--muc);margin:0 8px;border-radius:20px;overflow:hidden;box-shadow:inset 0 0 70px #5a3d0f88}
+.seat{position:absolute;text-align:center;font-size:12.5px;font-weight:700}
+.seat .av{margin:0 auto 3px;color:#fff;width:48px;height:48px}
+.seat span{background:var(--giay);border-radius:99px;padding:1px 9px;display:inline-block}
+.seat.turn .av{border-color:#0000;background:linear-gradient(var(--chuoi),var(--chuoi)) padding-box,conic-gradient(var(--do) var(--t),#fff8 0) border-box;border-width:5px}
+.s1{top:22px;left:50%;translate:-50%}.s2{top:40%;left:10px}.s3{top:40%;right:10px}
+.pile{position:absolute;top:44%;left:50%;translate:-50% -50%;display:flex;padding-left:14px}
+.note{position:absolute;top:60%;width:100%;text-align:center;font-weight:700;padding:0 20px}
+.card{width:52px;height:76px;border-radius:7px;background:var(--giay);box-shadow:0 2px 7px #0006;display:flex;flex-direction:column;align-items:flex-start;padding:3px 5px;font:800 19px/1 'Baloo 2';color:var(--muc);flex:none;margin-left:-14px;transform-origin:50% 130%}
+.card i{font-style:normal;font-size:17px}.card.red{color:var(--do)}
+.hand{display:flex;justify-content:center;padding:26px 0 12px 14px;background:var(--cham)}
+.hand .card{margin-left:-24px;transform:rotate(var(--r)) translateY(var(--y));transition:transform .14s;animation:deal .35s backwards;animation-delay:var(--d)}
+.hand .card[aria-pressed=true]{transform:rotate(var(--r)) translateY(calc(var(--y) - 20px));box-shadow:0 0 0 3px var(--nghe),0 8px 14px #0008}
+@keyframes deal{from{opacity:0;transform:translateY(-220px) rotate(0)}}
+.acts{display:flex;gap:10px;padding:0 14px 18px}
+.acts button{flex:1;padding:14px;font-size:17px}
+.acts .pass{flex:.6;background:var(--cham2);border-radius:11px}
+.pile .card{animation:drop .25s}
+@keyframes drop{from{transform:translateY(190px) scale(1.15)}}
+@media(max-width:430px){body{padding:0;gap:0}.phone{border-radius:0;height:100dvh}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- v2: young and deep. Candy colours, chunky 3D edges, a tilted table ---- */
+:root{--cham:#3b2bc4;--cham2:#5646e0;--do:#ff4f72;--chuoi:#14b98a;--nghe:#ffc93c;--giay:#fff;--muc:#1e1650}
+body{background:#140d47}
+.phone{background:radial-gradient(120% 60% at 50% 0,#8b5cff 0,#4a35d8 45%,#241a86 100%)}
+.band{display:none}
+.mat{background:none}
+.top h1{font-size:27px;text-shadow:0 3px 0 #1e165099}
+.coins{background:#1e165066;box-shadow:inset 0 2px 6px #0005}
+.coins b{box-shadow:0 3px 0 #c4880c}
+.join{box-shadow:0 5px 0 #c9c2f5,0 14px 24px #0005;border-radius:20px}
+.primary{background:linear-gradient(#ff7a92,#ff4067);border-radius:15px;box-shadow:inset 0 2px 0 #fff6,0 5px 0 #b81c44,0 10px 18px #ff406766}
+.primary:active{box-shadow:inset 0 2px 0 #fff6,0 2px 0 #b81c44}
+.waiting{background:linear-gradient(135deg,#25d6c4,#1596d6);border-radius:22px;box-shadow:inset 0 2px 0 #fff5,0 6px 0 #0d6797}
+.av{background:linear-gradient(145deg,#ffc93c,#ff7a45);box-shadow:inset 0 -4px 6px #0003,0 4px 8px #0005}
+.shelf{color:#fff;padding-top:4px}
+.shelf h2{font-size:23px}
+.game{background:var(--c);color:#fff;border-radius:24px;border:0;overflow:hidden;box-shadow:inset 0 2px 0 #fff7,0 7px 0 var(--edge),0 16px 22px #0006}
+.game:active{transform:translateY(5px);box-shadow:inset 0 2px 0 #fff7,0 2px 0 var(--edge)}
+.game p{color:#fffc}
+.art{background:radial-gradient(circle at 30% 20%,#fff6,#fff0 60%),#ffffff1f;border-radius:16px;box-shadow:inset 0 3px 10px #0002;font-size:48px;filter:drop-shadow(0 6px 4px #0004)}
+.mini{color:#e0245c;border-radius:8px}
+.game h3{text-shadow:0 2px 0 #0003}
+
+.bar button,.acts .pass{background:#ffffff26;border-radius:14px;box-shadow:inset 0 2px 0 #fff4,0 4px 0 #1e165088}
+.table{margin:6px 10px 0;overflow:visible;box-shadow:none;perspective:700px}
+.table::before{content:"";position:absolute;inset:34px 22px 34px;border-radius:46% / 30%;transform:rotateX(22deg);
+  background:radial-gradient(ellipse at 50% 35%,#4cf0c0,#12b58c 55%,#08856f);
+  border:12px solid #ffc93c;box-shadow:inset 0 10px 30px #0006,0 12px 0 #c4880c,0 14px 0 #9c6a05,0 34px 40px #0008}
+.table>*{z-index:1}
+.seat span{color:var(--muc);box-shadow:0 3px 0 #c9c2f5}
+.s1{top:2px}.s2{left:0}.s3{right:0}
+.note{color:#fff;text-shadow:0 2px 4px #0008}
+.card{border-radius:10px;box-shadow:0 3px 0 #c9c2f5,0 8px 12px #0006}
+.card.red{color:#e0245c}
+.hand{background:none}
+.hand .card{width:56px;height:84px}
+.hand .card[aria-pressed=true]{box-shadow:0 0 0 3px #ffc93c,0 14px 20px #0008}
+</style>
+</head>
+<body>
+
+<main class="phone" aria-label="Sảnh">
+  <div class="top"><h1>Chiếu Làng Béo</h1><button class="coins" aria-label="Ví: 1.240 xu, chưa điểm danh">1.240 xu <b>Điểm danh</b></button></div>
+  <div class="join"><input maxlength="6" placeholder="Nhập mã phòng bạn gửi" aria-label="Mã phòng"><button class="primary">Vào bàn</button></div>
+  <div class="scroll">
+    <div class="waiting"><span class="av">H</span><div><b>Hùng đang chờ ở bàn Tiến lên</b><small>Còn 2 chỗ</small></div><button class="primary">Ngồi vào</button></div>
+    <div class="band"></div>
+    <section class="shelf mat">
+      <h2>Chơi gì tối nay?</h2>
+      <div class="grid" id="grid"></div>
+    </section>
+  </div>
+</main>
+
+<main class="phone" aria-label="Bàn Tiến lên">
+  <div class="bar"><button>Rời bàn</button><h2>Tiến lên, bàn K7QF2M</h2><button>Chat</button></div>
+  <div class="band"></div>
+  <div class="table mat">
+    <div class="seat s1"><div class="av">H</div><span>Hùng, 9 lá</span></div>
+    <div class="seat s2"><div class="av">L</div><span>Lan, 6 lá</span></div>
+    <div class="seat s3"><div class="av">T</div><span>Tú, 11 lá</span></div>
+    <div class="pile" id="pile" aria-label="Bài trên bàn"></div>
+    <p class="note" id="note" role="status">Lan đánh đôi 8. Đến lượt bạn.</p>
+    <div class="seat turn" style="bottom:10px;left:12px;--t:70%" aria-label="Lượt của bạn, còn 21 giây"><div class="av">B</div><span>21 giây</span></div>
+  </div>
+  <div class="band"></div>
+  <div class="hand" id="hand" role="group" aria-label="Bài của bạn"></div>
+  <div class="acts"><button class="pass">Bỏ lượt</button><button class="primary" id="play" disabled>Chọn bài để đánh</button></div>
+</main>
+
+<script>
+const games=[
+ ['Tiến lên','2 đến 4 người','#8f1d1a','cards'],['Cờ tỷ phú','2 đến 6 người','#1f5c43','🏠'],['Cá ngựa','2 đến 4 người','#c96a12','🎲'],
+ ['Xì dách','2 đến 8 người','#16203f','cards2'],['Mèo nổ','2 đến 6 người','#5b2a57','💣'],['Poker','2 đến 8 người','#14463a','♠'],
+ ['Domino','2 đến 4 người','#3b3327','dom'],['Mạt chược','2 đến 4 người','#0f5a52','中'],['UNO','2 đến 4 người','#b3261e','UNO'],['Caro','2 người','#2c4a8a','✕○']];
+const mini=a=>a.map((t,i)=>`<span class="mini" style="--r:${(i-(a.length-1)/2)*9}deg">${t}</span>`).join('');
+const art={cards:mini(['3♠','4♥','5♦','2♥']),cards2:mini(['A♠','K♥']),dom:'<span class="tile" style="--r:-12deg">●●<br>—<br>●</span><span class="tile" style="--r:10deg">●<br>—<br>●●</span>'};
+const candy=[['#ff5d73','#bd2745'],['#17c08f','#0a8061'],['#ff9f1c','#bd6a00'],['#4d7cff','#2447bd'],['#b45cff','#7826bd'],['#00b4d8','#007892'],['#6c63a8','#443d75'],['#0fb5a5','#08776c'],['#ff4d4d','#b51f1f'],['#3d9bff','#1c62b3']];
+grid.innerHTML=games.map(([n,p,c,a],i)=>`<button class="game${i?'':' wide'}" style="--c:${candy[i][0]};--edge:${candy[i][1]}"><div class="art" aria-hidden="true">${art[a]||a}</div><div><h3>${n}</h3><p>${p}</p></div></button>`).join('');
+
+const face=([r,s])=>`<b>${r}</b><i>${s}</i>`, red=c=>'♥♦'.includes(c[1])?' red':'';
+let cards=[['3','♣'],['4','♦'],['5','♠'],['7','♥'],['9','♠'],['9','♦'],['10','♣'],['J','♥'],['Q','♠'],['K','♦'],['A','♣'],['2','♥']];
+const name=c=>c[0]+c[1];
+function show(el,list){el.innerHTML=list.map(c=>`<span class="card${red(c)}">${face(c)}</span>`).join('')}
+show(pile,[['8','♠'],['8','♥']]);
+function draw(){
+  const mid=(cards.length-1)/2;
+  hand.innerHTML=cards.map((c,i)=>`<button class="card${red(c)}" aria-pressed="false" aria-label="${name(c)}" style="--r:${(i-mid)*2.6}deg;--y:${((i-mid)/mid||0)**2*14}px;--d:${i*40}ms">${face(c)}</button>`).join('');
+}
+draw();
+const picked=()=>[...hand.children].map((b,i)=>b.ariaPressed==='true'?cards[i]:null).filter(Boolean);
+hand.onclick=e=>{const b=e.target.closest('button');if(!b)return;b.ariaPressed=b.ariaPressed!=='true';const n=picked().length;play.disabled=!n;play.textContent=n?`Đánh ${n} lá`:'Chọn bài để đánh'};
+play.onclick=()=>{const p=picked();show(pile,p);cards=cards.filter(c=>!p.includes(c));draw();note.textContent=`Bạn đánh ${p.map(name).join(' ')}`;play.disabled=true;play.textContent='Chờ Hùng đánh'};
+</script>
+</body>
+</html>
