@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { refreshMe, setMe, useMe } from '@/lib/useMe';
@@ -10,6 +11,8 @@ import { DMark } from '@/components/DMark';
 
 export function Header() {
   const me = useMe();
+  const path = usePathname();
+  const here = (p: string) => (path?.startsWith(p) ? 'page' : undefined);
   const [upgrade, setUpgrade] = useState(false);
 
   async function logout() {
@@ -25,9 +28,9 @@ export function Header() {
         <span className="brand-copy">Cổng Game Làng Béo<small>CHƠI CÙNG HỘI BẠN</small></span>
       </Link>
       <nav className="nav">
-        <Link href="/history/">Lịch sử</Link>
-        <Link href="/leaderboard/">Xếp hạng</Link>
-        {me?.role === 'ADMIN' && <Link href="/admin/">Quản trị</Link>}
+        <Link href="/history/" aria-current={here('/history')}>Lịch sử</Link>
+        <Link href="/leaderboard/" aria-current={here('/leaderboard')}>Xếp hạng</Link>
+        {me?.role === 'ADMIN' && <Link href="/admin/" aria-current={here('/admin')}>Quản trị</Link>}
         <a href="https://langbeo.click/">Làng Béo</a>
       </nav>
       <div className="user">

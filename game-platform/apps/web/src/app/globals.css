@@ -73,6 +73,24 @@ a.user-name:hover { color: var(--gold-hi); }
 .main { max-width: 1180px; margin: 0 auto; padding: 28px 24px 56px; }
 .main-wide { max-width: 1360px; }
 
+.nav a[aria-current='page'] { color: var(--gold-hi); background: rgb(197 161 91 / .1); }
+/* Desktop: header becomes a left sidebar. Short landscape screens keep the top bar (the room hides it there). */
+@media (min-width: 1024px) and (min-height: 541px) {
+  .shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100dvh; }
+  .shell > .header {
+    flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 26px; padding: 22px 14px 18px;
+    height: 100dvh; overflow-y: auto; border-bottom: 0; border-right: 1px solid rgb(197 161 91 / .16); box-shadow: 8px 0 28px rgb(0 0 0 / .14);
+  }
+  .shell .brand { padding: 0 6px; white-space: normal; }
+  .shell .nav { flex-direction: column; align-items: stretch; gap: 3px; }
+  .shell .nav a { border-left: 3px solid transparent; border-radius: 0 9px 9px 0; }
+  .shell .nav a[aria-current='page'] { border-left-color: var(--gold); }
+  .shell .user { margin: auto 0 0; flex-direction: column; align-items: stretch; padding-top: 16px; border-top: 1px solid rgb(197 161 91 / .14); }
+  .shell .user-name { padding: 0 6px; overflow-wrap: anywhere; }
+  .shell .main { width: 100%; }
+  .shell .admin-sidebar { top: 24px; }
+}
+
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-weight: 600;
   min-height: 42px; padding: 8px 15px; border-radius: 9px; border: 1px solid var(--border-strong); background: linear-gradient(160deg, var(--surface-3), var(--surface-2));

@@ -1,6 +1,7 @@
 /* Room page (src/app/room/page.tsx). Scoped under .room so it never touches other pages. */
 .room { --room-top: 72px; }
 @media (max-width: 760px) { .room { --room-top: 108px; } }
+@media (min-width: 1024px) and (min-height: 541px) { .room { --room-top: 0px; } } /* header is the left sidebar */
 @media (max-height: 540px) and (orientation: landscape) { .room { --room-top: 0px; } }
 
 /* Tap targets >= 44px */

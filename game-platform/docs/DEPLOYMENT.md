@@ -99,9 +99,20 @@ Track:
 
 ## 9. Backup and recovery
 
-- Establish D1 export/backup schedule.
-- Test restore into separate database.
-- Define RPO/RTO.
+Run these from `game-platform/` (the `-c` paths are relative to it). Two layers, both tested 2026-12-07 (export of prod imported into a throwaway local D1, row counts matched):
+
+1. **D1 Time Travel** (automatic, no setup): point-in-time restore of `game_platform` for the last 7 days on Workers Free, 30 days on Workers Paid. Use it for bad migrations or accidental deletes. A restore overwrites the live database in place, so export first.
+   ```
+   npx wrangler d1 time-travel info game_platform -c apps/server/wrangler.jsonc                      # current bookmark
+   npx wrangler d1 time-travel restore game_platform --timestamp=2026-12-07T08:00:00Z -c apps/server/wrangler.jsonc
+   ```
+2. **SQL export** before every risky change (migration, bulk admin edit) and about once a week, kept outside Cloudflare. `backups/` is gitignored: the file holds password hashes and emails, never commit or share it.
+   ```
+   npx wrangler d1 export game_platform --remote --output backups/game_platform-2026-12-07.sql -c apps/server/wrangler.jsonc
+   ```
+   Test a restore without touching prod (from `apps/server/`): `npx wrangler d1 execute game_platform --local --persist-to <empty dir> --file <backup.sql> -y`, then compare `SELECT COUNT(*)` on users and matches with `--remote`.
+
+- RPO: one week for an export alone, minutes with Time Travel. RTO: under 15 minutes (one restore command, then redeploy is not needed).
 - DO active state must be recoverable from its storage; D1 backup alone does not restore live matches.
 - Decide whether unfinished matches resume, pause or forfeit after unrecoverable corruption.
 
