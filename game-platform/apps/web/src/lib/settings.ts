@@ -53,6 +53,6 @@ export function describeSettings(game: string, s: Settings): [string, string][] 
 const REASONS: Record<string, string> = {
   five_in_row: '5 quân liên tiếp', board_full: 'Hết chỗ trên bàn', resign: 'Đầu hàng', timeout: 'Hết giờ', left: 'Đối thủ rời ván', opponent_left: 'Đối thủ rời ván',
   forfeit: 'Đối thủ rời ván', checkmate: 'Chiếu hết', stalemate: 'Hết nước đi (pat)', insufficient_material: 'Không đủ quân chiếu hết',
-  threefold_repetition: 'Lặp lại 3 lần', fifty_move_rule: 'Luật 50 nước', agreed_draw: 'Hai bên đồng ý hòa', game_end: 'Hết ván', finished: 'Hết bài trước', instant_win: 'Tới trắng', quan_gone: 'Hết quan, thu dân', no_stones: 'Hết sỏi để rải', last_standing: 'Người cuối còn lại', blocked: 'Bàn bị khóa, so điểm quân',
+  threefold_repetition: 'Lặp lại 3 lần', fifty_move_rule: 'Luật 50 nước', agreed_draw: 'Hai bên đồng ý hòa', game_end: 'Hết ván', finished: 'Hết bài trước', instant_win: 'Tới trắng', quan_gone: 'Hết quan, thu dân', no_stones: 'Hết sỏi để rải', last_standing: 'Người cuối còn lại', blocked: 'Bàn bị khóa, so điểm quân', round_limit: 'Hết số vòng, giàu nhất thắng',
 };
 export const reasonText = (reason: string): string => REASONS[reason] ?? reason;

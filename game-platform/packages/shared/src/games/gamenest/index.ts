@@ -24,7 +24,6 @@ import { gn_drawguess } from './games/drawguess';
 import { gn_exploding_kittens } from './games/exploding-kittens';
 import { gn_mahjong_cantonese } from './games/mahjong-cantonese';
 import { gn_mahjong_sichuan } from './games/mahjong-sichuan';
-import { gn_monopoly } from './games/monopoly';
 import { gn_oldmaid } from './games/oldmaid';
 import { gn_paodekuai } from './games/paodekuai';
 import { gn_pool } from './games/pool';
@@ -62,7 +61,6 @@ export const GAMENEST_GAMES: Record<string, GameEngine> = {
   'exploding-kittens': gn_exploding_kittens,
   'mahjong-cantonese': gn_mahjong_cantonese,
   'mahjong-sichuan': gn_mahjong_sichuan,
-  monopoly: gn_monopoly,
   oldmaid: gn_oldmaid,
   paodekuai: gn_paodekuai,
   pool: gn_pool,

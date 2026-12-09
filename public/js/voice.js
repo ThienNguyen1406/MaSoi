@@ -1,7 +1,7 @@
 // Voice chat client. Two RTCPeerConnections: one only sends my mic, one only receives everyone else.
 // All permissions are decided by the server; this file only follows what the server says (canPublish, tracks to hear).
 import { api, coalesce } from './api.js';
-import { h, toast } from './ui.js';
+import { h, openModal, toast } from './ui.js';
 import { retryable } from './voicelist.js';
 import { initRoom } from './room.js';
 
@@ -56,9 +56,14 @@ export function initVoice({ onAvailable } = {}) {
     if (joined || busy) return;
     busy = true; paint();
     try {
+      // Mic permission is required to enter: ask before joining, so the browser prompt comes from this click.
+      micTrack ||= await askMic();
+      if (!micTrack) return;
+      micTrack.enabled = !selfMuted;
       const r = await api('/voice/join', { method: 'POST' }); // toasts the Vietnamese reason on refusal
       conn = { connectionId: r.connectionId, epoch: r.epoch };
       perms = r; joined = true;
+      if (!perms.canPublish) { micTrack.stop(); micTrack = null; } // listen-only for now: release the mic (re-asked silently if allowed later)
       beat = setInterval(heartbeat, BEAT_MS);
       speakTimer = setInterval(detectSpeaking, 500);
       await ensureMic();
@@ -88,11 +93,40 @@ export function initVoice({ onAvailable } = {}) {
     return false;
   }
 
+  // ---------- microphone permission ----------
+  const MIC = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } };
+  async function askMic() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      micHelp('Trình duyệt này không dùng được micro (hoặc trang không mở bằng https). Hãy mở bằng Chrome hoặc Safari bản mới.');
+      return null;
+    }
+    try { return (await navigator.mediaDevices.getUserMedia(MIC)).getAudioTracks()[0] || null; }
+    catch (e) {
+      micHelp(e?.name === 'NotFoundError' ? 'Không tìm thấy micro trên máy. Hãy cắm tai nghe có micro hoặc dùng điện thoại.'
+        : e?.name === 'NotReadableError' ? 'Micro đang bị ứng dụng khác dùng (Zalo, Messenger, Meet…). Hãy tắt cuộc gọi đó rồi thử lại.'
+        : 'Bạn chưa cho phép dùng micro.');
+      return null;
+    }
+  }
+  function micHelp(reason) {
+    openModal({
+      title: '🎤 Cần quyền micro',
+      body: h('div', { class: 'stack' },
+        h('p', {}, reason),
+        h('p', {}, 'Phòng voice cần micro để vào. Cách bật:'),
+        h('ul', {},
+          h('li', {}, 'Điện thoại / máy tính: bấm biểu tượng 🔒 hoặc ⓘ cạnh thanh địa chỉ → Quyền (Permissions) → Micro → Cho phép.'),
+          h('li', {}, 'iPhone: Cài đặt → Safari (hoặc Chrome) → Micro → Cho phép. Nếu mở trong Messenger/Zalo, bấm ⋯ → Mở bằng trình duyệt.')),
+        h('p', { class: 'muted small' }, 'Bật xong bấm Thử lại.')),
+      actions: [{ label: 'Đóng' }, { label: 'Thử lại', kind: 'primary', onClick: () => { join(); } }],
+    });
+  }
+
   // ---------- publishing (my mic) ----------
   async function ensureMic() {
     if (micTrack || !perms.canPublish) return;
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const s = await navigator.mediaDevices.getUserMedia(MIC);
       micTrack = s.getAudioTracks()[0];
       micTrack.enabled = !selfMuted; // mute = enabled:false, never stop the sender (the SFU drops silent tracks after 30s without packets)
     } catch { toast('Không dùng được micro: bạn vẫn nghe được mọi người.', 'warn', 6000); }

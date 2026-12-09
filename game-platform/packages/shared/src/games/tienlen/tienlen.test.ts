@@ -185,6 +185,15 @@ describe('tienlen game', () => {
     expect(s.lastEvent).toEqual({ kind: 'pass', by: B, auto: true });
   });
 
+  it('later matches: previous winner leads freely, else the lowest-card holder', () => {
+    const mk = (previousWinnerId: string) =>
+      tienlen.createInitialState({ playerIds: [A, B, C, D], settings: tienlen.parseSettings({ instantWin: false }), previousWinnerId }, ctx());
+    for (const p of [A, B, C, D]) expect(mk(p)).toMatchObject({ turn: p, mustInclude: null });
+    const gone = mk('left-the-room');
+    expect(gone.mustInclude).toBeNull();
+    expect(gone.hands[gone.turn!]).toContain(c('3s'));
+  });
+
   it('timeout on the opening play includes 3♠', () => {
     const s = tienlen.createInitialState({ playerIds: [A, B, C, D], settings: tienlen.parseSettings({ instantWin: false }) }, ctx());
     const t = tienlen.onTimeout!(s, ctx(s.deadline!));

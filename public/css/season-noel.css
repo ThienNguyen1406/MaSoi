@@ -231,7 +231,7 @@
   --night: #0E3320;
 }
 
-/* ---------- 5. tuyết rơi: behind the content, so it never covers text ---------- */
+/* ---------- 5. tuyết: still flakes behind the content, so they never cover text (the falling animation was turned off) ---------- */
 [data-season="noel"] body::after {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background-image:
@@ -245,11 +245,6 @@
   /* co-prime tile sizes so the flakes don't line up into a grid */
   background-size: 211px 197px, 137px 149px, 89px 101px, 173px 163px, 251px 229px, 113px 127px, 301px 277px;
   background-position: 0 0, 40px 60px, 20px 10px, 90px 30px, 130px 80px, 60px 40px, 10px 120px;
-  animation: noel-snow 40s linear infinite;
-}
-/* every layer ends a whole number of tiles away, so the loop is seamless */
-@keyframes noel-snow {
-  to { background-position: 211px 788px, 40px 656px, 20px 313px, 263px 682px, 381px 996px, 60px 548px, 311px 1228px; }
 }
 
 /* ---------- 4. cây thông lớn ở nền: góc dưới phải, sau nội dung và sau lớp tuyết ---------- */
@@ -317,5 +312,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-season="noel"] body::after, [data-season="noel"] .topbar::after { animation: none; }
+  [data-season="noel"] .topbar::after { animation: none; }
 }

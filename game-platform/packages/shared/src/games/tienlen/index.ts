@@ -2,8 +2,9 @@
  * Tiến lên miền Nam, rules v1.0.0 (standard Southern Vietnamese rules):
  * - 52 cards, 13 each, 2–4 players. Card id 0..51 = rank*4 + suit; rank 0..12 = 3,4,…,K,A,2; suit 0..3 = ♠♣♦♥.
  *   So a higher id is always a stronger card (rank first, then suit).
- * - The holder of the lowest dealt card leads the first trick and must include it (3♠ when it is dealt;
+ * - First match in a room: the holder of the lowest dealt card leads and must include it (3♠ when it is dealt;
  *   with 2–3 players 3♠ may stay in the undealt stock, then the lowest dealt card takes its place).
+ * - Later matches: the previous winner leads with any combo; if they are gone, the lowest-card holder does.
  * - Combos: single, pair, triple, straight (3+ consecutive ranks, no 2), double straight (đôi thông, 3+
  *   consecutive pairs, no 2), four of a kind (tứ quý). Beat = same type and length, higher top card.
  * - Chặt heo: 3 đôi thông beats a single 2; tứ quý beats a single 2, a pair of 2s or 3 đôi thông;
@@ -203,16 +204,16 @@ export const tienlen: GameEngine<TienLenState, TienLenPublicState, TienLenPrivat
     return settingsSchema.parse(raw ?? {});
   },
 
-  createInitialState({ playerIds, settings }, ctx) {
+  createInitialState({ playerIds, settings, previousWinnerId }, ctx) {
     if (playerIds.length < 2 || playerIds.length > 4) throw new Error('tienlen: cần 2–4 người chơi');
     const { turnSeconds, instantWin } = settingsSchema.parse(settings ?? {});
     const deck = shuffle(Array.from({ length: 52 }, (_, i) => i), ctx.rng);
     const hands: Record<string, number[]> = {};
     playerIds.forEach((p, i) => (hands[p] = sorted(deck.slice(i * 13, i * 13 + 13))));
     const lowest = Math.min(...Object.values(hands).flat());
-    const leader = playerIds.find((p) => hands[p]!.includes(lowest))!;
+    const leader = playerIds.find((p) => p === previousWinnerId) ?? playerIds.find((p) => hands[p]!.includes(lowest))!;
     const s: TienLenState = {
-      players: [...playerIds], hands, pile: null, passed: [], turn: leader, mustInclude: lowest,
+      players: [...playerIds], hands, pile: null, passed: [], turn: leader, mustInclude: previousWinnerId === undefined ? lowest : null,
       finished: [], left: [], instantWin: null, lastEvent: { kind: 'start', by: leader },
       turnSeconds, deadline: turnSeconds ? ctx.now + turnSeconds * 1000 : null, outcome: null,
     };

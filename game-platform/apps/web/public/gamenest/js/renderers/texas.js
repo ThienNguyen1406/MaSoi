@@ -5,6 +5,7 @@
   var EASE_POP = 'cubic-bezier(0.34,1.56,0.64,1)';
 
   var _lastHoleKey = '';
+  var _flippedHand = null;
   var _lastCommunityCount = 0;
   var _prevAllIn = null, _prevHandNo = null;
   var _raiseSlider = null;
@@ -216,6 +217,69 @@
       showdown: _t('tx_showdown')
     };
     return map[phase] || phase || '';
+  }
+
+  // Game Hub: category of the best hand in 2–7 cards ({rank:'2'..'A', suit}), same names as the engine's evaluator.
+  var LIVE_RANKS = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+  var LIVE_HINT = {
+    high_card: 'Mậu thầu (chỉ có lá cao)', pair: '1 đôi', two_pair: '2 đôi (Thú)', three: 'Sám (bộ ba)',
+    straight: 'Sảnh (5 lá liên tiếp)', flush: 'Thùng (5 lá cùng chất)', full_house: 'Cù lũ (bộ ba + 1 đôi)',
+    four: 'Tứ quý', straight_flush: 'Thùng phá sảnh'
+  };
+  function hasStraight(vals) {
+    var set = {};
+    vals.forEach(function(v) { set[v] = true; if (v === 12) set[-1] = true; });
+    for (var top = 12; top >= 3; top--) {
+      var ok = true;
+      for (var k = 0; k < 5; k++) if (!set[top - k]) { ok = false; break; }
+      if (ok) return true;
+    }
+    return false;
+  }
+  function liveHandType(cards) {
+    var vals = cards.map(function(c) { return LIVE_RANKS.indexOf(String(c.rank)); });
+    var bySuit = {}, count = {};
+    cards.forEach(function(c, i) { (bySuit[c.suit] = bySuit[c.suit] || []).push(vals[i]); });
+    vals.forEach(function(v) { count[v] = (count[v] || 0) + 1; });
+    var n = Object.keys(count).map(function(k) { return count[k]; });
+    var pairs = n.filter(function(x) { return x >= 2; }).length;
+    var trips = n.filter(function(x) { return x >= 3; }).length;
+    var flushSuit = Object.keys(bySuit).filter(function(k) { return bySuit[k].length >= 5; })[0];
+    if (flushSuit && hasStraight(bySuit[flushSuit])) return 'straight_flush';
+    if (n.indexOf(4) >= 0) return 'four';
+    if (trips && pairs >= 2) return 'full_house';
+    if (flushSuit) return 'flush';
+    if (hasStraight(vals)) return 'straight';
+    if (trips) return 'three';
+    if (pairs >= 2) return 'two_pair';
+    if (pairs) return 'pair';
+    return 'high_card';
+  }
+
+  // Game Hub: one card short of a flush / straight, only while more board cards are still to come.
+  var SUIT_SIGN = { s: '♠', h: '♥', c: '♣', d: '♦' };
+  function liveDraws(cards, boardCount, type) {
+    if (boardCount < 3 || boardCount >= 5) return [];
+    var out = [];
+    var order = ['high_card', 'pair', 'two_pair', 'three', 'straight', 'flush'];
+    var rank = order.indexOf(type);
+    if (rank < 0) return out; // full house or better: nothing to draw
+    if (rank < 5) {
+      var bySuit = {};
+      cards.forEach(function(c) { bySuit[c.suit] = (bySuit[c.suit] || 0) + 1; });
+      var s4 = Object.keys(bySuit).filter(function(k) { return bySuit[k] === 4; })[0];
+      if (s4) out.push('Sắp thùng ' + (SUIT_SIGN[s4] || s4));
+    }
+    if (rank < 4) {
+      var set = {};
+      cards.forEach(function(c) { var v = LIVE_RANKS.indexOf(String(c.rank)); set[v] = true; if (v === 12) set[-1] = true; });
+      for (var top = 12; top >= 3; top--) {
+        var have = 0;
+        for (var k = 0; k < 5; k++) if (set[top - k]) have++;
+        if (have === 4) { out.push('Sắp sảnh'); break; }
+      }
+    }
+    return out;
   }
 
   function handTypeLabel(type) {
@@ -624,6 +688,16 @@
     }
     seatsEl.innerHTML = seatHtml;
     betsEl.innerHTML = betHtml;
+  }
+
+  function shownHand(s, i) {
+    return (s.showdownHands || []).filter(function(h) { return h.player === i; })[0];
+  }
+
+  // True only once the hand is over; a hand won by folds has a winner but no showdown cards
+  function isWinner(s, i) {
+    if (s.phase !== 'showdown') return false;
+    return s.showdownWinners && s.showdownWinners.length ? s.showdownWinners.indexOf(i) >= 0 : s.winner === i;
   }
 
   function collectWinningCardIds(s) {
@@ -1100,6 +1174,7 @@
         window.injectStylesOnce('txFsStyles', STYLES);
       }
       _lastHoleKey = '';
+      _flippedHand = null;
       _lastCommunityCount = 0;
       _prevAllIn = null;
       _prevHandNo = null;
@@ -1141,7 +1216,6 @@
             '<div id="txRaiseSlider"></div>' +
             '<button id="txConfirmRaiseBtn" class="btn btn-sm btn-accent" onclick="window._txConfirmRaise()">' + _t('tx_confirm_raise') + '</button>' +
           '</div>' +
-          '<div id="txShowdown" class="tx-showdown" style="display:none;"></div>' +
         '</div>' +
         '<div id="txFs">' +
           '<div id="txFsStage">' +
@@ -1221,8 +1295,7 @@
       this.renderHoleCards(s, playerIndex, winner);
       this.renderChips(s, playerIndex);
       this.renderActions(s, playerIndex, winner);
-      if (s.showdownHands && s.showdownHands.length > 0) this.renderShowdown(s, playerIndex);
-      else { var sd = document.getElementById('txShowdown'); if (sd) sd.style.display = 'none'; }
+      this.renderResult(s, playerIndex);
       _prev = cloneSnapshot(s, playerIndex);
     },
 
@@ -1257,11 +1330,14 @@
         else if (isFolded) status = _t('tx_folded');
         else if (isAllIn) status = 'Tất tay!';
 
-        var cls = 'tx-seat' + (isActive ? ' is-active-turn' : '') + (isFolded ? ' is-folded' : '') + (isOut ? ' is-out' : '');
+        var shown = shownHand(s, i);
+        if (shown) status = handTypeLabel(shown.hand.type);
+
+        var cls = 'tx-seat' + (shown ? ' is-reveal' : '') + (isWinner(s, i) ? ' is-winner' : '') + (isActive ? ' is-active-turn' : '') + (isFolded ? ' is-folded' : '') + (isOut ? ' is-out' : '');
         html +=
           '<div class="' + cls + '">' +
-            '<div class="tx-seat-cards" aria-hidden="true">' +
-              (isFolded || isOut ? '' : window.CardUI.render(null, { size: 'sm', faceDown: true }) + window.CardUI.render(null, { size: 'sm', faceDown: true })) +
+            '<div class="tx-seat-cards"' + (shown ? '' : ' aria-hidden="true"') + '>' +
+              (shown ? shown.cards.map(cardSpan).join('') : isFolded || isOut ? '' : window.CardUI.render(null, { size: 'sm', faceDown: true }) + window.CardUI.render(null, { size: 'sm', faceDown: true })) +
             '</div>' +
             '<div class="tx-seat-plate">' +
               '<div class="tx-seat-name">' + escHtml(name) + tags + '</div>' +
@@ -1317,6 +1393,14 @@
       var key = holeCards.map(function(c) { return c.id; }).join(',');
       var html = window.CardUI.group(holeCards, { size: 'lg', deal: key !== _lastHoleKey });
       _lastHoleKey = key;
+      // Game Hub: live hint of your best hand with the board so far (display only; the server decides the winner)
+      if (!(s.folded || [])[selfIdx] && !shownHand(s, selfIdx)) {
+        var board = s.communityCards || [];
+        var type = liveHandType(holeCards.concat(board));
+        var draws = liveDraws(holeCards.concat(board), board.length, type);
+        html += '<div class="tx-hint">Bạn đang có: <b>' + escHtml(LIVE_HINT[type]) + '</b>' +
+          draws.map(function(d) { return ' · <span class="tx-draw">' + escHtml(d) + ' (thiếu 1 lá)</span>'; }).join('') + '</div>';
+      }
       el.innerHTML = html;
     },
 
@@ -1334,11 +1418,13 @@
       if (isFolded) text = _t('tx_folded');
       if (isOut) text = _t('tx_you_out');
       if (s.handNumber) text = _t('tx_hand_no').replace('%s', s.handNumber) + ' · ' + text;
+      var mine = shownHand(s, selfIdx);
+      if (mine) text = handTypeLabel(mine.hand.type);
       var tags = '';
       if (s.dealer === selfIdx) tags += '<span class="tx-tag is-dealer">D</span>';
       if (s.smallBlind === selfIdx) tags += '<span class="tx-tag is-sb">SB</span>';
       if (s.bigBlind === selfIdx) tags += '<span class="tx-tag is-bb">BB</span>';
-      el.className = 'tx-mychips' + (myTurn ? ' is-active-turn' : '');
+      el.className = 'tx-mychips' + (myTurn ? ' is-active-turn' : '') + (isWinner(s, selfIdx) ? ' is-winner' : '');
       el.innerHTML =
         (myBet > 0 ? '<span class="tx-bet"><span class="tx-stack">' + buildChipPileHtml(myBet) + '</span><span class="tx-bet-amt">$' + myBet + '</span></span>' : '') +
         '<span class="tx-mychips-text">' + escHtml(text) + tags + '</span>' +
@@ -1383,30 +1469,26 @@
       el.innerHTML = html;
     },
 
-    renderShowdown: function(s, selfIdx) {
-      var el = document.getElementById('txShowdown');
-      if (!el || !s.showdownHands) return;
-      el.style.display = '';
-      var html = '<div class="tx-sd-title">' + _t('tx_showdown') + '</div>';
-      for (var i = 0; i < s.showdownHands.length; i++) {
-        var h = s.showdownHands[i];
-        var name = window.getPlayerName ? window.getPlayerName(h.player) : (_t('tx_player') + (h.player + 1));
-        var isMe = h.player === selfIdx;
-        var handType = handTypeLabel(h.hand.type);
-        var isWinner = (s.showdownWinners && s.showdownWinners.length ? s.showdownWinners.indexOf(h.player) >= 0 : s.showdownWinner === h.player);
+    // Game Hub: the showdown happens on the table (cards at each seat, result above the board), no list below it
+    renderResult: function(s, selfIdx) {
+      var phaseEl = document.getElementById('txPhase');
+      if (!phaseEl) return;
+      var winners = [];
+      for (var i = 0; i < (s.chips || []).length; i++) if (isWinner(s, i)) winners.push(i);
+      phaseEl.classList.toggle('is-result', winners.length > 0);
+      phaseEl.setAttribute('role', 'status');
+      if (!winners.length) return; // renderCommunity already wrote the street name
+      var names = winners.map(function(i) {
+        return i === selfIdx ? 'Bạn' : (window.getPlayerName ? window.getPlayerName(i) : (_t('tx_player') + (i + 1)));
+      });
+      var best = shownHand(s, winners[0]);
+      phaseEl.textContent = '★ ' + names.join(', ') + ' thắng' + (best ? ' · ' + handTypeLabel(best.hand.type) : '');
 
-        html += '<div class="tx-sd-row' + (isWinner ? ' is-winner' : '') + '">';
-        html += '<span class="tx-sd-name">' + escHtml(name) + (isMe ? '<span class="pc-you">Bạn</span>' : '') + '</span>';
-        html += '<span class="tx-sd-type">' + handType + '</span>';
-        html += '<div class="tx-sd-cards">';
-        for (var j = 0; j < h.cards.length; j++) {
-          html += window.CardUI.render(h.cards[j], { size: 'sm' });
-        }
-        html += '</div>';
-        if (isWinner) html += '<span class="tx-sd-win">' + _t('tx_winner') + '</span>';
-        html += '</div>';
-      }
-      el.innerHTML = html;
+      // Flip once per hand: later renders rebuild the same faces without replaying it
+      if (_flippedHand === s.handNumber) return;
+      _flippedHand = s.handNumber;
+      var faces = document.querySelectorAll('#txOpponents .tx-seat.is-reveal .pc-card');
+      for (var f = 0; f < faces.length; f++) animateFlipCard(faces[f], f * 60);
     }
   });
 

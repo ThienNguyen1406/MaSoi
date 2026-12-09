@@ -34,6 +34,8 @@ export interface StartInput {
   playerIds: string[];
   /** Host-chosen settings, already validated with `settingsSchema` (or `{}` when the engine has none). */
   settings: Record<string, unknown>;
+  /** Winner of the room's last finished match (may have left since); absent in the room's first match. */
+  previousWinnerId?: string;
 }
 
 export interface GameEngine<State = any, PublicState = unknown, PrivateState = unknown> {

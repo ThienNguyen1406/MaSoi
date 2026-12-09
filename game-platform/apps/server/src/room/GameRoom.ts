@@ -30,6 +30,8 @@ interface RoomData {
   game: unknown;
   deadline: number | null;
   outcome: GameOutcome | null;
+  /** Winner of the last finished match; kept across rematch so engines can give them the opening turn. */
+  lastWinnerId?: string;
   match: MatchRecord | null;
   /** Finished match not yet committed to D1 (retried by the alarm). */
   pending: { match: MatchRecord; outcome: GameOutcome; finishedAt: number } | null;
@@ -293,7 +295,7 @@ export class GameRoom extends DurableObject<Env> {
         if (!ok.ok) fail(409, ok.code, ok.message);
         const players = activeSeats(r.seats);
         const matchId = newId('m_');
-        r.game = engine.createInitialState({ playerIds: players.map((s) => s.userId), settings: r.settings }, ctx);
+        r.game = engine.createInitialState({ playerIds: players.map((s) => s.userId), settings: r.settings, previousWinnerId: r.lastWinnerId }, ctx);
         r.matchId = matchId;
         r.status = 'PLAYING';
         r.outcome = null;
@@ -322,7 +324,7 @@ export class GameRoom extends DurableObject<Env> {
             fail(409, 'BAD_PLAYER_COUNT', `Cần ${engine.meta.minPlayers}–${engine.meta.maxPlayers} người chơi`);
           }
           const matchId = newId('m_');
-          r.game = engine.createInitialState({ playerIds: players.map((s) => s.userId), settings: r.settings }, ctx);
+          r.game = engine.createInitialState({ playerIds: players.map((s) => s.userId), settings: r.settings, previousWinnerId: r.lastWinnerId }, ctx);
           r.matchId = matchId;
           r.status = 'PLAYING';
           r.outcome = null;
@@ -434,6 +436,7 @@ export class GameRoom extends DurableObject<Env> {
       if (outcome) {
         r.status = 'FINISHED';
         r.outcome = outcome;
+        r.lastWinnerId = outcome.winnerIds[0] ?? '';
         r.deadline = null;
         if (r.match) r.pending = { match: r.match, outcome, finishedAt: now };
         log({ roomId: r.roomId, matchId: r.matchId, event: 'finished', reason: outcome.reason });

@@ -11,6 +11,7 @@ const SHARED = [
   '/gamenest/bridge.js',
   '/gamenest/js/style-utils.js',
   '/gamenest/js/haptics.js',
+  '/gamenest/js/sfx.js',
   '/gamenest/js/ui/motion.js',
   '/gamenest/js/ui/cards.js',
   '/gamenest/js/ui/segmented.js',

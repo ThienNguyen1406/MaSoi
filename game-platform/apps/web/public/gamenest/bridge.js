@@ -55,7 +55,7 @@
   // GameNest pages call these after a game ends; Game Hub handles rematch in the room page.
   window.doRestart = window.doReturnToRoom = window._sendNextRound = function () {};
 
-  var renderer = null, last = null;
+  var renderer = null, last = null, prevSniff = null;
   var board = function () { return document.getElementById('boardArea'); };
 
   function render() {
@@ -63,7 +63,9 @@
     window.gamePlayers = last.players;
     window._players = last.players;
     try {
+      if (window.GNSfx && prevSniff) window.GNSfx.sniff(prevSniff, last.view, last.seat, last.players);
       renderer.render(last.view, board(), last.seat, last.view.winner);
+      prevSniff = { view: last.view, seat: last.seat, players: last.players };
     } catch (e) {
       console.error('[gamenest render]', e);
     }
@@ -96,6 +98,7 @@
   var SHARED_SCRIPTS = [
     'js/style-utils.js',
     'js/haptics.js',
+    'js/sfx.js',
     'js/ui/motion.js',
     'js/ui/cards.js',
     'js/ui/segmented.js',

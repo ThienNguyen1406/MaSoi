@@ -48,6 +48,19 @@
 .chat-line time { font-size: var(--fs-xs); color: var(--c-text-3); }
 .chat-form { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
 .chat-form input { flex: 1; min-width: 0; }
+.chat-line time { margin-right: 2px; }
+/* Phones: the chat (log + input) sticks to the bottom of the screen while the seats scroll behind it, so people can
+   read and type without scrolling past every seat. 16px input: iOS zooms the page into smaller inputs. */
+@media (max-width: 640px) {
+  .chat-box { position: sticky; bottom: 0; z-index: 2; margin-top: var(--sp-3); padding: var(--sp-2) var(--sp-2) calc(var(--sp-2) + env(safe-area-inset-bottom, 0px)); border-radius: var(--r-md) var(--r-md) 0 0;
+    background: var(--c-surface); border-top: 1px solid var(--c-border); box-shadow: 0 -6px 16px color-mix(in srgb, var(--c-bg-deep) 70%, transparent); }
+  .chat-box h3 { display: none; }
+  .chat-log { max-height: 28vh; min-height: 0; padding: var(--sp-1) var(--sp-2); }
+  .chat-line { margin-bottom: var(--sp-1); }
+  .chat-form input { font-size: 16px; }
+  /* the Messenger button would sit on top of "Gửi" */
+  body:has(#room-tab:not([hidden])) .fab-wrap { display: none; }
+}
 .ptabs { justify-content: center; }
 .ptabs[hidden], #room-tab[hidden] { display: none; }
 #room-tab { padding-top: var(--sp-4); padding-bottom: var(--sp-6); }

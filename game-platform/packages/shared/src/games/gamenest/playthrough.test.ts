@@ -4,7 +4,6 @@ import type { GameEngine } from '../../engine';
 import type { GnState } from './adapter';
 import { gn_texas } from './games/texas';
 import { gn_mahjong_cantonese } from './games/mahjong-cantonese';
-import { gn_monopoly } from './games/monopoly';
 import { gn_exploding_kittens } from './games/exploding-kittens';
 
 /**
@@ -19,7 +18,6 @@ const BOTS: [GameEngine<GnState>, Pick][] = [
     { type: 'win' }, { type: 'pass' },
     { type: 'discard', tileId: gn.hands[seat]?.at(-1)?.id },
   ]],
-  [gn_monopoly, () => [{ type: 'roll' }, { type: 'buy' }, { type: 'skip_buy' }, { type: 'end_turn' }, { type: 'pass' }]],
   [gn_exploding_kittens, () => [{ draw: true }, { position: 0 }]],
 ];
 
@@ -54,47 +52,4 @@ describe('GameNest full matches', () => {
       }
     });
   }
-});
-
-describe('monopoly round limit', () => {
-  it('accepts 30 / 50 / 80 (default 50), rejects anything else, and the match uses it', () => {
-    expect(gn_monopoly.parseSettings({}, 4)).toEqual({ roundLimit: 50 });
-    expect(gn_monopoly.parseSettings({ roundLimit: 30 }, 4)).toEqual({ roundLimit: 30 });
-    expect(() => gn_monopoly.parseSettings({ roundLimit: 7 }, 4)).toThrow();
-    expect(() => gn_monopoly.parseSettings({ roundLimit: 0 }, 4)).toThrow();
-    const s = gn_monopoly.createInitialState({ playerIds: ['a', 'b'], settings: { roundLimit: 30 } }, { now: 1, rng: seededRng(1) });
-    expect(s.gn.roundLimit).toBe(30);
-  });
-});
-
-describe('monopoly auction', () => {
-  // Seat 0 lands on an unowned lot and skips it: the lot goes to auction.
-  function landed() {
-    const ctx = { now: 1, rng: seededRng(1) };
-    let s = gn_monopoly.createInitialState({ playerIds: ['a', 'b', 'c'], settings: {} }, ctx);
-    s = { ...s, gn: { ...s.gn, phase: 'landed', pendingAction: 'can_buy', positions: [1, 0, 0] } };
-    s = gn_monopoly.applyAction(s, 'a', { type: 'skip_buy' }, ctx);
-    return { s, ctx };
-  }
-  it('highest bid wins once everyone else passes; low bids and other moves are refused', () => {
-    let { s, ctx } = landed();
-    expect(s.gn.phase).toBe('auction');
-    expect(gn_monopoly.validateAction(s, 'a', { type: 'roll' }, ctx).ok).toBe(false);
-    s = gn_monopoly.applyAction(s, 'b', { type: 'bid', amount: 20 }, ctx);
-    expect(gn_monopoly.validateAction(s, 'c', { type: 'bid', amount: 25 }, ctx).ok).toBe(false);
-    s = gn_monopoly.applyAction(s, 'c', { type: 'bid', amount: 30 }, ctx);
-    s = gn_monopoly.applyAction(s, 'a', { type: 'auction_pass' }, ctx);
-    s = gn_monopoly.applyAction(s, 'b', { type: 'auction_pass' }, ctx);
-    expect(s.gn.auction).toBeNull();
-    expect(s.gn.properties[1]).toEqual({ owner: 2, houses: 0 });
-    expect(s.gn.cash[2]).toBe(s.gn.cash[1] - 30);
-    expect(s.gn.phase).toBe('end_turn');
-  });
-  it('timeout with no bid leaves the lot with the bank', () => {
-    let { s } = landed();
-    const d = gn_monopoly.nextDeadline!(s)!;
-    s = gn_monopoly.onTimeout!(s, { now: d, rng: seededRng(2) });
-    expect(s.gn.properties[1]).toBeUndefined();
-    expect(s.gn.lastAuction).toEqual({ pos: 1, winner: -1, price: 0 });
-  });
 });

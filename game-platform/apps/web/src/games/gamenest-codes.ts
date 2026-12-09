@@ -5,7 +5,7 @@ export const GAMENEST_CODES = [
   'undercover', 'numberbomb', 'truthdare',
   'game2048', 'minesweeper', 'sudoku', 'sheeptile', 'twentyfour',
   'davinci', 'doudizhu', 'drawguess', 'exploding-kittens', 'mahjong-cantonese', 'mahjong-sichuan',
-  'monopoly', 'oldmaid', 'paodekuai', 'pool', 'quizrace', 'rummikub', 'sanguo', 'snakebattle',
+  'oldmaid', 'paodekuai', 'pool', 'quizrace', 'rummikub', 'sanguo', 'snakebattle',
   'suikabattle', 'tictactoe',
 ] as const;
 

@@ -1,5 +1,8 @@
 # Vietnam Tycoon — Implementation plan (Phase 1)
 
+> Superseded: `monopoly` is now our own TypeScript engine (`packages/shared/src/games/monopoly/`) with a React board
+> (`apps/web/src/games/monopoly/`). The GameNest module and renderer described below were removed.
+
 ## What already exists (reuse, do not rebuild)
 - Engine: vendored GameNest `monopoly.cjs` (Apache-2.0), wrapped by `packages/shared/src/games/gamenest/adapter.ts`, `games/monopoly.ts` (round limit 30/50/80). Server authoritative: dice, rent, ownership.
 - Supported actions: `roll`, `buy`, `skip_buy`, `build`, `end_turn`, `trade_offer/accept/decline/cancel`, jail, chance cards, tax.

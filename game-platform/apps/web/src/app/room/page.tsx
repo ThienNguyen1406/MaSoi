@@ -6,6 +6,8 @@ import { MAX_CHAT_LENGTH, type RoomView } from '@gp/shared/protocol';
 import type { GameViewProps } from '@/games/types';
 import { Avatar } from '@/components/Avatar';
 import { BackButton } from '@/components/BackButton';
+import { SoundToggle } from '@/components/SoundToggle';
+import { useGameSfx } from '@/lib/useGameSfx';
 import { GAME_VIEWS, prefetchGameView } from '@/games';
 import { prefetchGameNestAssets } from '@/lib/gamenest-prefetch';
 import { Modal } from '@/components/Modal';
@@ -167,6 +169,7 @@ function RoomInner() {
           {spectator && <span className="badge badge-info">Khán giả</span>}
         </div>
         <div className="row room-bar-actions">
+          <SoundToggle />
           <button
             type="button"
             className="btn btn-small room-fs-btn"
@@ -210,6 +213,7 @@ function RoomInner() {
               privateState={s.privateState}
               deadline={s.deadline}
               clockOffset={s.clockOffset}
+              outcome={s.outcome}
               send={s.send}
             />
           ) : inGame ? (
@@ -486,8 +490,28 @@ const Lobby = memo(function Lobby({ room, title, myId, spectator, send, minPlaye
 });
 
 /** Memoised so chat/reaction updates (which re-render RoomInner) don't re-render the board. */
-const BoardSlot = memo(function BoardSlot({ Board, send, ...props }: Omit<GameViewProps, 'sendAction'> & { Board: ComponentType<GameViewProps>; send: Send }) {
+const BoardSlot = memo(function BoardSlot({
+  Board,
+  send,
+  outcome,
+  ...props
+}: Omit<GameViewProps, 'sendAction'> & {
+  Board: ComponentType<GameViewProps>;
+  send: Send;
+  outcome?: { winnerIds?: string[] } | null;
+}) {
   const sendAction = useCallback((action: unknown) => void send('game.action', { action }), [send]);
+  const playerIds = useMemo(
+    () => [...props.room.players].sort((a, b) => a.seatNo - b.seatNo).map((p) => p.userId),
+    [props.room.players],
+  );
+  useGameSfx({
+    disabled: props.room.gameCode === 'uno',
+    myUserId: props.myUserId,
+    playerIds,
+    publicState: props.publicState,
+    outcome,
+  });
   return <Board {...props} sendAction={sendAction} />;
 });
 

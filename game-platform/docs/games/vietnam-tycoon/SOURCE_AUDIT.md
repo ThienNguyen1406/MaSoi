@@ -10,3 +10,5 @@ Checked 2026-12-07 via the GitHub API and README files. The image files themselv
 | Dimitriuses/monopoly-forge | MIT | Phaser 3 | Allowed with credit. Uses US street names and Phaser, which we do not use. Ideas only. |
 
 Decision: no code or assets are copied. Everything is written in-house. Board art is drawn procedurally (canvas/SVG), so no image licences are needed.
+
+Update: the project owner states they got permission from the author of g-rtejaskumar/Monopoly-Board-Game. Its rules and data (not its UI or art) are now ported; see THIRD_PARTY_NOTICES.md.

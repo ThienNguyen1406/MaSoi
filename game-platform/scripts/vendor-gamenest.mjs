@@ -14,7 +14,7 @@ export const GAMES = [
   'undercover', 'numberbomb', 'truthdare', 'flightchess',
   '2048', 'minesweeper', 'sudoku', 'sheeptile', 'twentyfour',
   'davinci', 'doudizhu', 'drawguess', 'exploding-kittens',
-  'mahjong-cantonese', 'mahjong-sichuan', 'monopoly', 'oldmaid',
+  'mahjong-cantonese', 'mahjong-sichuan', 'oldmaid',
   'paodekuai', 'pool', 'quizrace', 'rummikub', 'sanguo', 'snakebattle',
   'suikabattle', 'tictactoe',
 ];

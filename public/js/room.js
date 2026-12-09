@@ -14,7 +14,7 @@ export function initRoom() {
   const head = h('p', { class: 'room-head' });
   const gmBar = h('div', { class: 'room-count', hidden: true });
   const log = h('div', { class: 'chat-log', role: 'log', 'aria-live': 'polite' });
-  const input = h('input', { type: 'text', maxlength: 300, placeholder: 'Nhắn cho cả phòng', 'aria-label': 'Tin nhắn' });
+  const input = h('input', { class: 'input', type: 'text', maxlength: 300, placeholder: 'Nhắn cho cả phòng', 'aria-label': 'Tin nhắn', enterkeyhint: 'send', autocomplete: 'off' });
   const send = async (e) => {
     e.preventDefault();
     const text = input.value;
@@ -23,7 +23,8 @@ export function initRoom() {
     try { await q('chat', { text }); } catch { input.value = text; }
   };
   const form = h('form', { class: 'chat-form', onsubmit: send }, input, h('button', { class: 'btn', type: 'submit', 'aria-label': 'Gửi' }, 'Gửi'));
-  const el = h('div', { class: 'room' }, head, gmBar, grid, h('h3', {}, 'Chat phòng'), log, form);
+  // chat-box: on phones it sticks to the bottom of the screen while the seats scroll (voice.css)
+  const el = h('div', { class: 'room' }, head, gmBar, grid, h('div', { class: 'chat-box' }, h('h3', {}, 'Chat phòng'), log, form));
 
   const isPlayer = () => data.me?.startsWith('p:');
   const mine = () => data.seats.find((s) => s.pid === data.me)?.seat;
@@ -54,7 +55,7 @@ export function initRoom() {
   }
 
   const fmt = (t) => new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-  function line(m) { return h('p', { class: `chat-line${m.who === 'gm' || m.who === 'assist' ? ' gm' : ''}` }, h('b', {}, m.name), ' ', h('time', {}, fmt(m.at)), h('br'), m.body); }
+  function line(m) { return h('p', { class: `chat-line${m.who === 'gm' || m.who === 'assist' ? ' gm' : ''}` }, h('time', {}, fmt(m.at)), ' ', h('b', {}, m.name), ': ', m.body); }
   function paintChat() {
     const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
     log.replaceChildren(...data.chat.map(line));
