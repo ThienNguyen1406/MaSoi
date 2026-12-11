@@ -88,7 +88,7 @@ function closedReason(r: string): string {
  * Connects to a room: POST join-ticket -> WebSocket(wsPath?ticket=). Reconnects with backoff, a new
  * single-use ticket each time. Pings every 25 s.
  */
-export function useRoomSocket(roomId: string | null, asSpectator = false) {
+export function useRoomSocket(roomId: string | null, asSpectator = false, password?: string) {
   const [state, setState] = useState<RoomSocketState>(initial);
   const wsRef = useRef<WebSocket | null>(null);
   const stopRef = useRef<() => void>(() => {});
@@ -117,7 +117,10 @@ export function useRoomSocket(roomId: string | null, asSpectator = false) {
       if (stopped) return;
       let t: { ticket: string; wsPath: string };
       try {
-        t = await api('/rooms/' + encodeURIComponent(roomId!) + '/join-ticket', { body: asSpectator ? { asSpectator: true } : {} });
+        const body: Record<string, unknown> = {};
+        if (asSpectator) body.asSpectator = true;
+        if (password) body.password = password;
+        t = await api('/rooms/' + encodeURIComponent(roomId!) + '/join-ticket', { body });
       } catch (e) {
         // 4xx (except 429/401 which redirects) = we may not join: stop. Network/5xx: retry.
         if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 429) {
@@ -161,7 +164,7 @@ export function useRoomSocket(roomId: string | null, asSpectator = false) {
       wsRef.current?.close(1000);
       wsRef.current = null;
     };
-  }, [roomId, asSpectator]);
+  }, [roomId, asSpectator, password]);
 
   /** Sends a client message; returns its requestId, or null when not connected. */
   const send = useCallback(<T extends ClientMessage['type']>(type: T, payload: Extract<ClientMessage, { type: T }>['payload']): string | null => {

@@ -75,6 +75,9 @@ const SPECS: Record<string, Spec> = {
   twentyfour: { bg: '#f2c14e', fg: '#3a2600', kind: 'text', glyph: <span className="gi-num">24</span> },
 };
 
+/** The game's own tile colour, reused as the backdrop of its card thumbnail. */
+export const gameColor = (code: string) => SPECS[code]?.bg ?? '#2563EB';
+
 export function GameIcon({ code }: { code: string }) {
   const s = SPECS[code] ?? { bg: 'var(--surface-2)', fg: 'var(--text)', kind: 'text' as const, glyph: '🎲' };
   const style = { '--gi-bg': s.bg, '--gi-fg': s.fg } as CSSProperties;

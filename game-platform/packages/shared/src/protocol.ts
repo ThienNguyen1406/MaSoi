@@ -8,11 +8,15 @@ export const MAX_CHAT_LENGTH = 300;
 
 export type RoomStatus = 'WAITING' | 'PLAYING' | 'FINISHED' | 'CANCELLED' | 'EXPIRED';
 
+export type RoomAccessMode = 'PUBLIC' | 'PRIVATE' | 'FRIENDS_ONLY' | 'INVITE_ONLY';
+
 // ---------- client -> server ----------
 export type ClientMessage =
   | { v: 1; requestId: string; type: 'room.ready'; payload: { ready: boolean } }
   | { v: 1; requestId: string; type: 'room.start'; payload: Record<string, never> }
   | { v: 1; requestId: string; type: 'room.leave'; payload: Record<string, never> }
+  | { v: 1; requestId: string; type: 'room.kick'; payload: { targetUserId: string } }
+  | { v: 1; requestId: string; type: 'room.transfer_host'; payload: { targetUserId: string } }
   | { v: 1; requestId: string; type: 'room.rematch'; payload: { instant?: boolean } }
   | { v: 1; requestId: string; type: 'game.action'; payload: { action: unknown }; clientStateVersion?: number }
   | { v: 1; requestId: string; type: 'chat.send'; payload: { text: string; channel?: string } }
@@ -35,6 +39,8 @@ export interface RoomView {
   gameCode: string;
   status: RoomStatus;
   hostUserId: string;
+  accessMode?: RoomAccessMode;
+  hasPassword?: boolean;
   maxPlayers: number;
   settings: Record<string, unknown>;
   players: RoomPlayerView[];

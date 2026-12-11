@@ -9,6 +9,7 @@ beforeEach(() => {
      CREATE TABLE user_profiles (user_id TEXT, display_name TEXT, avatar_key TEXT);
      INSERT INTO users VALUES ('u1', 'an', 'REGISTERED', NULL), ('u2', 'binh', 'REGISTERED', NULL), ('u3', 'khach', 'GUEST', NULL)`,
     '0011_friendships.sql',
+    '0015_user_blocks.sql',
   ));
 });
 

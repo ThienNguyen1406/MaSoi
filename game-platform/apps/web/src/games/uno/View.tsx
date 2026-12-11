@@ -27,7 +27,6 @@ export default function View({ room, myUserId, spectator, publicState, privateSt
   const secs = useCountdown(s?.finished ? null : deadline, clockOffset);
   const [uno, setUno] = useState(false);
   const [wildCard, setWildCard] = useState<string | null>(null);
-  const [sound, setSound] = useState(false);
   const dealt = useRef(new Map<string, { delay: number; at: number }>());
   const firstHand = useRef(true);
   const lastKey = useRef<string | null>(null);
@@ -37,7 +36,6 @@ export default function View({ room, myUserId, spectator, publicState, privateSt
   const winner = s?.finished ? (s.players.find((p) => p.handCount === 0) ?? (s.players.length === 1 ? s.players[0] : undefined))?.id : undefined;
 
   useEffect(() => {
-    setSound(sfx.enabled());
     const unlock = () => sfx.unlock();
     window.addEventListener('pointerdown', unlock, { once: true });
     return () => window.removeEventListener('pointerdown', unlock);
@@ -103,10 +101,6 @@ export default function View({ room, myUserId, spectator, publicState, privateSt
     if (parseCard(id).color === 'w') setWildCard(id);
     else play(id);
   };
-  const toggleSound = () => {
-    sfx.setEnabled(!sound);
-    setSound(!sound);
-  };
 
   let status: string;
   if (s.finished) status = winner === myUserId ? 'Bạn thắng ván này! 🎉' : winner ? `${name(winner)} thắng ván này!` : 'Ván đã kết thúc.';
@@ -120,10 +114,6 @@ export default function View({ room, myUserId, spectator, publicState, privateSt
           <span className={styles.dirIcon} aria-hidden>{s.direction === 1 ? '↻' : '↺'}</span>
           <span>{s.direction === 1 ? 'Xuôi chiều' : 'Ngược chiều'}</span>
         </span>
-        <button type="button" className={cx(styles.btn, styles.btnGhost, styles.btnSm)} aria-pressed={sound} onClick={toggleSound}
-          aria-label={sound ? 'Tắt âm thanh' : 'Bật âm thanh'} title={sound ? 'Tắt âm thanh' : 'Bật âm thanh'}>
-          {sound ? '🔊' : '🔇'}
-        </button>
       </div>
 
       <div className={styles.opponents}>

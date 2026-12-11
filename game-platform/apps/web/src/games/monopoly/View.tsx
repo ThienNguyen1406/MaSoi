@@ -65,10 +65,27 @@ function tileLabel(s: MonopolyPublic, i: number, name: (i: number) => string): s
 }
 
 type Open = { tile: number } | 'assets' | 'trade' | null;
+type BoardMode = '2d' | '3d';
+const VIEW_KEY = 'gp:monopoly:view:v1';
 
 export default function View({ room, myUserId, spectator, publicState: s, sendAction }: GameViewProps<MonopolyPublic>) {
   const [open, setOpen] = useState<Open>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [mode, setMode] = useState<BoardMode>('2d');
   const shown = useWalk(s?.seats ?? [], s?.rollId ?? 0);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(VIEW_KEY);
+      if (saved === '2d' || saved === '3d') setMode(saved);
+    } catch { /* */ }
+  }, []);
+
+  const switchMode = (next: BoardMode) => {
+    setMode(next);
+    try { localStorage.setItem(VIEW_KEY, next); } catch { /* */ }
+  };
+
   if (!s?.seats) return <p>Đang tải bàn chơi…</p>;
 
   const send = (a: MonopolyAction) => sendAction(a);
@@ -176,23 +193,40 @@ export default function View({ room, myUserId, spectator, publicState: s, sendAc
     return tokenSpot(shown[k]!, mates.indexOf(k), mates.length);
   };
 
+  const inspectIdx = hovered ?? tile;
+  const inspectTile = TILES[inspectIdx]!;
+  const inspectOwner = s.owned[inspectIdx];
+  const inspectBuildings = s.buildings[inspectIdx] ?? 0;
+  const [, inspectIcon] = PLACES[inspectTile.name] ?? [inspectTile.name, ICONS[inspectTile.type]];
+
   return (
     <div className={css.wrap}>
-      <ul className={css.seats} aria-label="Người chơi">
-        {s.seats.map((p, i) => (
-          <li key={p.id} className={`${css.seat} ${!s.winner && s.current === i ? css.turn : ''} ${p.bankrupt ? css.gone : ''}`} aria-current={!s.winner && s.current === i ? 'true' : undefined}>
-            <i className={css.avatar} style={{ background: SEAT_COLORS[i] }} aria-hidden>{TOKENS[i]}</i>
-            <span className={css.who}>
-              <b>{name(i)}</b>
-              <small>{p.bankrupt ? 'Phá sản' : <>{p.cash}đ{p.inJail && ' · 🔒'}{p.jailCards > 0 && ` · 🎫${p.jailCards}`}</>}</small>
-            </span>
-            {!p.bankrupt && <span className={css.srOnly}>tổng tài sản {netWorth(s, i)}đ{p.inJail && ', đang ở tù'}</span>}
-          </li>
-        ))}
-      </ul>
+      <div className={css.topBar}>
+        <ul className={css.seats} aria-label="Người chơi">
+          {s.seats.map((p, i) => (
+            <li key={p.id} className={`${css.seat} ${!s.winner && s.current === i ? css.turn : ''} ${p.bankrupt ? css.gone : ''}`} aria-current={!s.winner && s.current === i ? 'true' : undefined}>
+              <i className={css.avatar} style={{ background: SEAT_COLORS[i] }} aria-hidden>{TOKENS[i]}</i>
+              <span className={css.who}>
+                <b>{name(i)}</b>
+                <small>{p.bankrupt ? 'Phá sản' : <>{p.cash}đ{p.inJail && ' · 🔒'}{p.jailCards > 0 && ` · 🎫${p.jailCards}`}</>}</small>
+              </span>
+              {!p.bankrupt && <span className={css.srOnly}>tổng tài sản {netWorth(s, i)}đ{p.inJail && ', đang ở tù'}</span>}
+            </li>
+          ))}
+        </ul>
+
+        <div className={css.viewToggle} role="group" aria-label="Chế độ xem bàn cờ">
+          <button type="button" className={`${css.viewBtn} ${mode === '2d' ? css.viewBtnActive : ''}`} onClick={() => switchMode('2d')}>
+            📐 2D dễ đọc
+          </button>
+          <button type="button" className={`${css.viewBtn} ${mode === '3d' ? css.viewBtnActive : ''}`} onClick={() => switchMode('3d')}>
+            🧊 3D
+          </button>
+        </div>
+      </div>
 
       <div className={css.layout}>
-        <div className={css.boardBox}>
+        <div className={`${css.boardBox} ${mode === '3d' ? css.iso : ''}`}>
           <div className={css.board} role="group" aria-label="Bàn cờ tỷ phú">
             {TILES.map((sp, i) => {
               const { row, col, side } = place(i);
@@ -213,6 +247,8 @@ export default function View({ room, myUserId, spectator, publicState: s, sendAc
                   } as CSSProperties}
                   aria-label={label}
                   title={label}
+                  onMouseEnter={() => setHovered(i)}
+                  onMouseLeave={() => setHovered((cur) => (cur === i ? null : cur))}
                   onClick={() => setOpen({ tile: i })}
                 >
                   {sp.group && (
@@ -275,6 +311,37 @@ export default function View({ room, myUserId, spectator, publicState: s, sendAc
         <div className={css.side}>
           <div className={css.panel}>
             <p className={css.status} role="status">{status}</p>
+            <div
+              className={css.inspector}
+              style={{ '--g': inspectTile.group ? GROUPS[inspectTile.group][0] : '#52796f' } as CSSProperties}
+            >
+              <div className={css.inspectorHead}>
+                <span className={css.inspectorTitle}>
+                  <span aria-hidden>{inspectIcon}</span>
+                  <span>{inspectTile.name}</span>
+                </span>
+                <button type="button" className={css.inspectorBtn} onClick={() => setOpen({ tile: inspectIdx })}>
+                  Chi tiết
+                </button>
+              </div>
+              <p className={css.inspectorMeta}>
+                {inspectTile.price
+                  ? `Giá ${inspectTile.price}đ · ${
+                      inspectOwner === undefined
+                        ? 'Chưa có chủ'
+                        : `Chủ: ${name(inspectOwner)}${
+                            s.mortgaged[inspectIdx]
+                              ? ' (thế chấp)'
+                              : inspectTile.type !== 'utility'
+                                ? ` · Thuê ${rentFor(s, inspectIdx, 0)}đ`
+                                : ''
+                          }${inspectBuildings === 5 ? ' · 🏨 Khách sạn' : inspectBuildings ? ` · 🏠 ${inspectBuildings} nhà` : ''}`
+                    }`
+                  : inspectTile.tax
+                    ? `Thuế phải nộp: ${inspectTile.tax}đ`
+                    : CORNER_TEXT[inspectTile.type] ?? 'Ô sự kiện đặc biệt'}
+              </p>
+            </div>
             <ul className={css.feed} aria-live="polite">
               {s.log.slice(-2).map((l) => <li key={l.id}>{text(l.text)}</li>)}
             </ul>

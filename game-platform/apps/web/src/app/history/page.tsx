@@ -7,6 +7,15 @@ import { api, ApiError, fmtTime, gameName, type Page } from '@/lib/api';
 type Match = Record<string, any>;
 
 const RESULT: Record<string, string> = { WIN: 'Thắng', LOSS: 'Thua', LOSE: 'Thua', DRAW: 'Hòa', ABORTED: 'Bị dừng' };
+const SCORE_UNIT: Record<string, string> = {
+  texas: 'chip',
+  blackjack: 'điểm',
+  tienlen: 'điểm phạt',
+  domino: 'còn',
+  uno: 'điểm',
+  'mahjong-cantonese': 'fan',
+  'mahjong-sichuan': 'fan',
+};
 
 export default function HistoryPage() {
   const [items, setItems] = useState<Match[] | null>(null);
@@ -33,13 +42,19 @@ export default function HistoryPage() {
         <ul className="list">
           {items.map((m, i) => {
             const result = m.status === 'ABORTED' ? 'ABORTED' : String(m.result ?? m.outcome ?? '').toUpperCase();
+            const code = String(m.gameCode ?? m.game_code ?? '');
+            const score = m.score;
+            const scoreLabel = typeof score === 'number' ? `${score > 0 ? '+' : ''}${score} ${SCORE_UNIT[code] ?? 'điểm'}` : '';
             return (
               <li key={m.matchId ?? m.id ?? i} className="list-item">
                 <div>
-                  <strong>{gameName(m.gameCode ?? m.game_code ?? '')}</strong>
+                  <strong>{gameName(code)}</strong>
                   <div className="muted small">{fmtTime(m.finishedAt ?? m.finished_at ?? m.startedAt ?? m.started_at)}</div>
                 </div>
-                {result && <span className={'badge' + (result === 'WIN' ? ' badge-ok' : result === 'DRAW' || result === 'ABORTED' ? '' : ' badge-bad')}>{RESULT[result] ?? result}</span>}
+                <div className="history-row-meta">
+                  {scoreLabel && <span className="muted small history-score" title="Kết quả ván">{scoreLabel}</span>}
+                  {result && <span className={'badge' + (result === 'WIN' ? ' badge-ok' : result === 'DRAW' || result === 'ABORTED' ? '' : ' badge-bad')}>{RESULT[result] ?? result}</span>}
+                </div>
               </li>
             );
           })}

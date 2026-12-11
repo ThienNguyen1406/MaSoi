@@ -147,13 +147,35 @@ function ranking(s: TienLenState): string[] {
   return [...s.finished, ...active(s), ...[...s.left].reverse()];
 }
 
+/** Penalty points for cards left in hand (used as match scores / "tài sản" ván). */
+function cardPenalty(card: number): number {
+  const rank = Math.floor(card / 4);
+  if (rank === 12) return 5;
+  if (rank >= 10) return 10;
+  return rank + 3;
+}
+
+function settleScores(s: TienLenState, winner: string): Record<string, number> {
+  let pot = 0;
+  const scores: Record<string, number> = {};
+  for (const p of s.players) {
+    if (p === winner) continue;
+    const pen = s.hands[p]!.reduce((a, c) => a + cardPenalty(c), 0);
+    scores[p] = -pen;
+    pot += pen;
+  }
+  scores[winner] = pot;
+  return scores;
+}
+
 function endIfOver(s: TienLenState, reason: string): boolean {
   if (active(s).length > 1) return false;
   const order = ranking(s);
   s.finished = order.filter((p) => !s.left.includes(p));
   s.turn = null;
   s.deadline = null;
-  s.outcome = { status: 'WIN', winnerIds: [order[0]!], reason };
+  const winner = order[0]!;
+  s.outcome = { status: 'WIN', winnerIds: [winner], scores: settleScores(s, winner), reason };
   return true;
 }
 
@@ -227,7 +249,7 @@ export const tienlen: GameEngine<TienLenState, TienLenPublicState, TienLenPrivat
         s.turn = null;
         s.deadline = null;
         s.mustInclude = null;
-        s.outcome = { status: 'WIN', winnerIds: [p], reason: 'instant_win' };
+        s.outcome = { status: 'WIN', winnerIds: [p], scores: settleScores(s, p), reason: 'instant_win' };
         break;
       }
     }

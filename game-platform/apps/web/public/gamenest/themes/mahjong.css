@@ -1,10 +1,14 @@
 /* Game Hub theme for mahjong (Quảng Đông + Tứ Xuyên share this renderer; see docs/GAME-UI.md):
    depth only. The table is drawn on one canvas, so it gets the board drop shadow (an inset rim
    would paint under canvas content). Selectors start with .gn-embed to beat the renderer's injected <style>, which loads after this file. */
-.gn-embed #mjCanvas { border-radius: var(--gh-radius); box-shadow: var(--gh-shadow-board); }
+.gn-embed #mjCanvas {
+  border-radius: 22px;
+  border: 6px solid var(--gh-amber);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.3), 0 6px 0 #b8860b, var(--gh-shadow-board);
+}
 /* Chrome around the canvas table (seats and turn are drawn on the canvas): hub status line,
    claim buttons in hub shape with flat palette colours and no glow, Bỏ qua as the hub outline button. */
-.gn-embed .mj-status { font-size: 15px; font-weight: 600; min-height: 24px; letter-spacing: 0; color: var(--gh-text-muted); }
+.gn-embed .mj-status { font-size: 15px; font-weight: 600; min-height: 24px; letter-spacing: 0; color: #f1eeff; padding-bottom: 4px; }
 .gn-embed .mj-status.mj-status-mine { color: var(--gh-amber); font-weight: 700; }
 .gn-embed .mj-btn { min-height: 48px; border-radius: 14px; letter-spacing: 0; font-family: var(--gh-font); box-shadow: var(--gh-shadow-piece), inset 0 1px 0 rgb(255 255 255 / .2); }
 .gn-embed .mj-btn.pung { background: var(--gh-blue); }

@@ -1,0 +1,712 @@
+/* Domino Go-inspired tabletop: lush emerald felt, warm honey-oak wooden racks,
+   3D ivory ceramic tiles with color-coded glossy pips, and circular boneyard. */
+
+.loading {
+  padding: 2rem;
+  text-align: center;
+  color: var(--cn-text-secondary, #52645a);
+}
+
+.arena {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border-radius: 22px;
+  color: #fffdf8;
+  background:
+    radial-gradient(ellipse 72% 58% at 50% 44%, rgb(82 214 96 / 0.35), transparent 68%),
+    radial-gradient(circle at 20% 22%, rgb(255 255 255 / 0.06) 0 2px, transparent 3px),
+    radial-gradient(circle at 78% 74%, rgb(255 255 255 / 0.05) 0 2px, transparent 3px),
+    linear-gradient(175deg, #29a340 0%, #1f8a34 52%, #156625 100%);
+  border: 4px solid #8c5832;
+  box-shadow:
+    inset 0 0 0 2px rgb(255 232 184 / 0.25),
+    inset 0 -20px 44px rgb(8 42 15 / 0.38),
+    0 14px 32px rgb(0 0 0 / 0.28);
+  overflow: hidden;
+  user-select: none;
+}
+
+/* ── Top bar: Cream HUD pill (left) + Opponent mini wood racks (right) ── */
+.topBar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hudPill {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px 9px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fff8eb 0%, #f5e6cc 100%);
+  border: 2px solid #8c5832;
+  box-shadow: 0 3px 0 #704322, 0 6px 14px rgb(0 0 0 / 0.22);
+  color: #4a2e18;
+  margin-top: 6px;
+}
+
+.modeBadge {
+  position: absolute;
+  top: -11px;
+  left: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  background: linear-gradient(180deg, #42d466 0%, #249e42 100%);
+  border: 1.5px solid #166c2b;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.24);
+}
+
+.hudRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.turnText {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #5b3b22;
+}
+
+.turnMine {
+  color: #15732e;
+  font-weight: 800;
+}
+
+.hudStat {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #6b4b31;
+  padding-left: 10px;
+  border-left: 1.5px solid rgb(140 88 50 / 0.28);
+}
+
+.hudStat b {
+  color: #2f1b0d;
+  font-weight: 800;
+}
+
+.clockPill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: #ffefc4;
+  color: #8a5000;
+  border: 1px solid #d99b26;
+}
+
+.clockUrgent {
+  background: #fde2e1;
+  color: #b42318;
+  border-color: #e53935;
+}
+
+/* Opponents */
+.opponents {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.oppCard {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 128px;
+  padding: 7px 10px 6px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(64 42 26 / 0.86), rgb(44 28 17 / 0.9));
+  border: 2px solid rgb(235 196 142 / 0.45);
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.24);
+}
+
+.oppActive {
+  border-color: #ffd54f;
+  box-shadow: 0 0 0 2px rgb(255 213 79 / 0.45), 0 6px 14px rgb(0 0 0 / 0.3);
+}
+
+.oppLeft {
+  opacity: 0.55;
+}
+
+.oppHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.oppName {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fff7e6;
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oppBadge {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgb(255 240 205 / 0.16);
+  color: #ffe39b;
+}
+
+.miniRack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.miniBacks {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 0 4px;
+}
+
+.miniBack {
+  width: 8px;
+  height: 15px;
+  border-radius: 2.5px 2.5px 1px 1px;
+  background: linear-gradient(180deg, #fffdf7 0%, #e7decb 100%);
+  border: 1px solid #b5a890;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+
+.miniExtra {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #ffe39b;
+  margin-left: 3px;
+}
+
+.miniShelf {
+  width: 100%;
+  height: 6px;
+  margin-top: -1px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #de9343 0%, #9b551c 100%);
+  border: 1px solid #6e390e;
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.3);
+}
+
+.oppReveal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* ── Playfield + Circular Boneyard ── */
+.playfieldWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 176px;
+  padding: 10px 4px;
+}
+
+.playfield {
+  flex: 1;
+  min-width: 0;
+  min-height: 156px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 12px;
+  border-radius: 18px;
+  background: rgb(11 54 20 / 0.2);
+  border: 1.5px dashed rgb(255 255 255 / 0.16);
+  overflow-x: auto;
+}
+
+.emptySlot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 20px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.1);
+  border: 1.5px dashed rgb(255 255 255 / 0.35);
+  color: #eefcf0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.emptyIcon {
+  font-size: 1.8rem;
+  line-height: 1;
+  opacity: 0.9;
+}
+
+.chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px;
+}
+
+.dropSlot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 2px dashed #ffe169;
+  background: rgb(255 225 105 / 0.24);
+  color: #fff9db;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 0 16px rgb(255 225 105 / 0.4);
+  animation: pulseSlot 1.2s ease-in-out infinite;
+}
+
+.dropSlot:hover {
+  background: rgb(255 225 105 / 0.42);
+  transform: scale(1.05);
+}
+
+@keyframes pulseSlot {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(255 225 105 / 0.55); }
+  50% { box-shadow: 0 0 0 7px rgb(255 225 105 / 0); }
+}
+
+/* Circular Boneyard Button (Domino Go right-edge badge) */
+.boneyardBtn {
+  position: relative;
+  flex: none;
+  width: 62px;
+  height: 62px;
+  border-radius: 999px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  background: radial-gradient(circle at 35% 28%, #fffbf2 0%, #f1dfc1 100%);
+  border: 3px solid #8c5832;
+  box-shadow: 0 4px 0 #663c1d, 0 8px 16px rgb(0 0 0 / 0.3);
+  color: #4a2e18;
+  cursor: default;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.boneyardPulse {
+  cursor: pointer;
+  border-color: #ffd54f;
+  box-shadow: 0 0 0 3px rgb(255 213 79 / 0.55), 0 4px 0 #8a5600, 0 10px 20px rgb(0 0 0 / 0.36);
+  animation: pulseSlot 1.2s ease-in-out infinite;
+}
+
+.boneyardPulse:hover {
+  transform: translateY(-2px) scale(1.05);
+}
+
+.boneyardIcon {
+  position: relative;
+  width: 20px;
+  height: 18px;
+}
+
+.boneyardCardA,
+.boneyardCardB {
+  position: absolute;
+  width: 11px;
+  height: 16px;
+  border-radius: 3px;
+  background: #6f4c34;
+  border: 1px solid #fff8eb;
+}
+
+.boneyardCardA {
+  left: 1px;
+  top: 1px;
+  transform: rotate(-10deg);
+}
+
+.boneyardCardB {
+  right: 1px;
+  top: 1px;
+  transform: rotate(10deg);
+}
+
+.boneyardCount {
+  font-size: 0.92rem;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.boneyardTag {
+  position: absolute;
+  bottom: -9px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  background: #ff9800;
+  color: #fff;
+  border: 1.5px solid #fff8eb;
+}
+
+/* ── Action Bar ── */
+.actionBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.actionHint {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #f4fff5;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+
+.ctaBtn,
+.warnBtn,
+.ghostBtn {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.12s ease;
+}
+
+.ctaBtn {
+  background: linear-gradient(180deg, #ffca28 0%, #f59e0b 100%);
+  color: #3d2100;
+  border-color: #fff4c2;
+  box-shadow: 0 3px 0 #b45309, 0 5px 12px rgb(0 0 0 / 0.25);
+}
+
+.ctaBtn:hover {
+  transform: translateY(-1px);
+}
+
+.warnBtn {
+  background: linear-gradient(180deg, #ef5350 0%, #c62828 100%);
+  color: #ffffff;
+  border-color: #ffcdd2;
+  box-shadow: 0 3px 0 #8e0000;
+}
+
+.ghostBtn {
+  background: rgb(0 0 0 / 0.28);
+  color: #ffffff;
+  border-color: rgb(255 255 255 / 0.35);
+}
+
+/* ── Bottom Honey-Oak Wooden Tile Rack ── */
+.rackWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.rackMeta {
+  width: min(100%, 600px);
+  display: flex;
+  justify-content: space-between;
+  padding: 0 12px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #e6fae9;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+
+.woodRack {
+  position: relative;
+  width: min(100%, 620px);
+  padding: 12px 14px 0;
+  border-radius: 18px 18px 10px 10px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgb(255 255 255 / 0.04) 0 14px,
+      transparent 14px 28px
+    ),
+    linear-gradient(180deg, #e7a34d 0%, #cc7f2e 68%, #ae631e 100%);
+  border: 2.5px solid #7d4515;
+  box-shadow:
+    inset 0 2px 0 rgb(255 235 190 / 0.55),
+    0 8px 18px rgb(0 0 0 / 0.34);
+}
+
+.handRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+
+.woodLedge {
+  height: 11px;
+  margin: 0 -14px;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(180deg, #b86a22 0%, #864711 100%);
+  border-top: 1.5px solid rgb(255 224 166 / 0.35);
+}
+
+.handBtn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 11px;
+  cursor: default;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease;
+}
+
+.handPlayable {
+  cursor: pointer;
+}
+
+.handPlayable:hover {
+  transform: translateY(-7px);
+}
+
+.handSelected {
+  transform: translateY(-10px) !important;
+}
+
+.handSelected .tile {
+  box-shadow:
+    0 0 0 3px #ffe169,
+    0 0 20px rgb(134 255 150 / 0.75),
+    0 6px 0 #c9beaa,
+    0 12px 20px rgb(0 0 0 / 0.4);
+}
+
+.handOpener .tile {
+  box-shadow:
+    0 0 0 2.5px #a7ff83,
+    0 0 18px rgb(167 255 131 / 0.75),
+    0 5px 0 #c9beaa,
+    0 9px 16px rgb(0 0 0 / 0.35);
+}
+
+.handDim {
+  filter: brightness(0.62) saturate(0.55);
+}
+
+/* ── 3D Ivory Domino Tile + Color-Coded Glossy Pips ── */
+.tile {
+  --pip: 8px;
+  --pad: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #fffef9 0%, #f6efe0 100%);
+  border-radius: 10px;
+  border: 1px solid #e2d8c5;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 4px 0 #c8bda8,
+    0 6px 12px rgb(0 0 0 / 0.3);
+  flex: none;
+}
+
+.tileVert {
+  flex-direction: column;
+  padding: var(--pad);
+  gap: 4px;
+}
+
+.tileHoriz {
+  flex-direction: row;
+  padding: var(--pad);
+  gap: 4px;
+}
+
+.tileLg {
+  --pip: 9px;
+  --pad: 6px;
+  border-radius: 11px;
+  box-shadow:
+    inset 0 1.5px 0 #ffffff,
+    0 5px 0 #c5b9a3,
+    0 8px 14px rgb(0 0 0 / 0.34);
+}
+
+.tileSm {
+  --pip: 5px;
+  --pad: 3px;
+  border-radius: 6px;
+  box-shadow: 0 2px 0 #c5b9a3;
+}
+
+.boardTile {
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 3px 0 #c5b9a3,
+    0 5px 10px rgb(0 0 0 / 0.28);
+}
+
+.boardDouble {
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 4px 0 #c5b9a3,
+    0 6px 12px rgb(0 0 0 / 0.32);
+}
+
+.divider {
+  flex: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #2d3138 0%, #4d5460 100%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.85);
+}
+
+.tileVert .divider {
+  width: 76%;
+  height: 2.5px;
+}
+
+.tileHoriz .divider {
+  width: 2.5px;
+  height: 30px;
+}
+
+.tileSm.tileVert .divider {
+  height: 1.5px;
+}
+
+.half {
+  display: grid;
+  grid-template-columns: repeat(3, var(--pip));
+  grid-template-rows: repeat(3, var(--pip));
+  gap: 3px;
+  padding: 2px;
+}
+
+.tileSm .half {
+  gap: 1.5px;
+  padding: 1px;
+}
+
+.pipEmpty {
+  width: var(--pip);
+  height: var(--pip);
+}
+
+.pip {
+  width: var(--pip);
+  height: var(--pip);
+  border-radius: 999px;
+  box-shadow:
+    inset 0 -1.5px 2px rgb(0 0 0 / 0.34),
+    inset 0 1.5px 2px rgb(255 255 255 / 0.55),
+    0 1px 1px rgb(0 0 0 / 0.16);
+}
+
+/* Domino Go color-coded pip palette */
+.half[data-v='1'] .pip { background: radial-gradient(circle at 32% 30%, #ff6eb8 0%, #e11d74 68%, #9d0f4e 100%); }
+.half[data-v='2'] .pip { background: radial-gradient(circle at 32% 30%, #a78bfa 0%, #7c3aed 68%, #4c1d95 100%); }
+.half[data-v='3'] .pip { background: radial-gradient(circle at 32% 30%, #38bdf8 0%, #0284c7 68%, #075985 100%); }
+.half[data-v='4'] .pip { background: radial-gradient(circle at 32% 30%, #fde047 0%, #d97706 72%, #92400e 100%); }
+.half[data-v='5'] .pip { background: radial-gradient(circle at 32% 30%, #4ade80 0%, #16a34a 68%, #14532d 100%); }
+.half[data-v='6'] .pip { background: radial-gradient(circle at 32% 30%, #f87171 0%, #dc2626 68%, #7f1d1d 100%); }
+
+/* ── Mobile Responsive (375px) ── */
+@media (max-width: 540px) {
+  .arena {
+    padding: 10px 8px 12px;
+    border-radius: 16px;
+    border-width: 3px;
+    gap: 8px;
+  }
+
+  .hudPill {
+    padding: 10px 10px 7px;
+    width: 100%;
+  }
+
+  .opponents {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .oppCard {
+    flex: 1 1 120px;
+  }
+
+  .playfieldWrap {
+    min-height: 132px;
+    gap: 6px;
+    padding: 4px 0;
+  }
+
+  .playfield {
+    min-height: 120px;
+    padding: 10px 8px;
+  }
+
+  .boneyardBtn {
+    width: 52px;
+    height: 52px;
+  }
+
+  .tile {
+    --pip: 6.5px;
+    --pad: 4px;
+    border-radius: 8px;
+  }
+
+  .tileLg {
+    --pip: 7px;
+    --pad: 4.5px;
+    border-radius: 9px;
+  }
+
+  .half {
+    gap: 2px;
+    padding: 1.5px;
+  }
+
+  .woodRack {
+    padding: 10px 8px 0;
+  }
+
+  .handRow {
+    gap: 5px;
+    padding-bottom: 8px;
+  }
+
+  .woodLedge {
+    margin: 0 -8px;
+    height: 9px;
+  }
+}

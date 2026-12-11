@@ -8,7 +8,7 @@ import { Avatar } from '@/components/Avatar';
 import { BackButton } from '@/components/BackButton';
 import { SoundToggle } from '@/components/SoundToggle';
 import { useGameSfx } from '@/lib/useGameSfx';
-import { GAME_VIEWS, prefetchGameView } from '@/games';
+import { GAME_VIEWS, GameErrorBoundary, prefetchGameView } from '@/games';
 import { prefetchGameNestAssets } from '@/lib/gamenest-prefetch';
 import { Modal } from '@/components/Modal';
 import { Shell } from '@/components/Shell';
@@ -32,10 +32,23 @@ const CONN_TEXT = { connecting: 'Đang kết nối…', reconnecting: 'Mất k�
 
 function RoomInner() {
   const router = useRouter();
-  const id = useSearchParams().get('id');
+  const sp = useSearchParams();
+  const id = sp.get('id');
+  const codeParam = sp.get('code');
   const me = useMe();
   const [spectate, setSpectate] = useState(false);
-  const s = useRoomSocket(me && id ? id : null, spectate);
+  const [roomPassword, setRoomPassword] = useState('');
+  const [pwInput, setPwInput] = useState('');
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const s = useRoomSocket(me && id ? id : null, spectate, roomPassword || undefined);
+
+  // Support deep links like /room/?code=ABC234 from notifications or shared links
+  useEffect(() => {
+    if (id || !codeParam || !me) return;
+    void api<{ roomId: string }>('/rooms/by-code/' + encodeURIComponent(codeParam.trim().toUpperCase()), { noAuthRedirect: true })
+      .then((d) => router.replace('/room/?id=' + encodeURIComponent(d.roomId)))
+      .catch(() => {});
+  }, [id, codeParam, me, router]);
   const [games, setGames] = useState<GameInfo[]>();
   // Mobile (<1024px) in-game tabs; on desktop both panels show and this is ignored by CSS.
   const [tab, setTab] = useState<'board' | 'chat'>('board');
@@ -113,12 +126,37 @@ function RoomInner() {
     } catch { /* storage off or full: recent list is optional */ }
   }, [s.room?.gameCode]);
 
+  if (!id && codeParam) return <RoomSkeleton label="Đang tìm phòng theo mã…" />;
   if (!id) return <Notice title="Không tìm thấy phòng" text="Thiếu mã phòng trong đường dẫn." />;
   if (me === undefined) return <RoomSkeleton label="Đang tải…" />;
   if (me === null) return <GuestJoinCard />;
 
+  if (s.fatal && (s.fatal.code === 'PASSWORD_REQUIRED' || s.fatal.code === 'BAD_ROOM_PASSWORD')) {
+    return (
+      <section className="card narrow">
+        <h2>🔒 Phòng có mật khẩu</h2>
+        <p className="muted small">{s.fatal.message}</p>
+        <form
+          className="form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (pwInput.trim()) setRoomPassword(pwInput.trim());
+          }}
+        >
+          <input type="password" value={pwInput} onChange={(e) => setPwInput(e.target.value)} placeholder="Nhập mật khẩu phòng…" autoFocus required />
+          <div className="row">
+            <button type="submit" className="btn btn-primary">Vào phòng</button>
+            <Link href="/" className="btn btn-ghost">Về trang chủ</Link>
+          </div>
+        </form>
+      </section>
+    );
+  }
+
   if (s.fatal) {
-    const canSpectate = !spectate && s.fatal.code !== 'ROOM_CLOSED' && s.fatal.code !== 'NOT_FOUND' && s.fatal.code !== 'ROOM_NOT_FOUND';
+    const canSpectate =
+      !spectate &&
+      !['ROOM_CLOSED', 'NOT_FOUND', 'ROOM_NOT_FOUND', 'ROOM_FRIENDS_ONLY', 'ROOM_INVITE_ONLY', 'BLOCKED'].includes(s.fatal.code);
     return (
       <Notice title="Không thể vào phòng" text={s.fatal.message}>
         {canSpectate && <button className="btn" onClick={() => setSpectate(true)}>Vào xem (khán giả)</button>}
@@ -179,7 +217,7 @@ function RoomInner() {
           >
             {isFullscreen ? '🗗' : '⛶'}
           </button>
-          <button type="button" className="btn btn-small" onClick={() => void shareRoom(room, title)}>📨 Mời bạn</button>
+          <button type="button" className="btn btn-small" onClick={() => setInviteOpen(true)}>📨 Mời bạn</button>
           <button type="button" className="btn btn-ghost btn-small" onClick={leave}>Rời phòng</button>
         </div>
       </div>
@@ -232,7 +270,8 @@ function RoomInner() {
 
       <ReactionOverlay reactions={s.reactions} />
 
-      {s.outcome && <Outcome s={s} room={room} myId={me.id} onLeave={leave} />}
+      {s.outcome && <Outcome s={s} room={room} myId={me.id} title={title} onLeave={leave} />}
+      {inviteOpen && <InviteFriendsModal room={room} title={title} onClose={() => setInviteOpen(false)} />}
     </div>
   );
 }
@@ -445,7 +484,29 @@ const Lobby = memo(function Lobby({ room, title, myId, spectator, send, minPlaye
               {host ? (
                 <span className="badge badge-info">Chủ phòng</span>
               ) : (
-                <span className={'badge' + (p.ready ? ' badge-ok' : '')}>{p.ready ? '✓ Sẵn sàng' : 'Chưa sẵn sàng'}</span>
+                <div className="lobby-seat-tools">
+                  <span className={'badge' + (p.ready ? ' badge-ok' : '')}>{p.ready ? '✓ Sẵn sàng' : 'Chưa sẵn sàng'}</span>
+                  {isHost && p.userId !== myId && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-small btn-ghost"
+                        title="Chuyển quyền chủ phòng"
+                        onClick={() => send('room.transfer_host', { targetUserId: p.userId })}
+                      >
+                        👑
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-small btn-ghost"
+                        title="Mời ra khỏi phòng"
+                        onClick={() => send('room.kick', { targetUserId: p.userId })}
+                      >
+                        ✕
+                      </button>
+                    </>
+                  )}
+                </div>
               )}
             </li>
           );
@@ -512,7 +573,11 @@ const BoardSlot = memo(function BoardSlot({
     publicState: props.publicState,
     outcome,
   });
-  return <Board {...props} sendAction={sendAction} />;
+  return (
+    <GameErrorBoundary resetKey={props.room.matchId ?? props.room.roomId}>
+      <Board {...props} sendAction={sendAction} />
+    </GameErrorBoundary>
+  );
 });
 
 const PlayersStrip = memo(function PlayersStrip({ room, myId }: { room: RoomView; myId: string }) {
@@ -593,7 +658,71 @@ const Chat = memo(function Chat({ chat, send, visible }: { chat: ChatMsg[]; send
   );
 });
 
-function Outcome({ s, room, myId, onLeave }: { s: RoomSocketState & { send: Send }; room: RoomView; myId: string; onLeave: () => void }) {
+function InviteFriendsModal({ room, title, onClose }: { room: RoomView; title: string; onClose: () => void }) {
+  const [friends, setFriends] = useState<{ userId: string; displayName: string; username: string; avatarKey: string | null }[] | null>(null);
+  const [sent, setSent] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    void api<{ friends: { userId: string; displayName: string; username: string; avatarKey: string | null }[] }>('/me/friends', { noAuthRedirect: true })
+      .then((d) => setFriends(d.friends ?? []))
+      .catch(() => setFriends([]));
+  }, []);
+
+  async function invite(uid: string, name: string) {
+    try {
+      await api(`/rooms/${encodeURIComponent(room.roomId)}/invite`, { method: 'POST', body: { receiverId: uid } });
+      setSent((prev) => ({ ...prev, [uid]: true }));
+      toast(`Đã gửi lời mời tới ${name}!`, 'info');
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Không gửi được lời mời');
+    }
+  }
+
+  return (
+    <Modal title="Mời bạn bè vào phòng" onClose={onClose}>
+      <div className="row" style={{ marginBottom: 14 }}>
+        <button type="button" className="btn btn-small btn-gold" onClick={() => void copyText(roomLink(room), `Đã sao chép link mời (mã ${room.roomCode})`)}>
+          🔗 Sao chép link phòng
+        </button>
+        <button type="button" className="btn btn-small btn-ghost" onClick={() => void shareRoom(room, title)}>
+          📤 Chia sẻ nhanh
+        </button>
+      </div>
+      <h3 style={{ margin: '0 0 8px' }}>Mời từ danh sách bạn bè</h3>
+      {friends === null ? (
+        <p className="muted small">Đang tải danh sách bạn bè…</p>
+      ) : friends.length === 0 ? (
+        <p className="muted small">Chưa có bạn bè nào. Gửi link phòng ở trên để rủ bạn vào bàn!</p>
+      ) : (
+        <ul className="list" style={{ marginBottom: 0 }}>
+          {friends.map((f) => {
+            const alreadyIn = room.players.some((p) => p.userId === f.userId);
+            return (
+              <li key={f.userId} className="list-item">
+                <Avatar name={f.displayName} avatarKey={f.avatarKey} size={32} />
+                <div>
+                  <strong>{f.displayName}</strong>
+                  <div className="muted small">@{f.username}</div>
+                </div>
+                {alreadyIn ? (
+                  <span className="badge badge-ok">Trong phòng</span>
+                ) : sent[f.userId] ? (
+                  <span className="badge badge-info">Đã mời</span>
+                ) : (
+                  <button type="button" className="btn btn-small btn-primary" onClick={() => void invite(f.userId, f.displayName)}>
+                    Mời
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Modal>
+  );
+}
+
+function Outcome({ s, room, myId, title: gameTitle, onLeave }: { s: RoomSocketState & { send: Send }; room: RoomView; myId: string; title: string; onLeave: () => void }) {
   const [hidden, setHidden] = useState<string | null>(null);
   const o = s.outcome!;
   if (hidden === o.matchId) return <button className="btn btn-primary outcome-reopen" onClick={() => setHidden(null)}>🏆 Xem kết quả</button>;
@@ -640,6 +769,17 @@ function Outcome({ s, room, myId, onLeave }: { s: RoomSocketState & { send: Send
           </div>
         )}
         <div className="row space-between">
+          <button
+            className="btn btn-ghost btn-small"
+            onClick={() =>
+              void copyText(
+                `${title} (${gameTitle}) — Chơi cùng mình tại ${location.origin}/play/?game=${encodeURIComponent(room.gameCode)}`,
+                'Đã sao chép kết quả ván đấu!',
+              )
+            }
+          >
+            🔗 Chia sẻ kết quả
+          </button>
           <button className="btn btn-ghost btn-small" onClick={() => setHidden(o.matchId)}>👁 Xem lại bàn</button>
           <button className="btn btn-ghost btn-small" onClick={onLeave}>🚪 Rời phòng</button>
         </div>

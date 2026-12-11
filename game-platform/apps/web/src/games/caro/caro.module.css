@@ -1,19 +1,19 @@
-/* Caro: warm parchment grid in a dark lacquer frame; X in crimson, O in jade. */
+/* Caro: candy lobby theme — gold rim, bright grid; X rose, O mint. */
 .wrap {
-  --x: #a62b2b;
-  --o: #2f6e58;
-  --gold: #c5a15b;
-  --gold-hi: #e0c07e;
-  --lacquer: #201a16;
-  --lacquer-deep: #14110f;
-  --paper: #f5eddb;
-  --paper-edge: #e8ddc5;
-  --line: rgb(107 68 38 / 0.22);
+  --x: #e2486a;
+  --o: #12b58c;
+  --gold: #ffc93c;
+  --gold-hi: #ffd76a;
+  --lacquer: #35299f;
+  --lacquer-deep: #2a1f8c;
+  --paper: #fffaf0;
+  --paper-edge: #f3ebe0;
+  --line: rgb(30 22 80 / 0.12);
   width: 100%;
-  max-width: 620px;
+  max-width: min(470px, calc(100dvh - 360px));
   margin: 0 auto;
   display: grid;
-  gap: 8px;
+  gap: 7px;
 }
 
 /* Seats */
@@ -24,10 +24,10 @@
   min-height: 44px;
   padding: 5px 14px 5px 7px;
   border-radius: 999px;
-  color: var(--paper);
-  background: linear-gradient(180deg, #27201b, var(--lacquer));
-  border: 1px solid rgb(197 161 91 / 0.22);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 12px rgb(0 0 0 / 0.28);
+  color: #fff;
+  background: var(--lacquer);
+  border: 2px solid transparent;
+  box-shadow: 0 3px 0 #1b1260;
   min-width: 0;
   transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
@@ -75,42 +75,40 @@
   border-color: rgb(216 53 42 / 0.65);
 }
 .turn {
-  border-color: var(--gold-hi);
-  box-shadow: 0 0 0 2px var(--gold), 0 0 16px rgb(224 192 126 / 0.38), 0 6px 14px rgb(0 0 0 / 0.35);
+  border-color: var(--gold);
+  box-shadow: 0 3px 0 #1b1260, 0 0 0 2px var(--gold);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .turn { animation: pulse 1.8s ease-in-out infinite; }
+  .turn { animation: pulse 1.6s ease-in-out infinite; }
 }
 @keyframes pulse {
-  50% { box-shadow: 0 0 0 2px var(--gold-hi), 0 0 24px rgb(224 192 126 / 0.6), 0 6px 14px rgb(0 0 0 / 0.35); }
+  50% { box-shadow: 0 3px 0 #1b1260, 0 0 0 2px var(--gold), 0 0 14px rgb(255 201 60 / 0.55); }
 }
 
 .status {
   text-align: center;
-  font-size: 14px;
-  min-height: 24px;
-  padding: 4px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  min-height: 28px;
+  padding: 6px 14px;
   border-radius: 999px;
-  background: rgb(32 26 22 / 0.72);
-  border: 1px solid rgb(197 161 91 / 0.2);
-  color: var(--paper);
+  background: var(--lacquer-deep);
+  border: 0;
+  color: #cfc8ff;
   justify-self: center;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.08), 0 3px 0 #140d47;
 }
-.status b { font-weight: 700; color: var(--gold-hi); }
+.status b { font-weight: 800; color: #ffd76a; }
 
-/* Parchment board in dark lacquer frame */
+/* Board in thick gold rim (pop candy) */
 .scroller {
   overflow: auto;
   touch-action: pan-x pan-y pinch-zoom;
-  border-radius: 10px;
-  padding: 8px;
-  background:
-    linear-gradient(145deg, #2b221c, var(--lacquer-deep));
-  border: 1px solid rgb(197 161 91 / 0.35);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.1),
-    inset 0 0 12px rgb(0 0 0 / 0.65),
-    0 10px 26px rgb(0 0 0 / 0.45);
+  border-radius: 22px;
+  padding: 10px;
+  background: linear-gradient(180deg, #ffd76a, #ffbd2e);
+  border: 0;
+  box-shadow: inset 0 2px 0 #fff8, 0 8px 0 #b07708, 0 22px 32px rgb(10 5 50 / 0.45);
 }
 .board {
   position: relative;

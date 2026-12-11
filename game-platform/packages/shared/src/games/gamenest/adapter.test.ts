@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seededRng } from '../../rng';
 import { GAMENEST_GAMES } from './index';
+import { defaultOutcome, seatScoresFromGn } from './adapter';
 import { gn_connect4 } from './games/connect4';
 import { gn_hearts } from './games/hearts';
 
@@ -37,6 +38,16 @@ describe('GameNest adapter', () => {
       }
     }
     expect(gn_hearts.getPrivateState(s, 'zz')).toBeNull();
+  });
+
+  it('maps seat chip/point arrays into outcome.scores', () => {
+    const players = ['a', 'b', 'c'];
+    expect(seatScoresFromGn({ chips: [900, 1100, 0] }, players)).toEqual({ a: 900, b: 1100, c: 0 });
+    expect(defaultOutcome({ winner: 1, chips: [400, 1600, 0] }, players)).toMatchObject({
+      status: 'WIN',
+      winnerIds: ['b'],
+      scores: { a: 400, b: 1600, c: 0 },
+    });
   });
 
   it('uses ctx randomness: same seed, same deal', () => {

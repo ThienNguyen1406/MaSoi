@@ -210,34 +210,36 @@ export default function View({ room, myUserId, spectator, publicState, clockOffs
         <div role="status" aria-live="polite" className={css.status}>{status}</div>
       </div>
 
-      <aside className={css.side}>
-        {myColor && !result && (
-          <div className={css.actions}>
-            {offerFromOpp ? (
-              <>
-                <span>Đối thủ cầu hòa.</span>
-                <button type="button" className={css.btn} onClick={() => sendAction({ type: 'accept_draw' })}>Đồng ý</button>
-                <button type="button" className={css.btn} onClick={() => sendAction({ type: 'decline_draw' })}>Từ chối</button>
-              </>
-            ) : (
-              <button type="button" className={css.btn} disabled={ps.drawOffer === myUserId} onClick={() => sendAction({ type: 'offer_draw' })}>
-                {ps.drawOffer === myUserId ? 'Đã cầu hòa…' : '½ Cầu hòa'}
+      {( (myColor && !result) || spectator || ps.history.length > 0 ) && (
+        <aside className={css.side}>
+          {myColor && !result && (
+            <div className={css.actions}>
+              {offerFromOpp ? (
+                <>
+                  <span>Đối thủ cầu hòa.</span>
+                  <button type="button" className={css.btn} onClick={() => sendAction({ type: 'accept_draw' })}>Đồng ý</button>
+                  <button type="button" className={css.btn} onClick={() => sendAction({ type: 'decline_draw' })}>Từ chối</button>
+                </>
+              ) : (
+                <button type="button" className={css.btn} disabled={ps.drawOffer === myUserId} onClick={() => sendAction({ type: 'offer_draw' })}>
+                  {ps.drawOffer === myUserId ? 'Đã cầu hòa…' : '½ Cầu hòa'}
+                </button>
+              )}
+              <button type="button" className={`${css.btn} ${css.danger}`} onClick={() => { if (confirm('Đầu hàng ván này?')) sendAction({ type: 'resign' }); }}>
+                Đầu hàng
               </button>
-            )}
-            <button type="button" className={`${css.btn} ${css.danger}`} onClick={() => { if (confirm('Đầu hàng ván này?')) sendAction({ type: 'resign' }); }}>
-              Đầu hàng
-            </button>
-          </div>
-        )}
-        {spectator && <p className={css.note}>Bạn đang xem ván đấu.</p>}
-        {ps.history.length > 0 && (
-          <ol className={css.moves} aria-label="Các nước đã đi">
-            {ps.history.reduce<string[][]>((acc, san, i) => (i % 2 ? acc[acc.length - 1]!.push(san) : acc.push([san]), acc), []).map((pair, i) => (
-              <li key={i}><span>{pair[0]}</span><span>{pair[1] ?? ''}</span></li>
-            ))}
-          </ol>
-        )}
-      </aside>
+            </div>
+          )}
+          {spectator && <p className={css.note}>Bạn đang xem ván đấu.</p>}
+          {ps.history.length > 0 && (
+            <ol className={css.moves} aria-label="Các nước đã đi">
+              {ps.history.reduce<string[][]>((acc, san, i) => (i % 2 ? acc[acc.length - 1]!.push(san) : acc.push([san]), acc), []).map((pair, i) => (
+                <li key={i}><span>{pair[0]}</span><span>{pair[1] ?? ''}</span></li>
+              ))}
+            </ol>
+          )}
+        </aside>
+      )}
     </div>
   );
 }

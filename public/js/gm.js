@@ -1,4 +1,5 @@
 import { api, connectWs, coalesce, onUnauthorized } from './api.js';
+import { apiGet, apiGetSWR, cacheForget } from './apicache.js';
 import { initVoice } from './voice.js';
 import { roleListText } from './rolelist.js';
 import {
@@ -64,9 +65,13 @@ async function startGm(who = 'gm') {
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => { b.hidden = who === 'assist' && !['session', 'room'].includes(b.dataset.tab); });
   $('btn-assist-pw').hidden = who !== 'gm';
   $('gmbar').hidden = false; $('tabs').hidden = false;
-  await loadRoles();
-  voice.setAvailable(true);
+  try {
+    const raw = lsGet('ms_gm_roles');
+    if (raw) roles = JSON.parse(raw);
+  } catch { /* corrupt copy */ }
   switchTab(tab);
+  voice.setAvailable(true);
+  loadRoles();
   ws ||= connectWs(onMsg, (up) => {
     $('conn').classList.toggle('off', !up);
     $('conn').title = up ? 'Đã kết nối realtime' : 'Mất kết nối, đang thử lại…';
@@ -87,7 +92,14 @@ function onMsg(m) {
   refreshDash();
 }
 
-async function loadRoles() { roles = await api('/gm/roles').catch(() => roles); }
+async function loadRoles() {
+  try {
+    roles = await apiGet('/gm/roles', { ttlMs: 90_000, persist: true });
+    lsSet('ms_gm_roles', JSON.stringify(roles));
+    if (tab === 'roles' && rolesRepaint) rolesRepaint();
+  } catch { /* giữ bản cache */ }
+}
+let rolesRepaint = null;
 
 soundToggle($('btn-sound'));
 musicToggle($('btn-music'));
@@ -962,20 +974,40 @@ async function renderRolesTab(root) {
     main.replaceChildren(...(sections.length ? sections : [h('p', { class: 'muted' }, roles.length ? 'Không có role phù hợp.' : 'Chưa có role nào.')]));
   };
   q.addEventListener('input', paint);
-  const reload = async () => { await loadRoles(); paint(); };
+  rolesRepaint = paint;
+  const reload = async () => { cacheForget('/gm/roles'); await loadRoles(); paint(); };
+  paint();
+
+  const importRolesSheet = async (b) => {
+    const r = await api('/gm/roles/import', { method: 'POST' });
+    if (r?.error) { toast(`Nhập role lỗi: ${r.error}`, 'error', 12000); return reload(); }
+    const parts = [`Sheet ${r?.sheetRows ?? '?'} dòng`, `mới ${r?.imported ?? 0}`, `cập nhật ${r?.updated ?? 0}`];
+    if (r?.restored) parts.push(`khôi phục ${r.restored}`);
+    parts.push(`${r?.images ?? 0} ảnh`);
+    toast(`Đã nhập: ${parts.join(' · ')}.`, 'ok', 8000);
+    reload();
+  };
+  const pushRolesSheet = async (b) => {
+    const extra = [];
+    try {
+      const synced = JSON.parse(localStorage.getItem('sotay_sync') || 'null');
+      if (Array.isArray(synced?.roles)) extra.push(...synced.roles);
+    } catch { /* ignore */ }
+    if (!(await confirmDialog('Đẩy danh mục role lên Google Sheet (tab ROLE)?', { ok: 'Đẩy xuống Sheet', danger: false }))) return;
+    const r = await api('/gm/roles/push-sheet', { method: 'POST', body: { roles: extra } });
+    if (r?.error) { toast(`Đẩy Sheet lỗi: ${r.error}`, 'error', 12000); return; }
+    toast(`Đã ghi ${r?.total ?? 0} role (cập nhật ${r?.updated ?? 0}, thêm ${r?.appended ?? 0} dòng).`, 'ok', 8000);
+  };
+
   root.append(
     h('h2', { class: 'display page-title' }, 'Sổ tay role'),
     h('div', { class: 'toolbar' },
       btn('Thêm role', 'primary', () => roleForm(null, reload)),
       btn('📖 Mở Sổ tay', '', () => openHandbook()),
-      btn('Nhập role từ Trang tính/Drive', '', (e) => run(e.currentTarget, async () => {
-        const r = await api('/gm/roles/import', { method: 'POST' });
-        if (r?.error) { toast(`Nhập role lỗi: ${r.error}`, 'error', 10000); return reload(); }
-        toast(`Đã nhập ${r?.imported ?? 0} role mới, cập nhật ${r?.updated ?? 0} role, ${r?.images ?? 0} ảnh.`, 'ok', 6000);
-        reload();
-      }))),
+      btn('Đẩy sổ tay xuống Sheet', '', (e) => run(e.currentTarget, () => pushRolesSheet(e.currentTarget))),
+      btn('Nhập từ Sheet/Drive', '', (e) => run(e.currentTarget, () => importRolesSheet(e.currentTarget)))),
     h('div', { class: 'codex' }, h('aside', { class: 'codex-side' }, q, nav, facets), main));
-  await reload();
+  reload();
 }
 
 function roleForm(r, after) {
@@ -1127,10 +1159,17 @@ async function renderBoardTab(root) {
         : h('p', { class: 'muted' }, 'Không có người chơi khớp bộ lọc.'));
   };
 
-  const load = async () => {
-    try { board = await api('/gm/dashboard'); } catch { return body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được dữ liệu từ Sheet.')); }
+  const applyBoard = (data) => {
+    board = data;
     asOf.textContent = board.asOf ? `Sheet cập nhật: ${board.asOf}` : '';
     paint();
+  };
+  const load = async () => {
+    try {
+      await apiGetSWR('/gm/dashboard', (data) => applyBoard(data), { ttlMs: 90_000, persist: true, staleMs: 604800_000 });
+    } catch {
+      if (!board) body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được dữ liệu từ Sheet.'));
+    }
   };
   q.addEventListener('input', paint);
   root.append(
@@ -1138,7 +1177,11 @@ async function renderBoardTab(root) {
     h('p', { class: 'muted small' }, POINTS_FORMULA),
     h('div', { class: 'board-toolbar' }, q,
       h('div', { class: 'board-meta' }, h('label', { class: 'row small' }, onlyPlayed, 'Chỉ người đã chơi'), asOf),
-      btn('Tải lại từ Sheet', '', (e) => run(e.currentTarget, load))),
+      btn('Tải lại từ Sheet', '', (e) => run(e.currentTarget, async () => {
+        cacheForget('/gm/dashboard');
+        try { applyBoard(await apiGet('/gm/dashboard', { fresh: true, persist: true, ttlMs: 90_000 })); }
+        catch { toast('Không tải lại được từ Sheet.', 'error'); }
+      }))),
     body);
   load();
 }
@@ -1149,11 +1192,15 @@ async function renderBoardTab(root) {
 async function renderHallTab(root) {
   const body = h('div', {}, loadingBox('Đang tải All-stars từ Google Sheet…'));
   const load = async () => {
-    try { body.replaceChildren(hallOfFame(await api('/hall'))); } catch { body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được dữ liệu từ Sheet.')); }
-  };
+  try {
+    await apiGetSWR('/hall', (data) => body.replaceChildren(hallOfFame(data)), { ttlMs: 120_000, persist: true, staleMs: 604800_000 });
+  } catch {
+    body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được dữ liệu từ Sheet.'));
+  }
+};
   root.append(
     h('div', { class: 'row', style: 'justify-content: space-between' },
-      h('h2', { class: 'display page-title' }, 'Sảnh danh vọng'), btn('Tải lại', '', (e) => run(e.currentTarget, load))),
+      h('h2', { class: 'display page-title' }, 'Sảnh danh vọng'), btn('Tải lại', '', (e) => run(e.currentTarget, async () => { cacheForget('/hall'); await load(); }))),
     body);
   load();
 }
@@ -1165,7 +1212,11 @@ async function renderHowToTab(root) {
   let data = null;
   const body = h('div', { class: 'howto' }, loadingBox('Đang tải tab How to play từ Google Sheet…'));
   const load = async () => {
-    try { data = await api('/gm/howto'); paint(); } catch { body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được dữ liệu từ Sheet.')); }
+    try {
+      await apiGetSWR('/gm/howto', (d) => { data = d; paint(); }, { ttlMs: 120_000, persist: true, staleMs: 604800_000 });
+    } catch {
+      if (!data) body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được dữ liệu từ Sheet.'));
+    }
   };
   // One dialog for every edit: `fields` = [[label, value, multiline]]; toCells maps the typed values to Sheet cells A:C.
   const editor = (title, fields, toCells, send) => {
@@ -1174,7 +1225,11 @@ async function renderHowToTab(root) {
       title,
       body: h('div', { class: 'stack' }, fields.map(([l], i) => h('label', { class: 'field' }, h('span', {}, l), inputs[i]))),
       actions: [{ label: 'Hủy' }, { label: 'Lưu vào Sheet', kind: 'primary', onClick: async () => {
-        try { data = await send(toCells(inputs.map((x) => x.value.trim()))); paint(); toast('Đã lưu vào Google Sheet.', 'ok'); }
+        try {
+          data = await send(toCells(inputs.map((x) => x.value.trim())));
+          cacheForget('/gm/howto'); cacheForget('/howto');
+          paint(); toast('Đã lưu vào Google Sheet.', 'ok');
+        }
         catch (e) { if (e.status === 409) await load(); throw e; }
       } }],
     });

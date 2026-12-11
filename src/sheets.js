@@ -1,5 +1,6 @@
 // Google Sheets / Drive integration (service account, REST via fetch, no deps).
 // The user's sheet is formula-heavy: we never clear tabs, only append rows / update specific cells / delete one row.
+import sotayRolesDefault from './sotay-roles-default.js';
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const SCOPE = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly';
@@ -74,6 +75,10 @@ export const safeText = (s) => (/^[=+\-@']/.test(String(s ?? '')) ? `'${s}` : St
 
 const headKey = (s) => String(s ?? '').toUpperCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
 const COLS = 17; // rows are written as A:Q; blanks past the header also wipe old "web#<id>" notes there
+const ROLES_VALUES_RANGE = 'A1:Z300'; // Sheets API rejects open-ended A1:Z
+const PROFILE_BC_RANGE = 'B4:C500';
+const PROFILE_HEADER_RANGE = 'A3:AZ500';
+const RESULTS_VALUES_RANGE = 'A1:Q500';
 // shortcut: columns past Q are ignored; widen COLS if the results tabs grow beyond 17 columns.
 
 // One A:Q row per non-pending member, laid out by the tab's own header row (row 1),
@@ -230,7 +235,11 @@ export function parseAllStars(values) {
 let cachedToken = null; // { value, exp(ms) }
 
 const configured = (env) => !!(env.SHEET_ID && env.GOOGLE_SA_EMAIL && env.GOOGLE_SA_KEY);
-const rng = (tab, a1) => `'${String(tab).replace(/'/g, "''")}'!${a1}`;
+const quoteTab = (tab) => {
+  const t = String(tab);
+  return /[^A-Za-z0-9_]/.test(t) ? `'${t.replace(/'/g, "''")}'` : t;
+};
+const rng = (tab, a1) => `${quoteTab(tab)}!${a1}`;
 const tabs = (env) => ({
   players: env.PLAYERS_TAB || 'Profile', results: env.RESULTS_TAB || 'Winter Season - 2026', roles: env.ROLES_TAB || 'Main',
   history: env.HISTORY_TAB || 'History', // all seasons; the Sheet's All-stars tab reads it
@@ -264,12 +273,31 @@ async function google(env, method, url, body) {
 }
 
 const base = (env) => `https://sheets.googleapis.com/v4/spreadsheets/${env.SHEET_ID}`;
-const getValues = async (env, range, render = '') =>
-  (await google(env, 'GET', `${base(env)}/values/${encodeURIComponent(range)}${render ? `?valueRenderOption=${render}` : ''}`)).values || [];
-const sheetIdOf = async (env, tab) => {
+const getValues = async (env, range, render = '') => {
+  const qs = `ranges=${encodeURIComponent(range)}${render ? `&valueRenderOption=${encodeURIComponent(render)}` : ''}`;
+  return ((await google(env, 'GET', `${base(env)}/values:batchGet?${qs}`)).valueRanges || [])[0]?.values || [];
+};
+async function sheetProps(env) {
   const meta = await google(env, 'GET', `${base(env)}?fields=sheets.properties(sheetId,title,gridProperties.rowCount)`);
-  const p = meta.sheets?.find((s) => s.properties.title === tab)?.properties;
-  if (!p) throw new Error(`Không tìm thấy tab ${tab}`);
+  return (meta.sheets || []).map((s) => s.properties);
+}
+const TAB_ALIASES = { Main: ['ROLE', 'Role', 'Roles'], ROLE: ['Main'], Role: ['Main', 'ROLE'] };
+
+export const resolveTabTitle = (want, titles) => {
+  if (titles.includes(want)) return want;
+  const insens = titles.find((t) => t.toLowerCase() === String(want).toLowerCase());
+  if (insens) return insens;
+  for (const alt of TAB_ALIASES[want] || []) {
+    const hit = titles.find((t) => t.toLowerCase() === alt.toLowerCase());
+    if (hit) return hit;
+  }
+  throw new Error(`Không tìm thấy tab «${want}». Tab hiện có: ${titles.join(', ')}`);
+};
+const sheetIdOf = async (env, tab) => {
+  const all = await sheetProps(env);
+  const title = resolveTabTitle(tab, all.map((p) => p.title));
+  const p = all.find((s) => s.title === title);
+  if (!p) throw new Error(`Không tìm thấy tab «${tab}»`);
   return p;
 };
 const batchValues = (env, data) =>
@@ -293,7 +321,7 @@ export function freeProfileRows(values, count) {
 async function appendProfile(env, players, rows) {
   if (!players.length) return;
   const tab = tabs(env).players;
-  rows ??= await getValues(env, rng(tab, `B${PROFILE_FIRST_ROW}:C`));
+  rows ??= await getValues(env, rng(tab, PROFILE_BC_RANGE));
   const free = freeProfileRows(rows, players.length);
   await batchValues(env, players.map((p, i) => ({ range: rng(tab, `B${free[i]}:C${free[i]}`), values: [[sheetEmoji(p.emoji), safeText(p.name)]] })));
   await extendProfileFormulas(env, Math.max(...free));
@@ -304,7 +332,7 @@ async function appendProfile(env, players, rows) {
 // down to `uptoRow` (like dragging the fill handle; row references shift). Names (B:C) are never touched.
 async function extendProfileFormulas(env, uptoRow) {
   const tab = tabs(env).players;
-  const g = await getValues(env, rng(tab, `G${PROFILE_FIRST_ROW}:G`), 'FORMULA');
+  const g = await getValues(env, rng(tab, 'G4:G500'), 'FORMULA');
   const lastF = g.reduce((last, r, i) => (String(r[0] ?? '').startsWith('=') ? i + PROFILE_FIRST_ROW : last), 0);
   if (!lastF || uptoRow <= lastF) return;
   const groups = formulaColumnGroups((await getValues(env, rng(tab, `A${lastF}:Z${lastF}`), 'FORMULA'))[0]);
@@ -329,7 +357,7 @@ export function formulaColumnGroups(row) {
 
 async function profileChange(env, { op, player, old }) {
   const tab = tabs(env).players;
-  const rows = await getValues(env, rng(tab, `B${PROFILE_FIRST_ROW}:C`));
+  const rows = await getValues(env, rng(tab, PROFILE_BC_RANGE));
   const ref = old || player;
   const row = findProfileRow(rows, ref.emoji, ref.name);
   if (op === 'add') {
@@ -344,7 +372,7 @@ async function profileChange(env, { op, player, old }) {
 }
 
 async function appendMissingPlayers(env) {
-  const rows = await getValues(env, rng(tabs(env).players, `B${PROFILE_FIRST_ROW}:C`));
+  const rows = await getValues(env, rng(tabs(env).players, PROFILE_BC_RANGE));
   const { results } = await env.DB.prepare('SELECT emoji, name FROM players ORDER BY id').all();
   await appendProfile(env, results.filter((p) => !findProfileRow(rows, p.emoji, p.name)), rows);
 }
@@ -366,7 +394,7 @@ async function writeSessionResults(env, sessionId) {
   ]);
   const { results: season, history } = tabs(env);
   // Match ID is per season (from the season tab); History gets the same rows with the same ID.
-  const [seasonVals, histVals] = await getRanges(env, [rng(season, 'A1:Q'), rng(history, 'A1:Q')], 'UNFORMATTED_VALUE');
+  const [seasonVals, histVals] = await getRanges(env, [rng(season, RESULTS_VALUES_RANGE), rng(history, RESULTS_VALUES_RANGE)], 'UNFORMATTED_VALUE');
   const ms = sessionTime(session);
   const { maxMatchId, existing } = scanResults(seasonVals, ms);
   const matchId = existing.length ? existing[0].matchId : maxMatchId + 1;
@@ -398,7 +426,7 @@ async function writeBelow(env, tab, lastRow, rows) {
 // Deleted game: blank its rows in the season tab and History (A:Q only; never remove rows, so formulas don't shift).
 async function clearSessionResults(env, ms) {
   for (const tab of [tabs(env).results, tabs(env).history]) {
-    const { existing } = scanResults(await getValues(env, rng(tab, 'A1:Q'), 'UNFORMATTED_VALUE'), ms);
+    const { existing } = scanResults(await getValues(env, rng(tab, RESULTS_VALUES_RANGE), 'UNFORMATTED_VALUE'), ms);
     if (existing.length) await batchValues(env, existing.map((e) => ({ range: rng(tab, `A${e.row}:Q${e.row}`), values: [Array(COLS).fill('')] })));
   }
 }
@@ -632,11 +660,106 @@ export function parseHandbook(values, imgByName = new Map()) {
   return out;
 }
 
+const colA1 = (index0) => {
+  let n = index0 + 1, s = '';
+  while (n > 0) {
+    s = String.fromCharCode(65 + (n - 1) % 26) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+};
+
+/** Later lists win on non-empty fields (built-in sổ tay → cache Sheet → payload từ GM). */
+export function mergeHandbookRoles(...lists) {
+  const out = new Map();
+  for (const list of lists) {
+    for (const r of list || []) {
+      const name = String(r?.name ?? '').trim();
+      if (!name) continue;
+      const k = normName(name);
+      const next = { ...(out.get(k) || {}) };
+      for (const [key, val] of Object.entries(r)) {
+        if (val !== undefined && val !== null && String(val).trim() !== '') next[key] = val;
+      }
+      next.name = name;
+      out.set(k, next);
+    }
+  }
+  return [...out.values()];
+}
+
+export async function handbookRolesForPush(env, extra = []) {
+  let cached = [];
+  try {
+    const row = await env.DB.prepare("SELECT data FROM sheet_cache WHERE key = 'handbook'").first();
+    if (row) cached = JSON.parse(row.data)?.roles || [];
+  } catch { /* ignore */ }
+  return mergeHandbookRoles(sotayRolesDefault, cached, extra);
+}
+
+function fillHandbookRow(role, col, headerLen, base = []) {
+  const row = [...base];
+  while (row.length < headerLen) row.push('');
+  const vals = {
+    name: role.name, faction: role.faction || '', how: role.how || '', func: role.func || '',
+    passive: role.passive || '', note: role.note || '', mvp: role.mvp || '', winrate: role.winrate || '',
+    achv: role.achv || '', diff: role.diff || '', freq: role.freq || '', act: role.act || '', title: role.title || '',
+  };
+  for (const [k, idx] of Object.entries(col)) {
+    if (idx >= 0 && k in vals && vals[k] !== '') row[idx] = safeText(vals[k]);
+  }
+  return row;
+}
+
+/** Ghi danh mục role từ sổ tay lên tab Main: khớp hàng theo tên Role, thiếu thì thêm dòng mới (không xóa hàng). */
+export async function pushHandbookToSheet(env, extraRoles = []) {
+  if (!configured(env)) throw new Error(NOT_CONFIGURED);
+  const list = await handbookRolesForPush(env, extraRoles);
+  if (!list.length) throw new Error('Không có role để ghi');
+  const rolesTab = resolveTabTitle(tabs(env).roles, (await sheetProps(env)).map((p) => p.title));
+  const values = await getValues(env, rng(rolesTab, ROLES_VALUES_RANGE));
+  const [header = [], ...body] = values;
+  const col = Object.fromEntries(Object.entries(HANDBOOK_COLS).map(([k, t]) => [k, header.findIndex((c) => normName(c) === normName(t))]));
+  const nameCol = col.name;
+  const sttCol = header.findIndex((c) => normName(c) === 'STT');
+  if (nameCol < 0) throw new Error('Không thấy cột Role trên tab danh mục');
+  const lastCol = colA1(Math.max(header.length - 1, 25));
+  const rowByNorm = new Map();
+  body.forEach((r, i) => {
+    const name = String(r[nameCol] ?? '').trim();
+    if (name) rowByNorm.set(normName(name), i + 2);
+  });
+  let nextRow = lastFilledRow(body.map((r) => [r[nameCol]])) + 1;
+  let nextStt = body.reduce((n, r) => (String(r[nameCol] ?? '').trim() ? n + 1 : n), 0);
+  const updates = [];
+  let updated = 0, appended = 0;
+  for (const role of list) {
+    const hit = rowByNorm.get(normName(role.name));
+    if (hit) {
+      updates.push({ range: rng(rolesTab, `A${hit}:${lastCol}${hit}`),
+        values: [fillHandbookRow(role, col, header.length, body[hit - 2] || [])] });
+      updated++;
+    } else {
+      nextStt++;
+      const row = fillHandbookRow(role, col, header.length);
+      if (sttCol >= 0) row[sttCol] = nextStt;
+      updates.push({ range: rng(rolesTab, `A${nextRow}:${lastCol}${nextRow}`), values: [row] });
+      rowByNorm.set(normName(role.name), nextRow);
+      nextRow++;
+      appended++;
+    }
+  }
+  for (let i = 0; i < updates.length; i += 100) await batchValues(env, updates.slice(i, i + 100));
+  await env.DB.prepare("DELETE FROM sheet_cache WHERE key = 'handbook'").run();
+  return { total: list.length, updated, appended };
+}
+
 /** Handbook roles for the 🔄 button in public/so-tay (same source as the GM's role import: the Main tab). */
 export const cachedHandbook = (env, bg) => cachedSheet(env, bg, 'handbook', async () => {
   if (!configured(env)) throw new Error(NOT_CONFIGURED);
+  const rolesTab = resolveTabTitle(tabs(env).roles, (await sheetProps(env)).map((p) => p.title));
   const [values, { results: imgs }] = await Promise.all([
-    getValues(env, rng(tabs(env).roles, 'A1:Z300')),
+    getValues(env, rng(rolesTab, ROLES_VALUES_RANGE)),
     env.DB.prepare("SELECT name, image_url FROM roles WHERE deleted = 0 AND image_url != ''").all(),
   ]);
   return { roles: parseHandbook(values, new Map(imgs.map((r) => [normName(r.name), r.image_url]))) };
@@ -691,7 +814,7 @@ export function roleMostText(tops, roleName) {
 /** All-stars tab (the hall of fame across seasons). */
 export const cachedAllStars = (env, bg) => cachedSheet(env, bg, 'allstars', async () => {
   if (!configured(env)) throw new Error(NOT_CONFIGURED);
-  return parseAllStars(await getValues(env, rng('All-stars', 'A1:Z')));
+  return parseAllStars(await getValues(env, rng('All-stars', 'A1:Z300')));
 });
 
 // Profile header (row 3) → index of the birthday column, found by its title so it can sit anywhere. -1 if absent.
@@ -716,7 +839,7 @@ export async function importPlayers(env) {
   try {
     if (!configured(env)) throw new Error(NOT_CONFIGURED);
     // Row 3 is the header (to find the birthday column), data from row 4. Col B emoji, C name.
-    const [header = [], ...rows] = await getValues(env, rng(tabs(env).players, `A${PROFILE_FIRST_ROW - 1}:AZ`));
+    const [header = [], ...rows] = await getValues(env, rng(tabs(env).players, PROFILE_HEADER_RANGE));
     const bCol = birthdayCol(header);
     let imported = 0, updated = 0;
     for (const r of rows) {
@@ -769,15 +892,20 @@ export async function autoImport(env) {
 // "B8 - BỢM RƯỢU.png" -> "BỢM RƯỢU" (display name for a card that has no row in Main).
 export const titleFromFileName = (f) => String(f).replace(/\.[a-z0-9]+$/i, '').replace(/^.*? - /, '').trim();
 
-// Main tab -> upsert roles by normalized name; Drive folder -> image_url, and cards missing from Main become roles
-// (faction from the file prefix). Roles the GM deleted stay deleted. → { imported, updated, images }.
+// ROLE tab → upsert by normalized name; Drive → image_url. Role on Sheet is brought back if it was hidden on the web.
 export async function importRoles(env) {
   try {
     if (!configured(env)) throw new Error(NOT_CONFIGURED);
-    const sheetRoles = parseRolesSheet(await getValues(env, rng(tabs(env).roles, 'A1:Z')));
+    const rolesTab = resolveTabTitle(tabs(env).roles, (await sheetProps(env)).map((p) => p.title));
+    const sheetRoles = parseRolesSheet(await getValues(env, rng(rolesTab, ROLES_VALUES_RANGE)));
     const { results: dbRoles } = await env.DB.prepare('SELECT id, name, faction, deleted FROM roles ORDER BY deleted DESC').all();
-    const byNorm = new Map(dbRoles.map((r) => [normName(r.name), r])); // active rows come last, so they win over deleted ones
-    let imported = 0, updated = 0;
+    const byNorm = new Map();
+    for (const row of dbRoles) {
+      const k = normName(cardName(row.name));
+      const prev = byNorm.get(k);
+      if (!prev || row.deleted < prev.deleted) byNorm.set(k, row); // giữ bản active khi trùng tên/alias
+    }
+    let imported = 0, updated = 0, restored = 0;
     const insert = async (name, faction, description = '', difficulty = '', timing = '') => {
       const res = await env.DB.prepare('INSERT INTO roles (name, faction, description, difficulty, timing, created_at) VALUES (?, ?, ?, ?, ?, ?)')
         .bind(name, faction, description, difficulty, timing, Date.now()).run();
@@ -786,12 +914,14 @@ export async function importRoles(env) {
     };
     for (const r of sheetRoles) {
       r.name = cardName(r.name);
-      const cur = byNorm.get(normName(r.name));
-      if (cur?.deleted) continue;
+      const cur = byNorm.get(normName(cardName(r.name)));
       if (cur) {
-        await env.DB.prepare('UPDATE roles SET name=?, faction=?, description=?, difficulty=?, timing=? WHERE id=?')
+        const wasDeleted = !!cur.deleted;
+        await env.DB.prepare('UPDATE roles SET deleted=0, name=?, faction=?, description=?, difficulty=?, timing=? WHERE id=?')
           .bind(r.name, r.faction || cur.faction, r.description, r.difficulty, r.timing, cur.id).run();
-        updated++;
+        byNorm.set(normName(cardName(r.name)), { ...cur, deleted: 0, name: r.name });
+        if (wasDeleted) restored++;
+        else updated++;
       } else await insert(r.name, r.faction || 'unknown', r.description, r.difficulty, r.timing);
     }
     let images = 0;
@@ -806,7 +936,7 @@ export async function importRoles(env) {
         images++;
       }
     }
-    return { imported, updated, images };
+    return { imported, updated, restored, images, sheetRows: sheetRoles.length };
   } catch (e) {
     console.error('importRoles', e);
     return { imported: 0, updated: 0, images: 0, error: String(e?.message || e) };

@@ -27,11 +27,14 @@ new_sqlite_classes = ["Room"]
 crons = ["*/5 * * * *"]
 
 [vars]
+# Cổng game trên trang chủ: "1" = hiện (mặc định https://game.langbeo.click/), "0" = ẩn khi đang dev local.
+SHOW_GAME_HUB = "1"
+# GAME_HUB_URL = "http://localhost:8790/"
 GM_USERNAME = "admin"
 ASSIST_USERNAME = "admin2"   # quản trò phụ (Game tab only); password = secret ASSIST_PASSWORD
 PLAYERS_TAB = "Profile"
 RESULTS_TAB = "Winter Season - 2026"
-ROLES_TAB = "Main"
+ROLES_TAB = "ROLE"
 ROLE_IMAGES_FOLDER = "1pva500Wb0D2O0k5M-SGDy_1lNdHaSl0b"
 SHEET_ID = "1j4qlGdfN_KpGozXMlBDTRvfpQcuXTnqMD4CylQoIYMg"
 # Role card images live in Drive folder 1pva500Wb0D2O0k5M-SGDy_1lNdHaSl0b (files must be "Anyone with the link").

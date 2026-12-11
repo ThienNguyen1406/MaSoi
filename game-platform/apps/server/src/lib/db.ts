@@ -147,11 +147,14 @@ export interface RoomRow {
   gameCode: string;
   hostUserId: string;
   visibility: string;
+  accessMode: 'PUBLIC' | 'PRIVATE' | 'FRIENDS_ONLY' | 'INVITE_ONLY';
+  passwordHash: string | null;
   status: string;
   maxPlayers: number;
   expiresAt: number | null;
 }
-const ROOM_COLS = 'id, code, game_code AS gameCode, host_user_id AS hostUserId, visibility, status, max_players AS maxPlayers, expires_at AS expiresAt';
+const ROOM_COLS =
+  "id, code, game_code AS gameCode, host_user_id AS hostUserId, visibility, COALESCE(access_mode, visibility) AS accessMode, password_hash AS passwordHash, status, max_players AS maxPlayers, expires_at AS expiresAt";
 export const getRoom = (db: D1Database, id: string) => db.prepare(`SELECT ${ROOM_COLS} FROM game_rooms WHERE id = ?1`).bind(id).first<RoomRow>();
 export const getRoomByCode = (db: D1Database, code: string) =>
   db.prepare(`SELECT ${ROOM_COLS} FROM game_rooms WHERE code = ?1`).bind(code).first<RoomRow>();
@@ -165,15 +168,38 @@ export const countHostedRooms = async (db: D1Database, userId: string, now: numb
 
 export const insertRoom = (
   db: D1Database,
-  r: { id: string; code: string; gameCode: string; hostUserId: string; visibility: string; maxPlayers: number; settings: unknown; expiresAt: number },
+  r: {
+    id: string;
+    code: string;
+    gameCode: string;
+    hostUserId: string;
+    visibility: string;
+    accessMode?: string;
+    passwordHash?: string | null;
+    maxPlayers: number;
+    settings: unknown;
+    expiresAt: number;
+  },
   now: number,
 ) =>
   db
     .prepare(
-      `INSERT INTO game_rooms (id, code, game_code, host_user_id, visibility, status, max_players, player_count, settings_json, do_name, created_at, updated_at, expires_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, 'WAITING', ?6, 0, ?7, ?1, ?8, ?8, ?9)`,
+      `INSERT INTO game_rooms (id, code, game_code, host_user_id, visibility, access_mode, password_hash, status, max_players, player_count, settings_json, do_name, created_at, updated_at, expires_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'WAITING', ?8, 0, ?9, ?1, ?10, ?10, ?11)`,
     )
-    .bind(r.id, r.code, r.gameCode, r.hostUserId, r.visibility, r.maxPlayers, JSON.stringify(r.settings), now, r.expiresAt)
+    .bind(
+      r.id,
+      r.code,
+      r.gameCode,
+      r.hostUserId,
+      r.visibility,
+      r.accessMode ?? r.visibility,
+      r.passwordHash ?? null,
+      r.maxPlayers,
+      JSON.stringify(r.settings),
+      now,
+      r.expiresAt,
+    )
     .run();
 
 export const setRoomStatus = (db: D1Database, id: string, status: string, now: number) =>
@@ -185,15 +211,99 @@ export const updateRoomSettings = (db: D1Database, id: string, settings: unknown
 export const listPublicRooms = (db: D1Database, gameCode: string | null, before: { t: number; id: string }, now: number, limit: number) =>
   db
     .prepare(
-      `SELECT r.id AS roomId, r.code AS roomCode, r.game_code AS gameCode, r.player_count AS playerCount, r.max_players AS maxPlayers,
+      `SELECT r.id AS roomId, r.code AS roomCode, r.game_code AS gameCode, r.status,
+              COALESCE(r.access_mode, r.visibility) AS accessMode,
+              CASE WHEN r.password_hash IS NOT NULL THEN 1 ELSE 0 END AS hasPassword,
+              r.player_count AS playerCount, r.max_players AS maxPlayers,
+              r.host_user_id AS hostUserId,
               COALESCE(p.display_name, '') AS hostName, r.created_at AS createdAt
        FROM game_rooms r LEFT JOIN user_profiles p ON p.user_id = r.host_user_id
-       WHERE r.status = 'WAITING' AND r.visibility = 'PUBLIC' AND r.expires_at > ?1 AND (?2 IS NULL OR r.game_code = ?2)
+       WHERE r.status IN ('WAITING', 'PLAYING') AND COALESCE(r.access_mode, r.visibility) = 'PUBLIC'
+         AND (r.status = 'PLAYING' OR r.expires_at > ?1)
+         AND (?2 IS NULL OR r.game_code = ?2)
          AND (r.created_at < ?3 OR (r.created_at = ?3 AND r.id < ?4))
-       ORDER BY r.created_at DESC, r.id DESC LIMIT ?5`,
+       ORDER BY CASE WHEN r.status = 'WAITING' THEN 0 ELSE 1 END, r.created_at DESC, r.id DESC LIMIT ?5`,
     )
     .bind(now, gameCode, before.t, before.id, limit)
     .all<{ roomId: string; createdAt: number } & Record<string, unknown>>();
+
+/** Browse rooms visible to a signed-in user: PUBLIC rooms + FRIENDS_ONLY rooms hosted by friends/self, excluding blocked hosts. */
+export const listBrowseRooms = (
+  db: D1Database,
+  viewerId: string,
+  gameCode: string | null,
+  accessFilter: 'ALL' | 'PUBLIC' | 'FRIENDS_ONLY',
+  before: { t: number; id: string },
+  now: number,
+  limit: number,
+) =>
+  db
+    .prepare(
+      `SELECT r.id AS roomId, r.code AS roomCode, r.game_code AS gameCode, r.status,
+              COALESCE(r.access_mode, r.visibility) AS accessMode,
+              CASE WHEN r.password_hash IS NOT NULL THEN 1 ELSE 0 END AS hasPassword,
+              r.player_count AS playerCount, r.max_players AS maxPlayers,
+              r.host_user_id AS hostUserId,
+              COALESCE(p.display_name, '') AS hostName, r.created_at AS createdAt
+       FROM game_rooms r LEFT JOIN user_profiles p ON p.user_id = r.host_user_id
+       WHERE r.status IN ('WAITING', 'PLAYING')
+         AND (r.status = 'PLAYING' OR r.expires_at > ?1)
+         AND (?2 IS NULL OR r.game_code = ?2)
+         AND NOT EXISTS (
+           SELECT 1 FROM user_blocks b
+           WHERE (b.blocker_id = ?3 AND b.blocked_id = r.host_user_id) OR (b.blocker_id = r.host_user_id AND b.blocked_id = ?3)
+         )
+         AND (
+           (?4 IN ('ALL', 'PUBLIC') AND COALESCE(r.access_mode, r.visibility) = 'PUBLIC')
+           OR (
+             ?4 IN ('ALL', 'FRIENDS_ONLY') AND COALESCE(r.access_mode, r.visibility) = 'FRIENDS_ONLY'
+             AND (
+               r.host_user_id = ?3
+               OR EXISTS (
+                 SELECT 1 FROM friendships f
+                 WHERE f.status = 'ACCEPTED'
+                   AND ((f.user_a = ?3 AND f.user_b = r.host_user_id) OR (f.user_b = ?3 AND f.user_a = r.host_user_id))
+               )
+             )
+           )
+         )
+         AND (r.created_at < ?5 OR (r.created_at = ?5 AND r.id < ?6))
+       ORDER BY CASE WHEN r.status = 'WAITING' THEN 0 ELSE 1 END, r.created_at DESC, r.id DESC LIMIT ?7`,
+    )
+    .bind(now, gameCode, viewerId, accessFilter, before.t, before.id, limit)
+    .all<{ roomId: string; createdAt: number } & Record<string, unknown>>();
+
+/** Active WAITING/PLAYING rooms the user is currently seated in (for Home "Continue Playing"). */
+export const listUserActiveRooms = (db: D1Database, userId: string, now: number) =>
+  db
+    .prepare(
+      `SELECT r.id AS roomId, r.code AS roomCode, r.game_code AS gameCode, r.status,
+              r.player_count AS playerCount, r.max_players AS maxPlayers,
+              COALESCE(p.display_name, '') AS hostName, r.updated_at AS updatedAt
+       FROM room_players rp
+       JOIN game_rooms r ON r.id = rp.room_id
+       LEFT JOIN user_profiles p ON p.user_id = r.host_user_id
+       WHERE rp.user_id = ?1 AND rp.left_at IS NULL
+         AND r.status IN ('WAITING', 'PLAYING')
+         AND (r.status = 'PLAYING' OR r.expires_at > ?2)
+       ORDER BY r.updated_at DESC LIMIT 4`,
+    )
+    .bind(userId, now)
+    .all<{ roomId: string; roomCode: string; gameCode: string; status: string; playerCount: number; maxPlayers: number; hostName: string; updatedAt: number }>();
+
+export const recordRecentGame = async (db: D1Database, userId: string, gameCode: string, now: number) => {
+  try {
+    await db
+      .prepare(
+        `INSERT INTO recent_games (user_id, game_code, play_count, last_played_at) VALUES (?1, ?2, 1, ?3)
+         ON CONFLICT(user_id, game_code) DO UPDATE SET play_count = play_count + 1, last_played_at = ?3`,
+      )
+      .bind(userId, gameCode, now)
+      .run();
+  } catch {
+    /* best effort */
+  }
+};
 
 // ---- matches / stats ----
 export const listMyMatches = (db: D1Database, userId: string, before: { t: number; id: string }, limit: number) =>
@@ -304,6 +414,23 @@ export async function metricsSummary(db: D1Database, now: number) {
   const n = (i: number) => rows[i]?.results[0]?.n ?? 0;
   return { registeredUsers: n(0), guestUsers: n(1), activeRooms: n(2), finishedMatches: n(3), openReports: n(4), activeBans: n(5) };
 }
+
+/** Prefix search for registered players (social add-friend). */
+export const searchUsers = (db: D1Database, needle: string, excludeUserId: string, limit = 12) =>
+  db
+    .prepare(
+      `SELECT u.id AS userId, u.username, COALESCE(p.display_name, u.username) AS displayName, p.avatar_key AS avatarKey
+       FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
+       WHERE u.deleted_at IS NULL AND u.account_type = 'REGISTERED' AND u.id <> ?2
+         AND NOT EXISTS (
+           SELECT 1 FROM user_blocks b
+           WHERE (b.blocker_id = ?2 AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = ?2)
+         )
+         AND (u.username LIKE ?1 ESCAPE '!' COLLATE NOCASE OR p.display_name LIKE ?1 ESCAPE '!')
+       ORDER BY u.username LIMIT ?3`,
+    )
+    .bind(`%${needle.replace(/[!%_]/g, '!$&')}%`, excludeUserId, limit)
+    .all<{ userId: string; username: string; displayName: string; avatarKey: string | null }>();
 
 // ---- admin dashboard reads (bounded, keyset-paged where unbounded) ----
 export const adminListGames = (db: D1Database) =>

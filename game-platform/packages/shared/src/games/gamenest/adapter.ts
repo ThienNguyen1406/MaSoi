@@ -61,17 +61,32 @@ function withCtx<T>(ctx: EngineCtx, fn: () => T): T {
 const clone = <T>(v: T): T => structuredClone(v);
 const finished = (gn: Record<string, any>) => gn.winner !== null && gn.winner !== undefined;
 
+/** Seat-indexed chip / point totals from a finished GameNest state (cumulative preferred). */
+export function seatScoresFromGn(gn: Record<string, any>, players: string[]): Record<string, number> | undefined {
+  const pick = (key: 'cumulativeScore' | 'chips' | 'scores') =>
+    Array.isArray(gn[key]) && gn[key].length >= players.length ? (gn[key] as number[]) : null;
+  const arr = pick('cumulativeScore') ?? pick('chips') ?? pick('scores');
+  if (!arr) return undefined;
+  return Object.fromEntries(players.map((p, i) => [p, Number(arr[i]) || 0]));
+}
+
+const withSeatScores = (outcome: GameOutcome, gn: Record<string, any>, players: string[]): GameOutcome => {
+  if (outcome.scores) return outcome;
+  const scores = seatScoresFromGn(gn, players);
+  return scores ? { ...outcome, scores } : outcome;
+};
+
 /** Default outcome: winner >= 0 is that seat, -1 is a draw, winners[] lists seats. */
 export function defaultOutcome(gn: Record<string, any>, players: string[]): GameOutcome | null {
   if (Array.isArray(gn.winners) && gn.winners.length) {
     const ids = gn.winners.filter((i: unknown) => typeof i === 'number' && i >= 0 && i < players.length).map((i: number) => players[i]!);
-    if (ids.length) return { status: 'WIN', winnerIds: ids, reason: 'game_end' };
+    if (ids.length) return withSeatScores({ status: 'WIN', winnerIds: ids, reason: 'game_end' }, gn, players);
   }
   if (!finished(gn)) return null;
   if (typeof gn.winner === 'number' && gn.winner >= 0 && gn.winner < players.length) {
-    return { status: 'WIN', winnerIds: [players[gn.winner]!], reason: 'game_end' };
+    return withSeatScores({ status: 'WIN', winnerIds: [players[gn.winner]!], reason: 'game_end' }, gn, players);
   }
-  return { status: 'DRAW', winnerIds: [], reason: 'game_end' };
+  return withSeatScores({ status: 'DRAW', winnerIds: [], reason: 'game_end' }, gn, players);
 }
 
 const message = (key: string): string => ERRORS_VI[key] ?? 'Nước đi không hợp lệ';

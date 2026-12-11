@@ -1,6 +1,6 @@
 /* Game Hub theme for texas / Poker (see docs/GAME-UI.md): oval indigo felt on a wooden rail,
    opponents around the top, board and pot in the middle, you at the bottom, CSS chip stacks. */
-.tx-wrap { --pc-back-color: #2c2a6b; width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; font-variant-numeric: tabular-nums; }
+.tx-wrap { --pc-back-color: #2c2a6b; width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; font-variant-numeric: tabular-nums; padding: 4px; border-radius: 22px; background: rgb(22 15 92 / 0.35); }
 .tx-table { position: relative; border: 10px solid #ffc93c; background: radial-gradient(ellipse at 50% 40%, rgb(255 255 255 / .16), transparent 62%), linear-gradient(160deg, #1fc79a, #087a65); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .35), inset 0 10px 30px rgb(0 0 0 / .3), 0 6px 0 #b8860b, 0 14px 26px rgb(0 0 0 / .35); border-radius: 999px / 46%; padding: 14px 18px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 340px; justify-content: space-between; }
 .tx-table::after { content: ""; position: absolute; inset: 14px; border-radius: inherit; border: 1px solid rgb(255 250 240/.12); pointer-events: none; }
 

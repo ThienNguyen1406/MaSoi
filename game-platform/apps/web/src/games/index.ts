@@ -1,9 +1,16 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { createElement, type ComponentType } from 'react';
+import { Component, createElement, type ComponentType, type ReactNode } from 'react';
 import type { GameViewProps } from './types';
 
-const boardLoading = () => createElement('p', { className: 'muted' }, 'Đang tải bàn chơi…');
+const boardLoading = () =>
+  createElement(
+    'div',
+    { className: 'sk-board', 'aria-busy': 'true' },
+    createElement('p', { className: 'muted small' }, 'Đang tải bàn chơi…'),
+    createElement('div', { className: 'sk sk-line' }),
+    createElement('div', { className: 'sk sk-block' }),
+  );
 
 const dyn = (loader: () => Promise<{ default: ComponentType<GameViewProps> }>) =>
   dynamic(loader, { loading: boardLoading });
@@ -18,7 +25,32 @@ const GAMEHUB24_CODES = ['baucua', 'dotsandboxes', 'gunnywars', 'irokaruta', 'ma
 
 type PreloadableView = ComponentType<GameViewProps> & { preload?: () => void };
 
-/** gameCode -> board component. Each file is owned by that game's agent. */
+/** Isolates a game board crash or chunk load error and provides a one-click retry without leaving the room. */
+export class GameErrorBoundary extends Component<{ children: ReactNode; resetKey?: string }, { hasError: boolean }> {
+  override state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  override componentDidUpdate(prev: { resetKey?: string }) {
+    if (prev.resetKey !== this.props.resetKey && this.state.hasError) this.setState({ hasError: false });
+  }
+  override render() {
+    if (!this.state.hasError) return this.props.children;
+    return createElement(
+      'div',
+      { className: 'empty-hub', role: 'alert' },
+      createElement('h2', null, 'Không tải được bàn chơi'),
+      createElement('p', { className: 'muted small' }, 'Mạng yếu hoặc gói giao diện tạm gián đoạn. Ván đấu trên máy chủ vẫn đang được giữ nguyên.'),
+      createElement(
+        'button',
+        { type: 'button', className: 'btn btn-primary', onClick: () => this.setState({ hasError: false }) },
+        '↻ Thử tải lại bàn chơi',
+      ),
+    );
+  }
+}
+
+/** gameCode -> board component. Each game is lazy-loaded on demand. */
 export const GAME_VIEWS: Record<string, ComponentType<GameViewProps>> = {
   blackjack: dyn(() => import('./blackjack/View')),
   domino: dyn(() => import('./domino/View')),

@@ -30,13 +30,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     else if (h === 'games' || h === 'users' || h === 'rooms' || h === 'matches' || h === 'reports') location.replace(adminHref(h));
   }, []);
 
-  useEffect(() => {
-    document.querySelector('.admin-nav-item.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [segment]);
-
   if (!sessionReady || me === undefined) {
     return (
-      <Shell>
+      <Shell bare>
         <p className="muted">Đang tải…</p>
       </Shell>
     );
@@ -44,7 +40,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   if (!me) {
     const next = encodeURIComponent(pathname.endsWith('/') ? pathname : pathname + '/');
     return (
-      <Shell>
+      <Shell bare>
         <p>
           Bạn cần <Link href={`/login/?next=${next}`}>đăng nhập</Link> bằng tài khoản quản trị.
         </p>
@@ -53,33 +49,19 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }
   if (me.role !== 'ADMIN') {
     return (
-      <Shell>
+      <Shell bare>
         <p className="error">Bạn không có quyền vào trang quản trị.</p>
       </Shell>
     );
   }
 
   return (
+    // The admin sections live in the main sidebar (PlatformShell, ADMIN_NAV_ITEMS).
     <Shell wide>
-      <div className="admin-layout">
-        <nav className="admin-sidebar" aria-label="Mục quản trị">
-          <div className="admin-sidebar-title">Quản trị</div>
-          {ADMIN_NAV.map(({ segment: seg, label, icon }) => {
-            const href = adminHref(seg);
-            const active = seg === segment;
-            return (
-              <Link key={seg || 'overview'} href={href} className={'admin-nav-item' + (active ? ' active' : '')} aria-current={active ? 'page' : undefined}>
-                <span aria-hidden="true">{icon}</span>
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
-        <section className="admin-content">
-          <h1>{labelForSegment(segment)}</h1>
-          {children}
-        </section>
-      </div>
+      <section className="admin-content">
+        <h1>{labelForSegment(segment)}</h1>
+        {children}
+      </section>
     </Shell>
   );
 }

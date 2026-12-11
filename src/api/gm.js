@@ -3,7 +3,7 @@ import {
   getRole, gmGive, history, intId, now, one, playerOut, q, releaseStmt, roleByKey, roleList, roleOut, sessionOut, sessionRoles, soiConRole, takeStock, text, TRANSFORMS,
   withCouple,
 } from '../game.js';
-import { importPlayers, importRoles, cachedBoard, cachedRoleTops, withMostRoles, readHowTo, writeHowTo, sessionTime, syncPlayerChange, syncSession, unsyncSession } from '../sheets.js';
+import { importPlayers, importRoles, pushHandbookToSheet, cachedBoard, cachedHowTo, cachedRoleTops, withMostRoles, readHowTo, writeHowTo, sessionTime, syncPlayerChange, syncSession, unsyncSession } from '../sheets.js';
 import { exportCsv } from '../export.js';
 import { hashPassword } from '../auth.js';
 
@@ -205,9 +205,9 @@ export const routes = [
     return withMostRoles(board, await cachedRoleTops(c.env, c.bg).catch(() => null));
   }],
 
-  // "How to play" tab editor: always a fresh read, since edits address Sheet rows.
+  // "How to play" tab: same D1 cache as /api/howto; PUT/POST still write straight to the Sheet.
   ['GET', '/api/gm/howto', async (c) => {
-    try { return await readHowTo(c.env); } catch (e) { fail(502, `Không đọc được tab How to play: ${String(e?.message || e).slice(0, 200)}`); }
+    try { return await cachedHowTo(c.env, c.bg); } catch (e) { fail(502, `Không đọc được tab How to play: ${String(e?.message || e).slice(0, 200)}`); }
   }],
 
   // Edit one row (PUT) or add a row below `row` (POST) of "How to play"; written to the Sheet, see writeHowTo.
@@ -236,6 +236,19 @@ export const routes = [
     const r = await importRoles(c.env);
     c.changed();
     return r;
+  }],
+
+  ['POST', '/api/gm/roles/push-sheet', async (c) => {
+    const extra = Array.isArray(c.body?.roles) ? c.body.roles : [];
+    if (extra.length > 200) fail(400, 'Quá nhiều role (tối đa 200)');
+    try {
+      const r = await pushHandbookToSheet(c.env, extra);
+      c.changed();
+      return r;
+    } catch (e) {
+      console.error('pushHandbookToSheet', e);
+      return { total: 0, updated: 0, appended: 0, error: String(e?.message || e) };
+    }
   }],
 
   ['PATCH', '/api/gm/roles/:id', async (c) => {

@@ -25,7 +25,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <Shell>
+    <Shell bare>
       <section className="card narrow">
         <h1>Quên mật khẩu</h1>
         {sent ? (

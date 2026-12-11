@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   base64url, signJwt, normName, normFileName, factionFromLabel, vnDateTime, safeText,
   buildResultRows, scanResults, findProfileRow, parseRolesSheet, syncSession, freeProfileRows,
-  factionFromFileName, titleFromFileName, autoImport,
+  factionFromFileName, titleFromFileName, autoImport, resolveTabTitle, mergeHandbookRoles,
 } from '../src/sheets.js';
 import { csvCell, toCsv, exportCsv } from '../src/export.js';
 
@@ -75,6 +75,28 @@ test('name normalization', () => {
   assert.equal(factionFromLabel(' phe đặc biệt '), 'neutral');
   assert.equal(factionFromLabel('Phe Không rõ'), 'unknown');
   assert.equal(factionFromLabel('???'), null);
+});
+
+test('mergeHandbookRoles: gộp theo tên, field sau chỉ ghi đè khi không rỗng', () => {
+  const a = [{ name: 'BẢO VỆ 🛡️', how: 'cũ', faction: 'Phe Dân Làng' }];
+  const b = [{ name: 'BẢO VỆ 🛡️', how: 'mới', mvp: '1 MVP' }];
+  const m = mergeHandbookRoles(a, b);
+  assert.equal(m.length, 1);
+  assert.equal(m[0].how, 'mới');
+  assert.equal(m[0].faction, 'Phe Dân Làng');
+  assert.equal(m[0].mvp, '1 MVP');
+});
+
+test('resolveTabTitle: khớp tên tab (không phân biệt hoa thường)', () => {
+  const titles = ['Profile', 'Main', 'Winter Season - 2026'];
+  assert.equal(resolveTabTitle('Main', titles), 'Main');
+  assert.equal(resolveTabTitle('main', titles), 'Main');
+  assert.throws(() => resolveTabTitle('Không có', titles), /Tab hiện có:/);
+});
+
+test('resolveTabTitle: Main → ROLE khi sheet không có tab Main', () => {
+  const titles = ['THÔNG TIN NGƯỜI CHƠI', 'ROLE', 'Winter Season - 2026'];
+  assert.equal(resolveTabTitle('Main', titles), 'ROLE');
 });
 
 test('autoImport: imports on every cron run once configured', async () => {

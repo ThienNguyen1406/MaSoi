@@ -18,6 +18,7 @@
 .lp-lede { max-width: 34ch; margin: var(--sp-4) 0 0; color: var(--c-text); font-size: var(--fs-md); line-height: var(--lh-base); }
 
 .lp-doors { display: grid; grid-template-columns: 1.15fr 1fr; gap: var(--sp-4); align-items: stretch; }
+.lp-doors--solo { grid-template-columns: 1fr; max-width: 28rem; margin-inline: auto; width: 100%; }
 @media (max-width: 680px) { .lp-doors { grid-template-columns: 1fr; } }
 
 .lp-door {

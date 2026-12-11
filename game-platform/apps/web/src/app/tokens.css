@@ -1,0 +1,195 @@
+/* ==========================================================================
+   LÀNG BÉO BLUE — DESIGN SYSTEM v2.0.0 (was Calm Nature)
+   Primitives -> Semantic Tokens (Light / Dark / System)
+   Mood: trusted, playful, blue-dominant · WCAG 2.2 AA
+   ========================================================================== */
+
+:root {
+  /* 1. Color Primitives (Source of Truth) */
+  --cn-green-900: #344E41;
+  --cn-green-700: #52796F;
+  --cn-green-500: #84A98C;
+  --cn-green-300: #CAD8C5;
+  --cn-green-100: #E8EFE5;
+  --cn-cream-50: #FAFAF6;
+  --cn-neutral-100: #F4F1E8;
+  --cn-neutral-300: #DCE5DB;
+  --cn-neutral-500: #89938A;
+
+  /* 2. Spacing Scale (4px base unit) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* 3. Radius Scale */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-full: 999px;
+
+  /* 4. Typography */
+  --font-sans: var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text-display: 2.25rem; /* 36px */
+  --text-h1: 1.875rem;     /* 30px */
+  --text-h2: 1.5rem;       /* 24px */
+  --text-h3: 1.25rem;      /* 20px */
+  --text-h4: 1.125rem;     /* 18px */
+  --text-body-lg: 1rem;    /* 16px */
+  --text-body: 0.875rem;   /* 14px */
+  --text-caption: 0.75rem; /* 12px */
+
+  /* 5. Light Theme Semantic Tokens (Default) */
+  color-scheme: light;
+  --cn-bg: #F0F9FF;
+  --cn-surface: #FFFFFF;
+  --cn-surface-soft: #E0F2FE;
+  --cn-surface-elevated: #FFFFFF;
+  --cn-primary: #2563EB;
+  --cn-primary-hover: #1D4ED8;
+  --cn-primary-soft: #DBEAFE;
+  --cn-primary-on: #FFFFFF;
+  --cn-text-primary: #0F172A;
+  --cn-text-secondary: #475569;
+  --cn-text-muted: #5A6A80; /* >= 5.5:1 on #FFFFFF and >= 5.0:1 on #F4F7F1 */
+  --cn-border: #CFE3F5;
+  --cn-border-strong: #0EA5E9;
+  --cn-divider: #E0F2FE;
+
+  /* Semantic Status (Light) */
+  --cn-success: #15803D;
+  --cn-success-bg: #DCFCE7;
+  --cn-warning: #B45309;
+  --cn-warning-bg: #FEF3C7;
+  --cn-error: #A74743;
+  --cn-error-bg: #F8E8E5;
+  --cn-info: #0369A1;
+  --cn-info-bg: #E0F2FE;
+
+  /* Soft organic elevation & focus */
+  --cn-shadow-sm: 0 4px 16px rgb(37 99 235 / 0.10);
+  --cn-shadow-md: 0 12px 32px rgb(37 99 235 / 0.20);
+  --cn-shadow-lg: 0 16px 40px rgb(15 23 42 / 0.22);
+  --cn-focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #0EA5E9;
+  --cn-backdrop: rgb(15 23 42 / 0.5);
+  --cn-hero-bg: linear-gradient(135deg, #0F172A 0%, #1E40AF 50%, #2563EB 100%);
+  --cn-hero-text: #FFFFFF;
+  --cn-hero-muted: #BAE6FD;
+  --cn-hero-card: rgb(255 255 255 / 0.12);
+  --cn-hero-card-border: rgb(255 255 255 / 0.24);
+
+  /* Backward-compatible semantic aliases */
+  --bg: var(--cn-bg);
+  --bg-deep: var(--cn-surface-soft);
+  --cream: var(--cn-cream-50);
+  --surface: var(--cn-surface);
+  --surface-2: var(--cn-surface-soft);
+  --surface-3: var(--cn-primary-soft);
+  --text: var(--cn-text-primary);
+  --text-strong: var(--cn-text-primary);
+  --muted: var(--cn-text-secondary);
+  --border: var(--cn-border);
+  --border-strong: var(--cn-border-strong);
+  --primary: var(--cn-primary);
+  --primary-hover: var(--cn-primary-hover);
+  --primary-text: var(--cn-primary-on);
+  --gold: var(--cn-warning);
+  --gold-hi: var(--cn-primary);
+  --green: var(--cn-success);
+  --ok: var(--cn-success);
+  --bad: var(--cn-error);
+  --info: var(--cn-info);
+  --radius: var(--radius-lg);
+  --shadow: var(--cn-shadow-sm);
+  --font: var(--font-sans);
+  --font-display: var(--font-sans);
+}
+
+/* Dark Theme (Explicit [data-theme="dark"] or System Dark when not forced light) */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --cn-bg: #0B1222;
+  --cn-surface: #16213A;
+  --cn-surface-soft: #1E2B4A;
+  --cn-surface-elevated: #24345A;
+  --cn-primary: #60A5FA;
+  --cn-primary-hover: #93C5FD;
+  --cn-primary-soft: #1E3A8A;
+  --cn-primary-on: #0F172A;
+  --cn-text-primary: #F1F5F9;
+  --cn-text-secondary: #CBD5E1;
+  --cn-text-muted: #94A3B8;
+  --cn-border: #2F4A78;
+  --cn-border-strong: #38BDF8;
+  --cn-divider: #22304F;
+  --cream: #16213A;
+
+  /* Semantic Status (Dark) */
+  --cn-success: #4ADE80;
+  --cn-success-bg: #14361F;
+  --cn-warning: #FBBF24;
+  --cn-warning-bg: #3D2E0A;
+  --cn-error: #E58B85;
+  --cn-error-bg: #472B2A;
+  --cn-info: #7DD3FC;
+  --cn-info-bg: #0C3350;
+
+  --cn-shadow-sm: 0 2px 6px rgb(0 0 0 / 0.3), 0 8px 20px rgb(0 0 0 / 0.28);
+  --cn-shadow-md: 0 4px 12px rgb(0 0 0 / 0.36), 0 16px 32px rgb(0 0 0 / 0.34);
+  --cn-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.45), 0 24px 52px rgb(0 0 0 / 0.42);
+  --cn-focus-ring: 0 0 0 2px #0B1222, 0 0 0 4px #38BDF8;
+  --cn-backdrop: rgb(2 6 23 / 0.75);
+  --cn-hero-bg: linear-gradient(135deg, #0F172A 0%, #1E40AF 50%, #2563EB 100%);
+  --cn-hero-text: #FFFFFF;
+  --cn-hero-muted: #BAE6FD;
+  --cn-hero-card: rgb(255 255 255 / 0.10);
+  --cn-hero-card-border: rgb(255 255 255 / 0.22);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --cn-bg: #0B1222;
+    --cn-surface: #16213A;
+    --cn-surface-soft: #1E2B4A;
+    --cn-surface-elevated: #24345A;
+    --cn-primary: #60A5FA;
+    --cn-primary-hover: #93C5FD;
+    --cn-primary-soft: #1E3A8A;
+    --cn-primary-on: #0F172A;
+    --cn-text-primary: #F1F5F9;
+    --cn-text-secondary: #CBD5E1;
+    --cn-text-muted: #94A3B8;
+    --cn-border: #2F4A78;
+    --cn-border-strong: #38BDF8;
+    --cn-divider: #22304F;
+    --cream: #16213A;
+
+    --cn-success: #4ADE80;
+    --cn-success-bg: #14361F;
+    --cn-warning: #FBBF24;
+    --cn-warning-bg: #3D2E0A;
+    --cn-error: #E58B85;
+    --cn-error-bg: #472B2A;
+    --cn-info: #7DD3FC;
+    --cn-info-bg: #0C3350;
+
+    --cn-shadow-sm: 0 2px 6px rgb(0 0 0 / 0.3), 0 8px 20px rgb(0 0 0 / 0.28);
+    --cn-shadow-md: 0 4px 12px rgb(0 0 0 / 0.36), 0 16px 32px rgb(0 0 0 / 0.34);
+    --cn-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.45), 0 24px 52px rgb(0 0 0 / 0.42);
+    --cn-focus-ring: 0 0 0 2px #0B1222, 0 0 0 4px #38BDF8;
+    --cn-backdrop: rgb(2 6 23 / 0.75);
+    --cn-hero-bg: linear-gradient(135deg, #0F172A 0%, #1E40AF 50%, #2563EB 100%);
+    --cn-hero-text: #FFFFFF;
+    --cn-hero-muted: #BAE6FD;
+    --cn-hero-card: rgb(255 255 255 / 0.10);
+    --cn-hero-card-border: rgb(255 255 255 / 0.22);
+  }
+}

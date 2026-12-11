@@ -1,4 +1,5 @@
 /** Admin routes: role re-checked from D1 on every request (router auth 'admin'); every mutation writes audit_logs. */
+import { adminAnalyticsOverview } from '../lib/analytics';
 import { requireAdmin } from '../lib/auth';
 import * as db from '../lib/db';
 import { ADMIN_RESET_TTL_MS, issueReset, mailReset } from '../lib/password-reset';
@@ -134,4 +135,5 @@ export const adminRoutes = [
   }),
 
   route('GET', '/admin/metrics/summary', { auth: 'admin' }, async (c) => db.metricsSummary(c.env.DB, c.now)),
+  route('GET', '/admin/analytics', { auth: 'admin' }, async (c) => adminAnalyticsOverview(c.env.DB, c.now)),
 ];

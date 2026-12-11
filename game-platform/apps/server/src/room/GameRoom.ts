@@ -6,9 +6,10 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import { z } from 'zod';
-import { cryptoRng, getEngine, type ClientMessage, type Envelope, type GameEngine, type GameOutcome, type RoomStatus, type RoomView, type ServerMessage } from '@gp/shared';
+import { cryptoRng, getEngine, type ClientMessage, type Envelope, type GameEngine, type GameOutcome, type RoomAccessMode, type RoomStatus, type RoomView, type ServerMessage } from '@gp/shared';
 import type { Env } from '../env';
 import { HttpError, errorResponse, fail, json, newId } from '../lib/http';
+import { setRoomPresence } from '../lib/presence';
 import { verifyTicket } from '../lib/ticket';
 import { activeSeats, canStart, chatAccess, decideJoin, nextHost, pruneJtis, rateCheck, remember, type RateWindow, type Seat } from './logic';
 import { cleanChat, parseClientMessage } from './messages';
@@ -20,6 +21,8 @@ interface RoomData {
   gameCode: string;
   hostUserId: string;
   visibility: 'PUBLIC' | 'PRIVATE';
+  accessMode?: RoomAccessMode;
+  hasPassword?: boolean;
   maxPlayers: number;
   settings: Record<string, unknown>;
   status: RoomStatus;
@@ -56,6 +59,7 @@ interface ChatMessage {
 type Out = ServerMessage extends infer M ? (M extends unknown ? Omit<M, keyof Envelope> : never) : never;
 
 const IDLE_EXPIRY_MS = 2 * 60 * 60 * 1000;
+const EMPTY_WAITING_EXPIRY_MS = 15 * 60 * 1000;
 const COMMIT_RETRY_MS = 30_000;
 const CHAT_KEEP = 50;
 const OPEN = 1;
@@ -68,6 +72,8 @@ const initSchema = z.object({
   hostUserId: z.string().min(1).max(64),
   hostName: z.string().min(1).max(64),
   visibility: z.enum(['PUBLIC', 'PRIVATE']),
+  accessMode: z.enum(['PUBLIC', 'PRIVATE', 'FRIENDS_ONLY', 'INVITE_ONLY']).optional(),
+  hasPassword: z.boolean().optional(),
   maxPlayers: z.number().int().min(1).max(64),
   settings: z.record(z.string(), z.unknown()),
 });
@@ -135,6 +141,8 @@ export class GameRoom extends DurableObject<Env> {
       gameCode: b.gameCode,
       hostUserId: b.hostUserId,
       visibility: b.visibility,
+      accessMode: b.accessMode ?? b.visibility,
+      hasPassword: Boolean(b.hasPassword),
       maxPlayers: b.maxPlayers,
       settings: b.settings,
       status: 'WAITING',
@@ -174,7 +182,10 @@ export class GameRoom extends DurableObject<Env> {
   private async upgrade(req: Request, url: URL): Promise<Response> {
     const allowed = this.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim());
     const origin = req.headers.get('Origin');
-    if (!allowed.includes('*') && (!origin || !allowed.includes(origin))) fail(403, 'BAD_ORIGIN', 'Nguồn kết nối không được phép');
+    const sameOrigin = Boolean(origin && origin === url.origin);
+    if (!allowed.includes('*') && !sameOrigin && (!origin || !allowed.includes(origin))) {
+      fail(403, 'BAD_ORIGIN', 'Nguồn kết nối không được phép');
+    }
 
     const roomId = url.pathname.split('/')[3] ?? '';
     const r = this.room;
@@ -205,6 +216,16 @@ export class GameRoom extends DurableObject<Env> {
     const att: Attachment = { userId: c.sub, name: room.seats.find((s) => s.userId === c.sub)?.displayName ?? c.name, role: join.role };
     ws.serializeAttachment(att);
     log({ roomId, userId: c.sub, event: 'join', role: join.role });
+    this.ctx.waitUntil(
+      setRoomPresence(
+        this.env.DB,
+        c.sub,
+        room.status === 'PLAYING' ? 'IN_GAME' : 'IN_ROOM',
+        room.gameCode,
+        room.roomId,
+        now,
+      ),
+    );
 
     this.send(ws, { type: 'room.snapshot', payload: { room: this.view(room), you: { userId: c.sub, role: join.role } } });
     if (room.game !== null && room.matchId) {
@@ -346,6 +367,32 @@ export class GameRoom extends DurableObject<Env> {
         Object.assign(r, { status: 'WAITING', game: null, matchId: null, deadline: null, outcome: null, match: null });
         return this.persist(extra, { room: true });
       }
+      case 'room.kick': {
+        if (att.userId !== r.hostUserId) fail(403, 'NOT_HOST', 'Chỉ chủ phòng được mời người chơi ra khỏi phòng');
+        if (r.status !== 'WAITING') fail(409, 'ROOM_NOT_WAITING', 'Chỉ có thể mời ra khi phòng đang chờ');
+        const targetId = msg.payload.targetUserId;
+        if (targetId === att.userId) fail(400, 'SELF', 'Bạn không thể tự mời chính mình ra');
+        const targetSeat = activeSeats(r.seats).find((s) => s.userId === targetId);
+        if (!targetSeat) fail(404, 'PLAYER_NOT_FOUND', 'Không tìm thấy người chơi này trong phòng');
+        r.seats = r.seats.filter((s) => s.userId !== targetId);
+        await this.persist(extra, { room: true });
+        for (const ws of this.ctx.getWebSockets(`u:${targetId}`)) {
+          this.send(ws, { type: 'room.closed', payload: { reason: 'kicked' } });
+          this.closeWs(ws, 1000, 'kicked');
+        }
+        this.ctx.waitUntil(setRoomPresence(this.env.DB, targetId, 'ONLINE', null, null, ctx.now));
+        return;
+      }
+      case 'room.transfer_host': {
+        if (att.userId !== r.hostUserId) fail(403, 'NOT_HOST', 'Chỉ chủ phòng được chuyển quyền');
+        const targetId = msg.payload.targetUserId;
+        if (targetId === att.userId) return;
+        const targetSeat = activeSeats(r.seats).find((s) => s.userId === targetId);
+        if (!targetSeat) fail(404, 'PLAYER_NOT_FOUND', 'Người chơi không ở trong phòng');
+        r.hostUserId = targetId;
+        await this.persist(extra, { room: true });
+        return;
+      }
       case 'game.action': {
         if (r.status !== 'PLAYING') fail(409, 'NOT_PLAYING', 'Ván chơi chưa bắt đầu');
         if (!seat) fail(403, 'NOT_SEATED', 'Bạn không phải người chơi');
@@ -392,6 +439,7 @@ export class GameRoom extends DurableObject<Env> {
       this.send(ws, { type: 'room.closed', payload: { reason: 'left' } });
       this.closeWs(ws, 1000, 'left');
     }
+    this.ctx.waitUntil(setRoomPresence(this.env.DB, userId, 'ONLINE', null, null, Date.now()));
     if (r.status === 'CANCELLED') this.closeAll('cancelled');
   }
 
@@ -479,7 +527,8 @@ export class GameRoom extends DurableObject<Env> {
     const at: number[] = [];
     if (r.status === 'PLAYING' && r.deadline != null && this.engine(r).onTimeout) at.push(r.deadline);
     if (r.pending) at.push(Date.now() + COMMIT_RETRY_MS);
-    if (r.status === 'WAITING' || r.status === 'FINISHED') at.push(r.lastActiveAt + IDLE_EXPIRY_MS);
+    if (r.status === 'WAITING') at.push(r.lastActiveAt + (this.openSockets().length === 0 ? EMPTY_WAITING_EXPIRY_MS : IDLE_EXPIRY_MS));
+    if (r.status === 'FINISHED') at.push(r.lastActiveAt + IDLE_EXPIRY_MS);
     if (at.length) await this.ctx.storage.setAlarm(Math.min(...at));
     else await this.ctx.storage.deleteAlarm();
   }
@@ -498,7 +547,8 @@ export class GameRoom extends DurableObject<Env> {
       }
     }
     if (r.pending) await this.tryCommit();
-    if ((r.status === 'WAITING' || r.status === 'FINISHED') && now - r.lastActiveAt >= IDLE_EXPIRY_MS && this.openSockets().length === 0) {
+    const expiryThreshold = r.status === 'WAITING' ? EMPTY_WAITING_EXPIRY_MS : IDLE_EXPIRY_MS;
+    if ((r.status === 'WAITING' || r.status === 'FINISHED') && now - r.lastActiveAt >= expiryThreshold && this.openSockets().length === 0) {
       r.status = 'EXPIRED';
       log({ roomId: r.roomId, event: 'expired' });
       await this.persist({}, { room: true });
@@ -532,6 +582,8 @@ export class GameRoom extends DurableObject<Env> {
       gameCode: r.gameCode,
       status: r.status,
       hostUserId: r.hostUserId,
+      accessMode: r.accessMode ?? r.visibility,
+      hasPassword: Boolean(r.hasPassword),
       maxPlayers: r.maxPlayers,
       settings: r.settings,
       players: activeSeats(r.seats).map((s) => ({

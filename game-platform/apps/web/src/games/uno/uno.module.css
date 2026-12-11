@@ -682,3 +682,20 @@ button.card:disabled { cursor: default; }
   .modal { padding: 14px 18px; gap: 10px; }
   .colorBtn { width: 44px; height: 44px; border-width: 3px; }
 }
+
+/* Game Hub pop candy (align with _cards + lobby theme-pop) */
+.table {
+  color: #f1eeff;
+  border: 0;
+  border-radius: 24px;
+  padding: 12px 14px 14px;
+  gap: 8px;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgb(255 255 255 / 0.14), transparent 62%),
+    linear-gradient(160deg, #1fc79a, #087a65);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.2), 0 6px 0 #05513c, 0 18px 28px rgb(10 5 50 / 0.45);
+}
+.btn { background: linear-gradient(#e2486a, #c42a4c); color: #fff; border: 0; box-shadow: inset 0 2px 0 #fff5, 0 4px 0 #8a1632; }
+.btnGhost { background: rgb(42 31 140 / 0.75); color: #fff; border: 1px solid rgb(255 255 255 / 0.2); box-shadow: none; }
+.yourTurnTag { background: #ffc93c; color: #1e1650; }
+.opponents > div:has(.unoBadge) { box-shadow: 0 0 0 2px #ffc93c; }

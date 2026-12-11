@@ -14,6 +14,14 @@ const withCookie = async (c, payload, data) =>
 
 
 export const routes = [
+  // Landing page: whether to show the online game door and where it links.
+  ['GET', '/api/site', (c) => {
+    const on = c.env.SHOW_GAME_HUB === '1' || c.env.SHOW_GAME_HUB === 'true';
+    if (!on) return { gameHubUrl: null };
+    const url = String(c.env.GAME_HUB_URL || 'https://game.langbeo.click/').trim();
+    return { gameHubUrl: url || null };
+  }],
+
   ['GET', '/api/me', (c) => {
     if (c.auth?.r === 'gm') return { who: 'gm' };
     if (c.auth?.r === 'assist') return { who: 'assist' };

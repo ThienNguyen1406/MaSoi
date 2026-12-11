@@ -9,7 +9,7 @@ type Tab = 'login' | 'register';
 
 export default function LoginPage() {
   return (
-    <Shell>
+    <Shell bare>
       <LoginInner />
     </Shell>
   );

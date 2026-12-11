@@ -9,6 +9,8 @@ const schema = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('room.ready'), payload: z.object({ ready: z.boolean() }) }),
   z.object({ ...base, type: z.literal('room.start'), payload: empty }),
   z.object({ ...base, type: z.literal('room.leave'), payload: empty }),
+  z.object({ ...base, type: z.literal('room.kick'), payload: z.object({ targetUserId: z.string().min(1).max(64) }) }),
+  z.object({ ...base, type: z.literal('room.transfer_host'), payload: z.object({ targetUserId: z.string().min(1).max(64) }) }),
   z.object({ ...base, type: z.literal('room.rematch'), payload: z.object({ instant: z.boolean().optional() }).optional().transform((v) => v ?? {}) }),
   z.object({ ...base, type: z.literal('game.action'), payload: z.object({ action: z.unknown() }), clientStateVersion: z.number().int().optional() }),
   z.object({

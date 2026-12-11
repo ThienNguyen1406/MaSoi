@@ -166,7 +166,10 @@ describe('tienlen game', () => {
     s = act(s, D, play('8c'));
     s = act(s, B, pass);
     s = act(s, D, play('7c'));
-    expect(tienlen.checkOutcome(s)).toMatchObject({ status: 'WIN', winnerIds: [A], reason: 'finished' });
+    const out = tienlen.checkOutcome(s)!;
+    expect(out).toMatchObject({ status: 'WIN', winnerIds: [A], reason: 'finished' });
+    expect(out.scores?.[A]).toBeGreaterThan(0);
+    expect((out.scores?.[B] ?? 0) + (out.scores?.[C] ?? 0) + (out.scores?.[D] ?? 0)).toBeLessThan(0);
     expect(tienlen.getPublicState(s).ranking).toEqual([A, C, D, B]);
     expect(s.turn).toBeNull();
     expect(tienlen.nextDeadline!(s)).toBeNull();

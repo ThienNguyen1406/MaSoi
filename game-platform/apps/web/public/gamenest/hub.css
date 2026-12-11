@@ -151,3 +151,27 @@ body.gn-embed .game-status.my-turn { animation: none; }
 
 /* boards sit at the top of the frame: centred, a short board left a dead band above it on phones */
 .gn-embed .board-wrap.stage-board { align-items: flex-start; }
+
+/* 2025-style sticky action dock: glass bar, chunky primary (mobile-first). */
+.gn-embed .game-actions-fixed {
+  margin-top: 14px;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-radius: 16px;
+  border: 1px solid rgb(255 201 60 / 0.28);
+  background: rgb(22 15 92 / 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 6px 0 #0f0a45, 0 16px 28px rgb(0 0 0 / 0.35);
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 600px) {
+  .gn-embed .game-actions-fixed.refresh {
+    position: sticky;
+    bottom: 0;
+    z-index: 40;
+    margin-top: 10px;
+    border-radius: 16px 16px 0 0;
+  }
+}
+.gn-embed .game-actions-fixed .btn { flex: 1 1 auto; min-width: min(100%, 140px); font-weight: 800; }

@@ -13,13 +13,20 @@ export const linkGuestBody = z.object({ username, password, displayName: display
 const settings = z.record(z.string(), z.unknown()).default({});
 export const createRoomBody = z.object({
   gameCode: z.string().max(32),
-  visibility: z.enum(['PUBLIC', 'PRIVATE']),
+  visibility: z.enum(['PUBLIC', 'PRIVATE']).default('PUBLIC'),
+  accessMode: z.enum(['PUBLIC', 'PRIVATE', 'FRIENDS_ONLY', 'INVITE_ONLY']).optional(),
+  password: z.string().min(1).max(32).optional(),
   maxPlayers: z.number().int(),
   settings,
 });
 export const quickMatchBody = z.object({ gameCode: z.string().max(32) });
 export const roomSettingsBody = z.object({ settings, maxPlayers: z.number().int().optional() });
-export const joinTicketBody = z.object({ asSpectator: z.boolean().optional() }).default({});
+export const joinTicketBody = z
+  .object({
+    asSpectator: z.boolean().optional(),
+    password: z.string().max(32).optional(),
+  })
+  .default({});
 
 export const reportBody = z
   .object({

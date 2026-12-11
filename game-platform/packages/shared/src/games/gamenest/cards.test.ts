@@ -97,7 +97,9 @@ describe('GameNest card / dice games', () => {
       expect(s.gn.out[cur]).toBe(true);
       const other = [0, 1, 2].find((i) => i !== cur && i !== s.gn.currentPlayer)!;
       s = leave(gn_texas, s, s.gn.currentPlayer);
-      expect(gn_texas.checkOutcome(s)).toMatchObject({ status: 'WIN', winnerIds: [`p${other}`] });
+      const out = gn_texas.checkOutcome(s)!;
+      expect(out).toMatchObject({ status: 'WIN', winnerIds: [`p${other}`] });
+      expect(out.scores?.[`p${other}`]).toBeGreaterThan(0);
     });
   });
 

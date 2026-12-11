@@ -86,21 +86,64 @@ const METRICS: [string, string][] = [
 
 export function Overview() {
   const [m, setM] = useState<Record<string, number> | null>(null);
+  const [an, setAn] = useState<Record<string, any> | null>(null);
   const [err, setErr] = useState('');
   useEffect(() => {
-    api<Record<string, number>>('/admin/metrics/summary', { noAuthRedirect: true }).then(setM, (e) => setErr(errMsg(e, 'Không tải được số liệu')));
+    Promise.all([
+      api<Record<string, number>>('/admin/metrics/summary', { noAuthRedirect: true }),
+      api<Record<string, any>>('/admin/analytics', { noAuthRedirect: true }).catch(() => null),
+    ]).then(([summary, analytics]) => {
+      setM(summary);
+      setAn(analytics);
+    }, (e) => setErr(errMsg(e, 'Không tải được số liệu')));
   }, []);
   if (err) return <p className="error">{err}</p>;
   if (!m) return <p className="muted">Đang tải…</p>;
   return (
-    <div className="grid">
-      {METRICS.map(([k, label]) => (
-        <div key={k} className="card">
-          <div className="muted small">{label}</div>
-          <strong style={{ fontSize: '1.8rem' }}>{m[k] ?? 0}</strong>
-        </div>
-      ))}
-    </div>
+    <>
+      <div className="grid">
+        {METRICS.map(([k, label]) => (
+          <div key={k} className="card">
+            <div className="muted small">{label}</div>
+            <strong style={{ fontSize: '1.8rem' }}>{m[k] ?? 0}</strong>
+          </div>
+        ))}
+      </div>
+      {an && (
+        <>
+          <h2 style={{ marginTop: 22 }}>Phân tích tăng trưởng &amp; giữ chân (Analytics)</h2>
+          <div className="grid">
+            <div className="card"><div className="muted small">DAU / WAU / MAU</div><strong style={{ fontSize: '1.35rem' }}>{an.dau} / {an.wau} / {an.mau}</strong></div>
+            <div className="card"><div className="muted small">Người chơi trực tuyến</div><strong style={{ fontSize: '1.35rem' }}>{an.concurrentPlayers}</strong></div>
+            <div className="card"><div className="muted small">Người dùng mới (7 ngày)</div><strong style={{ fontSize: '1.35rem' }}>{an.newUsers7d}</strong></div>
+            <div className="card"><div className="muted small">Retention D1 / D7</div><strong style={{ fontSize: '1.35rem' }}>{an.retentionD1}% / {an.retentionD7}%</strong></div>
+            <div className="card"><div className="muted small">Hoàn thành trận</div><strong style={{ fontSize: '1.35rem' }}>{an.matchCompletionRate}%</strong></div>
+            <div className="card"><div className="muted small">Tỷ lệ nhận lời mời</div><strong style={{ fontSize: '1.35rem' }}>{an.invitationConversionRate}% ({an.invitesAccepted}/{an.invitesSent})</strong></div>
+            <div className="card"><div className="muted small">Cặp bạn bè</div><strong style={{ fontSize: '1.35rem' }}>{an.friendships}</strong></div>
+            <div className="card"><div className="muted small">Xu phát hành / chi</div><strong style={{ fontSize: '1.35rem' }}>{Number(an.coinsEarned).toLocaleString('vi-VN')} / {Number(an.coinsSpent).toLocaleString('vi-VN')}</strong></div>
+          </div>
+          {Array.isArray(an.matchesPerGame) && an.matchesPerGame.length > 0 && (
+            <div className="card" style={{ marginTop: 14 }}>
+              <h3>Số trận theo trò chơi</h3>
+              <div className="table-wrap">
+                <table className="table">
+                  <thead><tr><th>Game</th><th>Tổng trận</th><th>Hoàn thành</th></tr></thead>
+                  <tbody>
+                    {an.matchesPerGame.map((g: any) => (
+                      <tr key={g.gameCode}>
+                        <td><strong>{gameName(g.gameCode)}</strong></td>
+                        <td>{g.totalMatches}</td>
+                        <td>{g.finishedMatches}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </>
   );
 }
 

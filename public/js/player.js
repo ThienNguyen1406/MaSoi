@@ -1,4 +1,5 @@
 import { api, connectWs, coalesce, onUnauthorized, setPin } from './api.js';
+import { apiGet, apiGetSWR } from './apicache.js';
 import { initVoice } from './voice.js';
 import {
   h, toast, openModal, roleCard, roleArt, cardBack, factionChip, play, soundToggle, musicToggle,
@@ -244,8 +245,8 @@ function landing(joinBox, switchTab) {
       roleArt({ faction: HB_FACTION[r.f], image_url: r.img }))));
   };
   try { const b = JSON.parse(lsGet('ms_board')); if (b) fillTop(b); } catch { /* corrupt copy: ignore */ }
-  api('/board', { quiet: true }).then((b) => { lsSet('ms_board', JSON.stringify(b)); fillTop(b); }).catch(() => {});
-  api('/handbook', { quiet: true }).then(fillRoles).catch(() => {});
+  apiGetSWR('/board', (b) => { lsSet('ms_board', JSON.stringify(b)); fillTop(b); }, { ttlMs: 90_000, persist: true, staleMs: 604800_000 }).catch(() => {});
+  apiGetSWR('/handbook', fillRoles, { ttlMs: 300_000, persist: true, staleMs: 604800_000 }).catch(() => {});
 
   return [
     h('header', { class: 'land-hero' },
@@ -549,7 +550,7 @@ async function showBoard() {
   let saved = null;
   try { saved = JSON.parse(lsGet('ms_board')); } catch { /* corrupt copy: ignore */ }
   if (saved) renderBoard(body, saved);
-  const board = await api('/board').catch(() => null);
+  const board = await apiGet('/board', { ttlMs: 90_000, persist: true, quiet: true }).catch(() => null);
   if (!board) return saved || body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được bảng xếp hạng.'));
   lsSet('ms_board', JSON.stringify(board));
   renderBoard(body, board);
@@ -578,7 +579,7 @@ async function showHall() {
   let saved = null;
   try { saved = JSON.parse(lsGet('ms_hall')); } catch { /* corrupt copy: ignore */ }
   if (saved) body.replaceChildren(hallOfFame(saved, { meName: me?.name }));
-  const hall = await api('/hall').catch(() => null);
+  const hall = await apiGet('/hall', { ttlMs: 120_000, persist: true, quiet: true }).catch(() => null);
   if (!hall) return saved || body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được Sảnh danh vọng.'));
   lsSet('ms_hall', JSON.stringify(hall));
   body.replaceChildren(hallOfFame(hall, { meName: me?.name }));
@@ -588,9 +589,7 @@ async function showHall() {
 async function showHowTo() {
   const body = h('div', { class: 'howto' }, loadingBox());
   openModal({ title: '❓ Hướng dẫn chơi', body, wide: true });
-  const how = await api('/howto').catch(() => null);
-  if (!how) return body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được hướng dẫn chơi.'));
-  body.replaceChildren(
+  const paint = (how) => body.replaceChildren(
     ...how.intro.map(({ text: t }) => (isHowToHeading(t)
       ? h('h3', { class: 'rules-group-title display howto-h' }, t) : h('p', { class: 'howto-p' }, t))),
     ...how.sections.map((s) => h('section', {},
@@ -598,6 +597,11 @@ async function showHowTo() {
       h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
         s.head ? h('thead', {}, h('tr', {}, h('th', {}, s.head.k), h('th', {}, s.head.v))) : null,
         h('tbody', {}, s.terms.map((t) => h('tr', {}, h('td', {}, h('b', {}, t.k)), h('td', {}, t.v)))))))));
+  try {
+    await apiGetSWR('/howto', paint, { ttlMs: 120_000, persist: true, staleMs: 604800_000 });
+  } catch {
+    body.replaceChildren(h('p', { class: 'muted' }, 'Không tải được hướng dẫn chơi.'));
+  }
 }
 
 // ---------- reveal animation (cosmetic; result already decided by the server) ----------

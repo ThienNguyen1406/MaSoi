@@ -36,7 +36,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <Shell>
+    <Shell bare>
       <section className="card narrow">
         <h1>Đặt lại mật khẩu</h1>
         {token === undefined ? (

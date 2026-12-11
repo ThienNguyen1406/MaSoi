@@ -9,7 +9,8 @@
     "directory": "../web/out",
     "binding": "ASSETS",
     "run_worker_first": ["/api/*", "/ws/*", "/*.__PAGE__.txt"], // last one: see lib/rsc-path.ts
-    "not_found_handling": "404-page"
+    // Không trả HTML cho file tĩnh thiếu (cache CSS cũ → trình duyệt bỏ qua stylesheet).
+    "not_found_handling": "none"
   },
   "d1_databases": [
     { "binding": "DB", "database_name": "game_platform", "database_id": "5655ee3e-8853-455a-b9dd-e6ceb26ce772", "migrations_dir": "migrations" }

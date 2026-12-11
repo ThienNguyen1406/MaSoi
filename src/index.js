@@ -7,6 +7,7 @@ import { routes as playerRoutes } from './api/player.js';
 import { routes as voiceRoutes } from './api/voice.js';
 import { routes as roomRoutes } from './api/room.js';
 import { assistAllowed, routes as gmRoutes } from './api/gm.js';
+import { edgeCacheable, edgeCacheResponse } from './edge-cache.js';
 
 export { Room } from './room.js';
 
@@ -58,7 +59,9 @@ async function handle(req, env, ctx) {
       changed: () => ctx.waitUntil(broadcast(env, 'all', { type: 'changed' })),
     };
     const res = await fn(c);
-    return res instanceof Response ? res : json(res ?? null);
+    const out = res instanceof Response ? res : json(res ?? null);
+    if (edgeCacheable(req.method, url.pathname)) return edgeCacheResponse(req, ctx, out);
+    return out;
   }
   return json({ error: pathMatched ? 'Phương thức không hỗ trợ' : 'Không tìm thấy' }, pathMatched ? 405 : 404);
 }

@@ -6,18 +6,32 @@ import { purgeExpired, rateLimit } from '../lib/rate-limit';
 import { sessionCookie } from '../lib/session';
 import { adminRoutes } from './admin';
 import { authRoutes } from './auth';
+import { competitionRoutes } from './competition';
 import { friendRoutes } from './friends';
 import { profileRoutes } from './profile';
 import { matchRoute, readJsonBody, validate, type Ctx, type Route } from './core';
 import { roomRoutes } from './rooms';
 import { socialRoutes } from './social';
+import { userRoutes } from './users';
+import { socialMeRoutes } from './social-me';
 import { walletRoutes } from './wallet';
 
 const PREFIX = '/api/v1';
 const USER_WRITE_LIMIT = 60;
 const STATE_CHANGING = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
 
-export const routes: Route[] = [...authRoutes, ...profileRoutes, ...roomRoutes, ...socialRoutes, ...walletRoutes, ...friendRoutes, ...adminRoutes];
+export const routes: Route[] = [
+  ...authRoutes,
+  ...profileRoutes,
+  ...roomRoutes,
+  ...socialRoutes,
+  ...socialMeRoutes,
+  ...competitionRoutes,
+  ...walletRoutes,
+  ...friendRoutes,
+  ...userRoutes,
+  ...adminRoutes,
+];
 
 export const allowedOrigin = (env: Env, origin: string | null): string | null =>
   origin && env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).includes(origin) ? origin : null;
